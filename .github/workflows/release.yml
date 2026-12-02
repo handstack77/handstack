@@ -1,0 +1,142 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '릴리스 태그 (예: v2026.12.2). .github/release-notes/<태그>.md 파일이 있어야 합니다.'
+        required: true
+        type: string
+      draft:
+        description: 'draft 릴리스로 게시 (수동 실행 기본값: true)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish ${{ github.event.inputs.tag || github.ref_name }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Resolve release settings
+        id: meta
+        env:
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          INPUT_DRAFT: ${{ github.event.inputs.draft }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+              $tag = $env:INPUT_TAG
+              $draft = ($env:INPUT_DRAFT -ne 'false')
+          }
+          else {
+              $tag = $env:GITHUB_REF_NAME
+              $draft = $false
+          }
+
+          if ($tag -notmatch '^v\d{4}\.\d{1,2}\.\d{1,2}(\.\d+)?$') {
+              throw "태그 형식이 올바르지 않습니다: $tag (예: v2026.12.2, v2026.12.2.1)"
+          }
+
+          $version = $tag.Substring(1)
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "draft=$($draft.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          Write-Host "tag=$tag version=$version draft=$draft"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify release notes
+        run: |
+          $notes = ".github/release-notes/${{ steps.meta.outputs.tag }}.md"
+          if (-not (Test-Path -LiteralPath $notes)) {
+              throw "릴리스 노트 파일이 없습니다: $notes"
+          }
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish win-x64
+        run: ./publish.ps1 win publish Release x64
+
+      - name: Publish linux-x64
+        run: ./publish.ps1 linux publish Release x64
+
+      - name: Publish osx-arm64
+        run: ./publish.ps1 osx publish Release arm64
+
+      - name: Create zip packages
+        id: package
+        run: |
+          $publishRoot = [System.IO.Path]::GetFullPath((Join-Path $env:GITHUB_WORKSPACE '..' 'publish'))
+          $assetDir = Join-Path $env:RUNNER_TEMP 'release-assets'
+          New-Item -ItemType Directory -Force -Path $assetDir | Out-Null
+
+          foreach ($rid in @('win-x64', 'linux-x64', 'osx-arm64')) {
+              $source = Join-Path $publishRoot "$rid/handstack"
+              if (-not (Test-Path -LiteralPath $source)) {
+                  throw "게시 산출물이 없습니다: $source"
+              }
+
+              $zip = Join-Path $assetDir "$rid.zip"
+              Compress-Archive -Path $source -DestinationPath $zip -CompressionLevel Optimal
+          }
+
+          "assetDir=$assetDir" >> $env:GITHUB_OUTPUT
+          $summary = Get-ChildItem -LiteralPath $assetDir -Filter *.zip | ForEach-Object {
+              $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+              "| $($_.Name) | $([math]::Round($_.Length / 1MB, 1)) MB | $hash |"
+          }
+          @('### 릴리스 패키지', '', '| 파일 | 크기 | SHA256 |', '|---|---|---|') + $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Create or update GitHub release
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          DRAFT: ${{ steps.meta.outputs.draft }}
+          ASSET_DIR: ${{ steps.package.outputs.assetDir }}
+        run: |
+          $notes = ".github/release-notes/$env:TAG.md"
+          $assets = @(Get-ChildItem -LiteralPath $env:ASSET_DIR -Filter *.zip | ForEach-Object { $_.FullName })
+          $title = "HandStack $env:VERSION"
+
+          gh release view $env:TAG *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $global:LASTEXITCODE = 0
+
+          if ($exists) {
+              gh release edit $env:TAG --title $title --notes-file $notes
+              if ($LASTEXITCODE -ne 0) { throw 'gh release edit 실패' }
+              gh release upload $env:TAG @assets --clobber
+              if ($LASTEXITCODE -ne 0) { throw 'gh release upload 실패' }
+          }
+          else {
+              $createArgs = @('release', 'create', $env:TAG) + $assets + @('--title', $title, '--notes-file', $notes, '--target', $env:GITHUB_SHA)
+              if ($env:DRAFT -eq 'true') { $createArgs += '--draft' }
+              gh @createArgs
+              if ($LASTEXITCODE -ne 0) { throw 'gh release create 실패' }
+          }
+
+          gh release view $env:TAG --json url,isDraft,assets --jq '"release: \(.url) draft=\(.isDraft) assets=\(.assets | map(.name) | join(","))"'

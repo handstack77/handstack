@@ -89,12 +89,33 @@ handstack/
 - `HANDSTACK_HOME/contracts`는 `handstack/contracts`로 복사된다.
 - `install.*`, `THIRD-PARTY-NOTICES.md`, `2.Modules/function/package*.*` 파일도 루트에 복사된다. `THIRD-PARTY-NOTICES.md`는 `node third-party-notices.js`(NuGet csproj·npm package.json 직접 의존성·libman 조회, 네트워크와 `dotnet restore` 필요)로 생성해 커밋해 둔 파일이며 publish 단계에서는 재생성하지 않으므로 의존성을 바꾼 뒤에는 먼저 다시 생성한다. 파일이 없으면 복사만 건너뛴다.
 - `*.staticwebassets.*.json`과 현재 RID가 아닌 `runtimes/*` 하위는 정리된다.
-- `assemblies` 미러링 이후, `4.Tool/CLI/node-cli/obfuscator`의 `publish-optimize` 명령이 `handstack/app`, `handstack/modules` 하위의 모든 `wwwroot` 디렉토리를 찾아 **같은 경로에(source=output)** HTML/CSS 압축과 JS 난독화를 적용한다(`os_mode`/`action_mode`와 무관하게 항상 실행). Node.js 18+가 설치돼 있어야 하며, HTML/JS 파일에 템플릿 문법 등으로 파싱에 실패하는 파일은 원본 그대로 복사되고 경고만 출력된다. 자세한 옵션은 `4.Tool/CLI/node-cli/obfuscator/README.md` 참고.
+- `4.Tool/CLI/node-cli/obfuscator`의 `publish-optimize`(`handstack/app`, `handstack/modules` 하위 `wwwroot`의 HTML/CSS 압축·JS 난독화) 호출은 현재 `publish.ps1`에서 주석 처리돼 있어 실행되지 않는다. 필요하면 주석을 풀고 Node.js 18+를 준비한다. 자세한 옵션은 `4.Tool/CLI/node-cli/obfuscator/README.md` 참고.
 
 주의:
 
 - `publish-package` 표준 스캔 대상은 `app`, `assemblies`, `hosts`, `tools`, `modules` 다섯 영역뿐이다.
 - 따라서 `publish.ps1`가 만들어 둔 `handstack/contracts`, 루트 `install.*`, `THIRD-PARTY-NOTICES.md`, 기타 루트 파일은 현재 자동 업데이트 ZIP에 포함되지 않는다.
+
+## 1-1. GitHub Release 자동 게시
+
+`https://github.com/handstack77/handstack/releases`의 릴리스 패키지(`win-x64.zip`, `linux-x64.zip`, `osx-arm64.zip`)는 `.github/workflows/release.yml`이 만든다. 이 워크플로는 자동 업데이트용 `deploy-*.zip`(2단계 이후)과 별개다.
+
+- 워크플로는 `windows-latest` 러너 한 곳에서 `./publish.ps1 win publish Release x64`, `./publish.ps1 linux publish Release x64`, `./publish.ps1 osx publish Release arm64`를 차례로 실행한다. 각 `../publish/<rid>/handstack` 폴더를 `Compress-Archive`로 `<rid>.zip`(최상위 폴더 `handstack/`)으로 묶고, 파일 크기·SHA256을 실행 요약에 남긴 뒤 `gh release create`로 올린다. 별도 시크릿 없이 기본 `GITHUB_TOKEN`(`contents: write`)을 쓴다.
+- 릴리스 본문은 `.github/release-notes/<태그>.md`(한국어)를 그대로 쓴다. 파일이 없으면 워크플로가 실패한다.
+- 태그 형식은 `vYYYY.M.D` 또는 `vYYYY.M.D.N`(같은 날 재발행)이고 릴리스 제목은 `HandStack YYYY.M.D`다.
+
+릴리스 절차:
+
+1. 의존성(csproj, package.json, libman.json)이 바뀌었으면 `node third-party-notices.js`로 `THIRD-PARTY-NOTICES.md`를 다시 만들어 커밋한다.
+2. `.github/release-notes/<태그>.md`를 작성해 `master`에 커밋·push한다.
+3. 시험 게시: Actions의 `Release` 워크플로를 `Run workflow`로 실행한다(`tag` 입력, `draft`는 기본 `true`). draft 릴리스가 만들어지며 태그는 아직 생성되지 않는다. 첨부 zip의 구조와 크기를 직전 릴리스와 비교한다.
+4. 확인 후 draft를 GitHub에서 공개(Publish release)하면 태그가 `master` 커밋에 생성된다. 수동 실행에서 `draft`를 끄면 바로 공개하고, 로컬에서 `git tag -a <태그>` 후 push해도 같은 워크플로가 공개 릴리스로 게시한다.
+5. 같은 태그로 다시 실행하면 기존 릴리스의 제목·본문을 갱신하고 첨부 파일을 덮어쓴다.
+
+주의:
+
+- Windows 러너에서 3개 RID를 모두 만들므로 `osx`/`linux` zip에는 실행 권한(파일 모드)이 들어가지 않는다. 기존 수동 릴리스(Windows에서 3종 생성)와 같은 방식이며, 필요하면 압축을 푼 뒤 `chmod +x`를 직접 실행한다.
+- 처음 실행하는 러너에서는 `HANDSTACK_HOME/contracts`가 빌드 중에 채워지는지를 draft 결과로 확인한다.
 
 ## 2. `publish-package`로 파일 목록과 ZIP 생성
 

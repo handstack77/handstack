@@ -31,53 +31,53 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 
 | 패키지 | 버전 | 라이선스 | 링크 | 비고 |
 | --- | --- | --- | --- | --- |
-| Anthropic | 13.1.0 | Apache-2.0 | https://docs.anthropic.com/claude/reference/ |  |
-| AWSSDK.S3 | 4.0.104.6 | Apache-2.0 | https://github.com/aws/aws-sdk-net/ |  |
-| Azure.Core | 1.63.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.63.0/sdk/core/Azure.Core/README.md |  |
+| Anthropic | 13.5.0 | Apache-2.0 | https://docs.anthropic.com/claude/reference/ |  |
+| AWSSDK.S3 | 4.0.104.9 | Apache-2.0 | https://github.com/aws/aws-sdk-net/ |  |
+| Azure.Core | 1.64.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.64.0/sdk/core/Azure.Core/README.md |  |
 | Azure.Storage.Blobs | 12.30.1 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Storage.Blobs_12.30.1/sdk/storage/Azure.Storage.Blobs/README.md |  |
 | BouncyCastle.Cryptography | 2.7.0 | MIT | https://www.bouncycastle.org/stable/nuget/csharp/website |  |
 | BundlerMinifier.Core | 3.2.449 | Apache-2.0 | https://www.nuget.org/packages/BundlerMinifier.Core/3.2.449 | licenseUrl 본문 기준 (https://github.com/madskristensen/BundlerMinifier/blob/master/LICENSE) |
 | ChoETL.JSON.NETStandard | 1.2.1.72 | MIT | https://github.com/Cinchoo/ChoETL | licenseUrl 본문 기준 (https://github.com/Cinchoo/ChoETL/blob/master/LICENSE) |
 | Dapper | 2.1.89 | Apache-2.0 | https://dapperlib.dev/ |  |
 | DotNetEnv | 3.2.0 | MIT | https://github.com/tonerdo/dotnet-env | 라이선스 파일(LICENSE) 본문 기준 |
-| Google.Apis | 1.77.0 | Apache-2.0 | https://github.com/googleapis/google-api-dotnet-client |  |
-| Google.Apis.Auth | 1.77.0 | Apache-2.0 | https://github.com/googleapis/google-api-dotnet-client |  |
+| Google.Apis | 1.78.0 | Apache-2.0 | https://github.com/googleapis/google-api-dotnet-client |  |
+| Google.Apis.Auth | 1.78.0 | Apache-2.0 | https://github.com/googleapis/google-api-dotnet-client |  |
 | Google.Cloud.Storage.V1 | 5.0.0 | Apache-2.0 | https://github.com/googleapis/google-cloud-dotnet |  |
-| Google.GenAI | 1.26.1 | Apache-2.0 | https://github.com/googleapis/dotnet-genai |  |
+| Google.GenAI | 1.28.0 | Apache-2.0 | https://github.com/googleapis/dotnet-genai |  |
 | Hangfire.AspNetCore | 1.8.25 | 파일 라이선스 (LICENSE.md) | https://www.hangfire.io/ |  |
 | Hangfire.Core | 1.8.25 | 파일 라이선스 (LICENSE.md) | https://www.hangfire.io/ |  |
 | HtmlAgilityPack | 1.13.1 | MIT | http://html-agility-pack.net/ |  |
 | Jering.Javascript.NodeJS | 7.0.0 | Apache-2.0 | https://www.jering.tech/utilities/jering.javascript.nodejs/index | licenseUrl 본문 기준 (https://github.com/JeringTech/Javascript.NodeJS/blob/master/License.md) |
 | Mediator.Abstractions | 3.0.2 | MIT | https://github.com/martinothamar/Mediator | 라이선스 파일(LICENSE) 본문 기준 |
-| Microsoft.AspNetCore.Mvc.NewtonsoftJson | 10.0.13 | MIT | https://asp.net/ |  |
-| Microsoft.Bcl.AsyncInterfaces | 10.0.13 | MIT | https://dot.net/ |  |
+| Microsoft.AspNetCore.Mvc.NewtonsoftJson | 10.0.14 | MIT | https://asp.net/ |  |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.14 | MIT | https://dot.net/ |  |
 | Microsoft.CodeAnalysis.Compilers | 5.9.0 | MIT | https://github.com/dotnet/roslyn |  |
 | Microsoft.CodeAnalysis.CSharp | 5.9.0 | MIT | https://github.com/dotnet/roslyn |  |
 | Microsoft.Data.SqlClient | 7.1.1 | MIT | https://aka.ms/sqlclientproject |  |
-| Microsoft.EntityFrameworkCore | 10.0.13 | MIT | https://docs.microsoft.com/ef/core/ |  |
-| Microsoft.EntityFrameworkCore.Relational | 10.0.13 | MIT | https://docs.microsoft.com/ef/core/ |  |
-| Microsoft.Extensions.Caching.StackExchangeRedis | 10.0.13 | MIT | https://asp.net/ |  |
-| Microsoft.Extensions.Configuration | 10.0.13 | MIT | https://dot.net/ |  |
-| Microsoft.Extensions.Configuration.Json | 10.0.13 | MIT | https://dot.net/ |  |
-| Microsoft.Extensions.Hosting.Systemd | 10.0.13 | MIT | https://dot.net/ |  |
-| Microsoft.Extensions.Hosting.WindowsServices | 10.0.13 | MIT | https://dot.net/ |  |
+| Microsoft.EntityFrameworkCore | 10.0.14 | MIT | https://docs.microsoft.com/ef/core/ |  |
+| Microsoft.EntityFrameworkCore.Relational | 10.0.14 | MIT | https://docs.microsoft.com/ef/core/ |  |
+| Microsoft.Extensions.Caching.StackExchangeRedis | 10.0.14 | MIT | https://asp.net/ |  |
+| Microsoft.Extensions.Configuration | 10.0.14 | MIT | https://dot.net/ |  |
+| Microsoft.Extensions.Configuration.Json | 10.0.14 | MIT | https://dot.net/ |  |
+| Microsoft.Extensions.Hosting.Systemd | 10.0.14 | MIT | https://dot.net/ |  |
+| Microsoft.Extensions.Hosting.WindowsServices | 10.0.14 | MIT | https://dot.net/ |  |
 | Microsoft.SemanticKernel | 1.81.0 | MIT | https://aka.ms/semantic-kernel |  |
 | Microsoft.SemanticKernel.Core | 1.81.0 | MIT | https://aka.ms/semantic-kernel |  |
-| Microsoft.Win32.SystemEvents | 10.0.13 | MIT | https://dot.net/ |  |
+| Microsoft.Win32.SystemEvents | 10.0.14 | MIT | https://dot.net/ |  |
 | murmurhash | 1.0.3 | Apache-2.0 | https://github.com/darrenkopp/murmurhash-net | licenseUrl 본문 기준 (https://github.com/darrenkopp/murmurhash-net/blob/master/LICENSE.md) |
 | MySql.EntityFrameworkCore | 10.0.12 | GPL-2.0-only WITH Universal-FOSS-exception-1.0 | https://github.com/mysql/mysql-connector-net |  |
 | MySqlConnector | 2.6.2 | MIT | https://mysqlconnector.net/ |  |
-| Neo4j.Driver | 6.4.0 | Apache-2.0 | https://github.com/neo4j/neo4j-dotnet-driver |  |
+| Neo4j.Driver | 6.5.1 | Apache-2.0 | https://github.com/neo4j/neo4j-dotnet-driver |  |
 | Newtonsoft.Json | 13.0.4 | MIT | https://www.newtonsoft.com/json |  |
 | Npgsql | 10.0.3 | PostgreSQL | https://github.com/npgsql/npgsql |  |
 | Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | PostgreSQL | https://github.com/npgsql/efcore.pg |  |
-| NUglify | 1.23.4 | Apache-2.0 | https://github.com/jbest84/NUglify | 라이선스 파일(license.txt) 본문 기준 |
+| NUglify | 1.23.6 | Apache-2.0 | https://github.com/jbest84/NUglify | 라이선스 파일(license.txt) 본문 기준 |
 | Octokit | 14.0.0 | MIT | https://github.com/octokit/octokit.net |  |
 | OpenAI | 2.14.0 | MIT | https://github.com/openai/openai-dotnet/tree/OpenAI_2.14.0 |  |
 | Oracle.EntityFrameworkCore | 10.23.26400 | 파일 라이선스 (LICENSE.txt) | https://www.oracle.com/database/technologies/appdev/dotnet.html |  |
 | Oracle.ManagedDataAccess.Core | 23.26.400 | 파일 라이선스 (LICENSE.txt) | https://www.oracle.com/database/technologies/appdev/dotnet.html |  |
 | PdfPig | 0.1.16 | Apache-2.0 | https://github.com/UglyToad/PdfPig |  |
-| Polly | 8.8.0 | BSD-3-Clause | https://github.com/App-vNext/Polly |  |
+| Polly | 8.9.0 | BSD-3-Clause | https://github.com/App-vNext/Polly |  |
 | pythonnet | 3.2.1 | MIT | https://pythonnet.github.io/ | 라이선스 파일(LICENSE) 본문 기준 |
 | RestSharp | 114.1.0 | Apache-2.0 | https://restsharp.dev/ |  |
 | Serilog | 4.4.0 | Apache-2.0 | https://serilog.net/ |  |
@@ -87,23 +87,23 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 | Serilog.Settings.Configuration | 10.0.1 | Apache-2.0 | https://github.com/serilog/serilog-settings-configuration |  |
 | Serilog.Sinks.Console | 6.1.1 | Apache-2.0 | https://github.com/serilog/serilog-sinks-console |  |
 | Serilog.Sinks.File | 7.0.0 | Apache-2.0 | https://github.com/serilog/serilog-sinks-file |  |
-| SkiaSharp | 4.153.1 | MIT | https://go.microsoft.com/fwlink/?linkid=868515 |  |
-| SkiaSharp.NativeAssets.Linux.NoDependencies | 4.153.1 | MIT | https://go.microsoft.com/fwlink/?linkid=868515 |  |
+| SkiaSharp | 4.154.0 | MIT | https://go.microsoft.com/fwlink/?linkid=868515 |  |
+| SkiaSharp.NativeAssets.Linux.NoDependencies | 4.154.0 | MIT | https://go.microsoft.com/fwlink/?linkid=868515 |  |
 | SourceGear.sqlite3 | 3.53.4 | Public Domain | https://sqlite.org/ | 라이선스 파일(LICENSE.txt) 본문 기준 |
 | Sqids | 3.2.1 | MIT | https://sqids.org/dotnet |  |
 | Stubble.Core | 1.10.8 | MIT | https://github.com/stubbleorg/stubble | 라이선스 파일(licence.md) 본문 기준 |
 | Swashbuckle.AspNetCore | 10.3.1 | MIT | https://github.com/domaindrivendev/Swashbuckle.AspNetCore |  |
 | System.ClientModel | 1.16.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.16.0/sdk/core/System.ClientModel/README.md |  |
-| System.CodeDom | 10.0.13 | MIT | https://dot.net/ |  |
-| System.CommandLine | 2.0.13 | MIT | https://github.com/dotnet/command-line-api |  |
-| System.Configuration.ConfigurationManager | 10.0.13 | MIT | https://dot.net/ |  |
+| System.CodeDom | 10.0.14 | MIT | https://dot.net/ |  |
+| System.CommandLine | 2.0.14 | MIT | https://github.com/dotnet/command-line-api |  |
+| System.Configuration.ConfigurationManager | 10.0.14 | MIT | https://dot.net/ |  |
 | System.Data.SQLite | 2.0.4 | Public Domain | https://www.nuget.org/packages/System.Data.SQLite/2.0.4 | nuspec copyright 기준 |
-| System.Drawing.Common | 10.0.13 | MIT | https://github.com/dotnet/winforms |  |
+| System.Drawing.Common | 10.0.14 | MIT | https://github.com/dotnet/winforms |  |
 | System.Linq.Dynamic.Core | 1.7.4 | Apache-2.0 | https://dynamic-linq.net/ |  |
 | System.Reactive | 7.0.0 | MIT | https://github.com/dotnet/reactive |  |
-| System.Runtime.Caching | 10.0.13 | MIT | https://dot.net/ |  |
-| System.Security.Cryptography.Pkcs | 10.0.13 | MIT | https://dot.net/ |  |
-| System.Windows.Extensions | 10.0.13 | MIT | https://dot.net/ |  |
+| System.Runtime.Caching | 10.0.14 | MIT | https://dot.net/ |  |
+| System.Security.Cryptography.Pkcs | 10.0.14 | MIT | https://dot.net/ |  |
+| System.Windows.Extensions | 10.0.14 | MIT | https://dot.net/ |  |
 | Velopack | 1.2.161 | MIT | https://github.com/velopack/velopack | 프로젝트가 부동 버전(*)을 사용하며 로컬 캐시의 최신 버전을 기준으로 함 |
 | Yarp.ReverseProxy | 2.3.0 | MIT | https://github.com/dotnet/yarp |  |
 
@@ -288,7 +288,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### NUglify 1.23.4
+### NUglify 1.23.6
 
 ```text
 Copyright (c) 2016, Alexandre Mutel
