@@ -19,7 +19,8 @@
         "runtime": {
           "lib/net6.0/BouncyCastle.Cryptography.dll": {
             "assemblyVersion": "2.0.0.0",
-            "fileVersion": "2.7.0.16391"
+            "fileVersion": "2.7.0.16391",
+            "localPath": "BouncyCastle.Cryptography.dll"
           }
         }
       },
@@ -27,7 +28,8 @@
         "runtime": {
           "lib/net8.0/System.Reactive.dll": {
             "assemblyVersion": "7.0.0.0",
-            "fileVersion": "7.0.0.53081"
+            "fileVersion": "7.0.0.53081",
+            "localPath": "System.Reactive.dll"
           }
         }
       }
