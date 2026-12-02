@@ -72,7 +72,7 @@ namespace logger
                             {
                                 if (item != null)
                                 {
-                                    ModuleConfiguration.DataSource.Add(new DataSource()
+                                    var dataSource = new DataSource()
                                     {
                                         ApplicationID = item.ApplicationID,
                                         TableName = item.TableName,
@@ -80,8 +80,14 @@ namespace logger
                                         RemovePeriod = item.RemovePeriod,
                                         ConnectionString = item.ConnectionString,
                                         IsEncryption = item.IsEncryption,
-                                        Schema = item.Schema
-                                    });
+                                        Schema = item.Schema,
+                                        SQLiteKeepDays = item.SQLiteKeepDays,
+                                        SQLiteDeleteAfterDays = item.SQLiteDeleteAfterDays,
+                                        SQLiteArchiveTime = item.SQLiteArchiveTime
+                                    };
+
+                                    SQLiteDailyFile.Normalize(dataSource);
+                                    ModuleConfiguration.DataSource.Add(dataSource);
                                 }
                             }
 
@@ -109,7 +115,15 @@ namespace logger
 
                                 try
                                 {
-                                    CreateNotExistTable(item);
+                                    if (item.IsDailyFileRotation() == true)
+                                    {
+                                        // 날짜별 파일은 단일 파일을 만들지 않고 오늘 날짜 파일만 준비합니다.
+                                        SQLiteDailyFile.EnsureDayTable(item, DateTime.Now.Date);
+                                    }
+                                    else
+                                    {
+                                        CreateNotExistTable(item);
+                                    }
                                 }
                                 catch (Exception exception)
                                 {
@@ -137,6 +151,7 @@ namespace logger
                 services.AddTransient<ILoggerClient, LoggerClient>();
                 services.AddTransient<INotificationHandler<LoggerRequest>, LoggerRequestHandler>();
                 services.AddHostedService<LogDeleteService>();
+                services.AddHostedService<SQLiteArchiveService>();
             }
         }
 
@@ -182,7 +197,7 @@ namespace logger
             }
         }
 
-        private static bool CreateNotExistTable(DataSource dataSource)
+        internal static bool CreateNotExistTable(DataSource dataSource)
         {
             var result = false;
             var provider = dataSource.DataProvider;

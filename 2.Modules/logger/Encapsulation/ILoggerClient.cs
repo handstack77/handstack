@@ -12,7 +12,7 @@ namespace logger.Encapsulation
 
         Task<DataSet?> LogList(string applicationID, string? serverID, string? globalID, string? environment, string? projectID, string? serviceID, string? transactionID, string? startedAt, string? endedAt);
 
-        Task<DataSet?> LogDetail(string applicationID, string logNo);
+        Task<DataSet?> LogDetail(string applicationID, string logNo, string? logDate = null);
 
         Task Delete();
     }

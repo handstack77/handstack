@@ -250,7 +250,7 @@ namespace logger.Areas.logger.Controllers
 
         // http://localhost:8421/logger/api/log/detail?applicationID=HDS&logNo=1
         [HttpGet("[action]")]
-        public async Task<ActionResult> Detail(string applicationID, string logNo)
+        public async Task<ActionResult> Detail(string applicationID, string logNo, string? logDate = null)
         {
             ActionResult result = BadRequest();
 
@@ -272,7 +272,7 @@ namespace logger.Areas.logger.Controllers
                     return result;
                 }
 
-                using var dataSet = await loggerClient.LogDetail(applicationID, logNo);
+                using var dataSet = await loggerClient.LogDetail(applicationID, logNo, logDate);
                 result = Content(dataSet == null ? "[]" : JsonConvert.SerializeObject(dataSet.Tables[0]), "application/json");
             }
             catch (Exception exception)

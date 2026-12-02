@@ -27,6 +27,28 @@ namespace logger.Entity
         [JsonProperty(nameof(Schema))]
         public LogDataSourceSchema? Schema { get; set; }
 
+        /// <summary>SQLite로 유지할 일수(오늘 포함). 이전 날짜의 날짜별 파일은 압축 보관합니다.</summary>
+        [JsonProperty(nameof(SQLiteKeepDays))]
+        public int SQLiteKeepDays { get; set; } = 7;
+
+        /// <summary>로그 발생일로부터 이 일수가 지난 압축본을 삭제합니다. 0이면 삭제하지 않습니다.</summary>
+        [JsonProperty(nameof(SQLiteDeleteAfterDays))]
+        public int SQLiteDeleteAfterDays { get; set; } = 30;
+
+        /// <summary>압축·삭제를 실행할 매일 시각(HH:mm). 이 시각 이후 모듈이 시작되면 밀린 날짜를 바로 처리합니다.</summary>
+        [JsonProperty(nameof(SQLiteArchiveTime))]
+        public string SQLiteArchiveTime { get; set; } = "00:10";
+
+        /// <summary>
+        /// SQLite 데이터 소스는 항상 날짜별 파일로 관리합니다.
+        /// 다만 ConnectionString 에서 file: 경로를 해석할 수 없으면 날짜별 파일을 만들 수 없어 단일 파일로 동작합니다.
+        /// </summary>
+        public bool IsDailyFileRotation()
+        {
+            return string.Equals(DataProvider, "SQLite", System.StringComparison.OrdinalIgnoreCase) == true
+                && logger.DataClient.SQLiteDailyLayout.Parse(ConnectionString) != null;
+        }
+
         public bool HasDynamicSchema()
         {
             return Schema?.Columns != null && Schema.Columns.Count > 0;

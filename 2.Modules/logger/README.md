@@ -33,8 +33,41 @@
 ## 설정 포인트
 - `DataSource`: 애플리케이션별 로그 저장소와 보관 기간
 - `DataSource.Schema`: 설정 시 고정 SQL 템플릿 대신 컬럼 정의와 역할 매핑으로 insert/list/detail 쿼리와 최초 DDL을 생성
-- `LogDeleteRepeatSecond`: 백그라운드 삭제 주기
+- `LogDeleteRepeatSecond`: 백그라운드 삭제 주기(SQLite 이외 데이터 소스의 행 삭제용)
+- `DataSource.SQLiteKeepDays` / `SQLiteDeleteAfterDays` / `SQLiteArchiveTime`: SQLite 날짜별 파일 관리 (아래 참고)
 - `BusinessServerUrl`: 내부 거래 서버 연결
+
+### SQLite 날짜별 파일 관리
+`DataProvider`가 `SQLite`인 데이터 소스는 항상 로그를 **로그 발생일(CreatedAt) 기준 날짜별 SQLite 파일**에 저장합니다.
+날짜별 파일 모드를 끄는 설정은 없습니다. 다만 `ConnectionString`에서 `file:` 경로를 해석할 수 없으면(`Data Source=...` 형식 등) 오류 로그를 남기고 단일 파일로 동작하며 `RemovePeriod`로 행을 삭제합니다. SQLite 이외 provider(SqlServer, Oracle, MySQL, PostgreSQL)는 기존 방식 그대로입니다.
+
+```json
+{
+    "ApplicationID": "HDS",
+    "TableName": "TransactLog",
+    "DataProvider": "SQLite",
+    "SQLiteKeepDays": 7,
+    "SQLiteDeleteAfterDays": 30,
+    "SQLiteArchiveTime": "00:10",
+    "ConnectionString": "URI=file:../sqlite/HDS/logger/transact.db;Journal Mode=Off;BinaryGUID=False;DateTimeFormat=Ticks;Version=3;"
+}
+```
+
+| 설정 | 기본값 | 설명 |
+|---|---|---|
+| `SQLiteKeepDays` | 7 | **오늘 포함** 이 일수만큼 SQLite 파일로 유지. 12/10이면 12/4~12/10 유지, 12/3 이전은 압축 대상. 1 미만이면 7로 보정 |
+| `SQLiteDeleteAfterDays` | 30 | **로그 발생일** 기준 이 일수가 지난 압축본 삭제. `0`이면 삭제하지 않음. `SQLiteKeepDays` 이하이면 `SQLiteKeepDays+1`로 보정 |
+| `SQLiteArchiveTime` | `00:10` | 압축·삭제를 실행할 매일 시각(HH:mm). 데이터 소스마다 지정하며 형식이 틀리면 `00:10`으로 보정. 이 시각 이후 모듈이 시작되면 밀린 날짜를 바로 처리 |
+
+- **파일명**: `ConnectionString`의 파일명에 날짜를 붙입니다. `transact.db` → `transact_20261202.db`. `{yyyyMMdd}`를 직접 넣어 위치를 지정할 수도 있습니다(`transact-{yyyyMMdd}.db`). 날짜는 폴더명이 아닌 파일명에만 쓸 수 있습니다.
+- **WAL**: 날짜별 파일은 연결 문자열의 `Journal Mode`를 `Wal`로 바꾸고, 지정하지 않았으면 `Synchronous=Full`, `BusyTimeout=5000`을 추가합니다. 기존 단일 파일(`transact.db`)은 이전하지 않으며 읽지 않습니다.
+- **저장**: 파일이 없으면 만들고 테이블·인덱스를 생성합니다. 오늘 포함 `SQLiteKeepDays` 범위보다 오래된 `CreatedAt`의 로그는 압축된 날짜를 다시 만들지 않도록 **저장하지 않고** 경고만 남깁니다(서킷브레이커는 열리지 않음). 미래 날짜는 오늘 파일에 저장합니다.
+- **조회**: `/logger/api/log/list`는 `startedAt`~`endedAt`에 걸친 날짜 파일을 최신 날짜부터 읽어 한 목록(최대 500건)으로 합치고 `LogDate`(yyyy-MM-dd) 컬럼을 추가합니다. 시작일을 생략하면 `SQLiteKeepDays` 범위의 첫 날부터, 종료일을 생략하면 오늘까지입니다. **압축된 날짜는 조회하지 않으며** 그 범위를 요청하면 경고 로그만 남깁니다. 없는 날짜 파일은 만들지 않습니다.
+- **상세**: 날짜별 파일은 `LogNo`가 날마다 1부터 다시 시작하므로 `/logger/api/log/detail?applicationID=HDS&logNo=1&logDate=2026-12-02`처럼 목록의 `LogDate`를 함께 보냅니다. `logDate`를 생략하면 최신 날짜 파일부터 찾아 처음 일치하는 로그를 반환합니다.
+- **압축**: `SQLiteArchiveService`가 `SQLiteKeepDays` 이전 파일을 같은 폴더의 `archive/transact_20261201.zip`(`.db` + `manifest.json`)으로 압축합니다. 순서는 WAL 반영·`integrity_check`·건수 확인 → 임시 이름으로 압축 → 압축본을 다시 읽어 SHA256 검증 → 압축 중 원본 변경 여부 확인 → 압축본 확정 → **그 뒤에만** 원본 삭제입니다. 어느 단계든 실패하면 원본을 유지하고 그 날짜 뒤 파일은 처리하지 않으며 10분 뒤 다시 시도합니다. 같은 날짜 압축본이 이미 있으면 덮어쓰지 않고 내용이 같을 때만 원본을 삭제합니다. 압축 폴더의 여유 공간이 원본 크기보다 작으면 중단합니다.
+- **삭제**: 압축본 파일명의 날짜가 오늘 − `SQLiteDeleteAfterDays`보다 오래되면 삭제합니다. 12/31에 30일이면 11/30 압축본은 삭제하고 12/1은 유지합니다. `archive` 폴더에서 파일명 패턴(`접두어 + yyyyMMdd + .zip`)과 일치하는 파일만 대상이며 다른 파일은 건드리지 않습니다.
+- SQLite 데이터 소스는 `RemovePeriod`(행 삭제)를 쓰지 않습니다. `Schema`(동적 스키마)는 날짜 파일마다 같은 정의로 사용합니다.
+- 압축본은 7-Zip, `Expand-Archive` 등으로 풀어 별도 폴더에서 SQLite로 열면 복원할 수 있습니다. 활성 폴더에 같은 이름의 `.db`를 되돌려 놓으면 다음 압축 때 "기존 압축본과 불일치"로 중단되므로 복원 파일은 다른 곳에서 확인합니다.
 
 ### 동적 Schema 예시
 `Schema`가 없으면 기존 `SQL/*/{Provider}.txt` 경로를 그대로 사용합니다. `Schema`가 있으면 테이블이 없을 때만 아래 정의로 생성하고, 기존 테이블에는 `ALTER`/`DROP`을 수행하지 않습니다.
@@ -74,7 +107,7 @@
 1. `dbclient`, `function`, `transact` 같은 모듈이 `/logger/api/log/insert`로 로그를 보냅니다.
 2. `logger`는 `ApplicationID` 기준 데이터 소스를 결정합니다.
 3. 등록된 데이터 소스에 로그를 적재합니다.
-4. `LogDeleteService`가 주기적으로 오래된 로그를 삭제합니다.
+4. `LogDeleteService`가 주기적으로 오래된 로그를 삭제합니다. SQLite 데이터 소스는 `SQLiteArchiveService`가 날짜별 파일을 매일 압축·삭제합니다.
 
 ## 운영 메모
 - `ApplicationIDCircuitBreakers`에 등록되지 않은 애플리케이션 로그는 거부됩니다.
