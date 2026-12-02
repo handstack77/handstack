@@ -4,12 +4,6 @@ using System.Reactive.Linq;
 
 namespace HandStack.Core.Helpers
 {
-    // using (var watcher = new FileSystemWatcherHelper(c => { c.Path = @".\Sources"; }))
-    // {
-    //     var changes = watcher.Changed.Throttle(TimeSpan.FromSeconds(.5)).Where(c => c.FullPath.EndsWith(@"DynamicProgram.cs")).Select(c => c.FullPath);
-    //     changes.Subscribe(filepath => runner.Execute(compiler.Compile(filepath), new[] { "France" }));
-    //     watcher.Start();
-    // }
     public class FileSystemWatcherHelper : IDisposable
     {
         public readonly FileSystemWatcher Watcher;

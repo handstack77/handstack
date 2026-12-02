@@ -16,7 +16,6 @@ namespace repository.Areas.repository.Controllers
         private readonly IMediator mediator = mediator;
         private readonly ILogger logger = logger;
 
-        // http://localhost:8421/repository/api/index
         [HttpGet]
         public string Get()
         {

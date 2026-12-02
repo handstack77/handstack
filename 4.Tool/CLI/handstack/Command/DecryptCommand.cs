@@ -25,7 +25,6 @@ namespace handstack
                 optionFormat, optionKey, optionValue
             };
 
-            // handstack decrypt --format=base64 --value="YmxhYmxhIGhlbGxvIHdvcmxk"
             subCommandDecrypt.SetAction((parseResult) =>
             {
                 var format = parseResult.GetValue(optionFormat).ToStringSafe();

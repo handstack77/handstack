@@ -23,7 +23,6 @@ namespace function.Areas.function.Controllers
 
         private Serilog.ILogger logger { get; } = logger;
 
-        // http://localhost:8421/function/api/base64/encode?value={"ProjectID":"SYN","BusinessID":"DSO","TransactionID":"0001","FunctionID":"R01"}
         [HttpGet("[action]")]
         public ActionResult Encode(string value)
         {
@@ -49,7 +48,6 @@ namespace function.Areas.function.Controllers
             return result;
         }
 
-        // http://localhost:8421/function/api/base64/decode?value=eyJQcm9qZWN0SUQiOiJRQUYiLCJCdXNpbmVzc0lEIjoiRFNPIiwiVHJhbnNhY3Rpb25JRCI6IjAwMDEiLCJGdW5jdGlvbklEIjoiUjAxIn0=
         [HttpGet("[action]")]
         public ActionResult Decode(string value)
         {

@@ -226,7 +226,6 @@ namespace transact.Extensions
                 result = inputData;
             }
 
-            // #8 압축 폭탄 방어: 해제 후 크기 상한(0=무제한, 레거시). 문자 길이 기준 근사치.
             var maxDecompressedBytes = ModuleConfiguration.SecurityHardening.MaxDecompressedBytes;
             if (maxDecompressedBytes > 0 && result != null && result.Length > maxDecompressedBytes)
             {
@@ -590,7 +589,7 @@ namespace transact.Extensions
                                                 {
                                                     var adiMessage = new Addition
                                                     {
-                                                        Type = "F", // S: System, P: Program, F: Feature
+                                                        Type = "F",
                                                         Code = messagesJson[j]["MessageCode"].ToStringSafe(),
                                                         Text = messagesJson[j]["MessageText"].ToStringSafe()
                                                     };
@@ -601,7 +600,7 @@ namespace transact.Extensions
                                             {
                                                 var adiMessage = new Addition
                                                 {
-                                                    Type = "P", // S: System, P: Program, F: Feature
+                                                    Type = "P",
                                                     Code = "E001",
                                                     Text = exception.ToMessage()
                                                 };
@@ -2038,7 +2037,6 @@ namespace transact.Extensions
                 else
                 {
                     var restClient = new RestClient(messageServerUrl);
-                    // restClient.Proxy = BypassWebProxy.Default;
                     var restRequest = new RestRequest(messageServerUrl, Method.Post);
 
                     restRequest.AddHeader("Content-Type", "application/json");

@@ -5,7 +5,6 @@ using System.Text;
 
 namespace prompter.Extensions
 {
-    // 판단 API로 보낼 이미지의 실제 형식과 크기를 호출 전에 확인합니다.
     public static class DecisionImageInspector
     {
         public readonly record struct ImageInfo(string Format, int Width, int Height, bool Animated);
@@ -24,7 +23,6 @@ namespace prompter.Extensions
                 return InspectJpeg(data);
             }
 
-            // WebP는 크기를 읽지 않고 컨테이너 표식만 확인합니다.
             if (data.Length >= 12 && Encoding.ASCII.GetString(data, 0, 4) == "RIFF" && Encoding.ASCII.GetString(data, 8, 4) == "WEBP")
             {
                 return new ImageInfo("webp", 0, 0, false);
@@ -58,7 +56,6 @@ namespace prompter.Extensions
                 throw new InvalidDataException("PNG 크기가 올바르지 않습니다.");
             }
 
-            // 첫 IDAT 앞에 acTL 청크가 있으면 애니메이션 PNG입니다.
             var animated = false;
             var position = 8;
             while (position + 8 <= data.Length)
@@ -99,7 +96,6 @@ namespace prompter.Extensions
                     continue;
                 }
 
-                // 길이 필드가 없는 표식입니다.
                 if (marker == 0x01 || marker is >= 0xD0 and <= 0xD8)
                 {
                     position += 2;

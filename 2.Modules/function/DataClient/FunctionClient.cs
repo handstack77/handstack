@@ -100,7 +100,6 @@ namespace function.DataClient
                     }
                 }
 
-                // TCC (Try-Confirm/Cancel) 패턴 구현 처리
                 if (request.IsTransaction == true)
                 {
                 }
@@ -120,7 +119,6 @@ namespace function.DataClient
                     var dynamicParameters = new List<DynamicParameter>();
                     if (queryObject.Parameters.Count > 0)
                     {
-                        // 이전 실행 결과값으로 현재 요청 매개변수로 적용
                         if (queryObject.BaseFieldMappings != null && queryObject.BaseFieldMappings.Count > 0)
                         {
                             if (dataRow == null)
@@ -250,7 +248,6 @@ namespace function.DataClient
 
                         if (File.Exists(scriptMapFile) == true)
                         {
-                            // 폴더 방식(featureMain.*+featureMeta.json) 계약: 서명/암호화 봉투 검증 후 Header 재적재
                             var configData = System.IO.File.ReadAllText(scriptMapFile);
 
                             JsonNode? root = JsonNode.Parse(configData, documentOptions: new JsonDocumentOptions
@@ -315,9 +312,6 @@ namespace function.DataClient
                         }
                         else
                         {
-                            // command/dbclient/graphclient 와 동일한 {TransactionID}.xml/.fnc 단일 파일 계약: featureMeta.json 이 없으므로
-                            // FunctionMapper 에서 이미 파싱된 moduleScriptMap 값으로 Header 를 구성한다.
-                            // (XML 계약은 이 MVP 범위에서 SignatureKey/EncryptCommands 봉투를 지원하지 않는다.)
                             moduleConfig = new FunctionHeader
                             {
                                 ApplicationID = moduleScriptMap.ApplicationID,
@@ -813,7 +807,6 @@ namespace function.DataClient
                         }
                     }
 
-                    // TCC (Try-Confirm/Cancel) 패턴 구현 처리
                     if (request.IsTransaction == true)
                     {
                     }

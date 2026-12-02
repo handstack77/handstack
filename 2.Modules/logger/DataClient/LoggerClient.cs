@@ -86,7 +86,6 @@ namespace logger.DataClient
                                     request.CreatedAt = now.ToString("yyyy-MM-dd HH:mm:ss.fff");
                                 }
 
-                                // 로그 발생일의 SQLite 파일을 선택합니다. 보관 범위 밖 로그는 저장하지 않습니다.
                                 var dailyConnectionString = SQLiteDailyFile.PrepareInsert(dataSource, request.CreatedAt, now);
                                 if (dailyConnectionString == null)
                                 {
@@ -133,7 +132,6 @@ namespace logger.DataClient
                                     dynamicParameters.Add("@ServiceID", request.ServiceID, DbType.String, ParameterDirection.Input);
                                     dynamicParameters.Add("@Type", request.Type, DbType.String, ParameterDirection.Input);
                                     dynamicParameters.Add("@Flow", request.Flow, DbType.String, ParameterDirection.Input);
-                                    // Oracle은 LEVEL이 예약어라 바인드 변수명으로 쓸 수 없어 Insert/Oracle.txt에서 :LogLevel을 사용한다.
                                     dynamicParameters.Add(dataProvider == DataProviders.Oracle ? "@LogLevel" : "@Level", request.Level, DbType.String, ParameterDirection.Input);
                                     dynamicParameters.Add("@Format", request.Format, DbType.String, ParameterDirection.Input);
                                     dynamicParameters.Add("@Message", string.IsNullOrWhiteSpace(request.Message) ? "" : request.Message, DbType.String, ParameterDirection.Input);
@@ -312,7 +310,6 @@ namespace logger.DataClient
                     }
                     finally
                     {
-                        // 명시적으로 연결 닫기
                         if (databaseFactory.Connection?.IsConnectionOpen() == true)
                         {
                             await databaseFactory.Connection.CloseAsync();
@@ -542,7 +539,6 @@ namespace logger.DataClient
                 var dataSource = ModuleConfiguration.DataSource[i];
                 if (dataSource.IsDailyFileRotation() == true)
                 {
-                    // 날짜별 파일은 행 삭제(RemovePeriod) 대신 SQLiteArchiveService 가 압축·삭제합니다.
                     continue;
                 }
 

@@ -269,7 +269,6 @@ namespace prompter.DataClient
                     && (string.IsNullOrWhiteSpace(item["content"]?.ToStringSafe()) == false
                         || item["images"] is JArray images && images.Count > 0)) ?? throw new InvalidOperationException("Ollama 요청에 비어 있지 않은 user 메시지가 필요합니다.");
 
-            // qwen3 계열 Ollama 템플릿은 user role이 없는 legacy 단일 system 프롬프트를 거부합니다.
             fallbackMessage["role"] = "user";
         }
 

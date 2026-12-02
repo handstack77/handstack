@@ -179,7 +179,6 @@ namespace HandStack.Core.Helpers
                         }
                         else
                         {
-                            // 모든 행의 형식 검증은 유지하고, 보관할 행과 검증용 행만 재사용합니다.
                             for (var i = 0; i < values.Length; i++)
                             {
                                 values[i] ??= DBNull.Value;

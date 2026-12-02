@@ -2,13 +2,8 @@ using System.Runtime.InteropServices;
 using HandStack.Bootstrapper.Platform;
 using Velopack;
 
-// 가장 먼저 실행되어야 함: Velopack의 설치/업데이트/제거 라이프사이클 훅
-// (예: 바로가기 생성/삭제)을 우리 로직이 실행되기 전에 처리한다.
 VelopackApp.Build().Run();
 
-// 이 프로젝트의 요구사항: .NET SDK는 반드시 "버전 10"이어야 한다. 절대 다른 메이저
-// 버전(8, 9, 11...)으로 바꾸지 말 것 — dotnet-install 스크립트의 --channel 값이자,
-// InstallChecks.IsDotNetSdkChannelInstalledAsync가 "이미 설치됨"을 판단하는 기준이 된다.
 const string DotNetChannel = "10.0";
 
 Console.WriteLine("=== 개발 환경 부트스트래퍼 ===");

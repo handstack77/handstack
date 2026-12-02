@@ -76,7 +76,6 @@ namespace HandStack.Data.SqlFormatter.Core
             return
                 token.Type == TokenType.ReservedTopLevel
                 || token.Type == TokenType.ReservedNewLine
-                // || token.Type == TokenType.LineComment
                 || token.Type == TokenType.BlockComment
                 || (token.Length == 1 && valueSpan[0] == ';');
         }

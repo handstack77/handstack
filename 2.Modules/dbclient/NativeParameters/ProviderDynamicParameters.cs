@@ -8,7 +8,6 @@ using HandStack.Data.ExtensionMethod;
 
 namespace dbclient.NativeParameters
 {
-    // Dapper의 값 조회/출력 매핑은 유지하고, -1 크기만 실제 공급자의 매개변수에 적용한다.
     public class ProviderDynamicParameters : DynamicParameters, SqlMapper.IDynamicParameters
     {
         private readonly HashSet<string> maxSizeParameters = [];
@@ -30,7 +29,6 @@ namespace dbclient.NativeParameters
                 maxSizeParameters.Remove(parameterName);
             }
 
-            // Oracle에서 음수 Size를 설정하기 전에 막고, Dapper의 기본 문자열 크기도 덮어쓴다.
             base.Add(name, value, dbType, direction, size == -1 ? 0 : size, precision, scale);
         }
 

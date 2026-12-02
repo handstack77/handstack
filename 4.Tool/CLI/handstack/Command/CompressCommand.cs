@@ -20,7 +20,6 @@ namespace handstack
                 optionDirectory, optionFile, optionKey
             };
 
-            // handstack compress --directory=C:/projects/handstack77/handstack/4.Tool/CLI/handstack/bin/Debug/net10.0/win-x64 --file=C:/tmp/handstack.zip
             subCommandCompress.SetAction((parseResult) =>
             {
                 var directory = parseResult.GetValue(optionDirectory);

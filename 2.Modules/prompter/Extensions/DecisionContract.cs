@@ -11,10 +11,8 @@ using prompter.Entity;
 
 namespace prompter.Extensions
 {
-    // XML 판단 계약을 읽고 질문 기준과 모델 응답의 유효성을 검사합니다.
     public static class DecisionContract
     {
-        // Ollama 클라우드의 이미지 개수 제한에 맞춘 계약당 최대 이미지 수입니다.
         public const int MaxImages = 4;
 
         public static PromptDecision? Parse(HtmlNode statement, PromptMap map)
@@ -35,7 +33,6 @@ namespace prompter.Extensions
                 throw new InvalidDataException("판단 계약(decision)은 메시지(message), 도구(tools), 본문(body), 헤더(headers), 인증(authorization) 요소와 함께 사용할 수 없습니다.");
             }
 
-            // 판단 계약의 미디어는 이미지만 허용하며 모든 질문이 공유합니다.
             if (map.MediaVariables.Count > MaxImages || map.MediaVariables.Any(p => p.Type != "Image") == true)
             {
                 throw new InvalidDataException($"판단 계약(decision)의 미디어(media)는 이미지(Image) 형식만 최대 {MaxImages}개까지 선언할 수 있습니다.");
@@ -53,7 +50,6 @@ namespace prompter.Extensions
                 throw new InvalidDataException("판단 입력(state)은 선언된 매개변수(param)를 @이름 형식으로 참조해야 합니다.");
             }
 
-            // XML 로더가 인코딩한 CDATA 내용을 복원하고 중복된 질문 이름을 거부합니다.
             var questions = JObject.Parse(HtmlEntity.DeEntitize(nodes[0].InnerText), new JsonLoadSettings
             {
                 DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error
@@ -136,7 +132,6 @@ namespace prompter.Extensions
                 var type = (string?)question["type"];
                 if (type == "noul")
                 {
-                    // 확률형 답변은 참일 확률만 검사하며 별도의 확신도를 요구하지 않습니다.
                     Unit(answer["noul"]);
                     continue;
                 }
@@ -150,7 +145,6 @@ namespace prompter.Extensions
                 }
 
                 var values = keys.Select(k => Unit(probabilities[k])).ToArray();
-                // 응답의 반올림 오차를 허용하면서 전체 확률의 합을 검사합니다.
                 if (Math.Abs(values.Sum() - 1) > 0.015)
                 {
                     Invalid("response");
@@ -167,7 +161,6 @@ namespace prompter.Extensions
                 else
                 {
                     var score = Number(answer["score"]);
-                    // 점수는 단계별 확률에 해당 단계의 값을 곱한 가중합과 일치해야 합니다.
                     if (score < 0 || score > keys.Length - 1 || Math.Abs(score - values.Select((p, i) => p * i).Sum()) > 0.025)
                     {
                         Invalid("response");
@@ -215,7 +208,6 @@ namespace prompter.Extensions
 
         private static void Invalid(string code)
         {
-            // 호출 측에서 식별할 수 있도록 오류 코드를 유지하고 한국어 설명을 덧붙입니다.
             var message = code switch
             {
                 "questions_count" => "판단 질문은 1~64개여야 합니다.",

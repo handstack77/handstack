@@ -18,8 +18,6 @@ internal sealed class LinuxInstaller : IPlatformInstaller
         {
             await TryRelaunchWithSudoAsync();
 
-            // 재실행에 성공했다면 위에서 sudo 자식 프로세스의 종료 코드로 이미 종료했으므로
-            // 이 지점에 도달하지 않는다. 여기 도달했다는 것은 재실행을 시도할 수 없었다는 뜻이다.
             throw new InvalidOperationException(
                 "관리자 권한이 필요합니다. sudo 비밀번호 입력을 진행해 주세요. 자동 재실행이 되지 " +
                 "않는다면(예: `dotnet run`으로 실행 중이거나 sudo가 없는 경우) " +
@@ -40,7 +38,6 @@ internal sealed class LinuxInstaller : IPlatformInstaller
             return;
         }
 
-        // NodeSource의 자체 스크립트는 apt 기반 배포판에서 "현재 LTS" 버전을 고정하는 표준적이고 신뢰할 수 있는 방법이다.
         await ProcessRunner.RunAsync("bash", "-c \"curl -fsSL https://deb.nodesource.com/setup_lts.x | bash -\"");
         await AptGet("install -y nodejs");
     }
@@ -138,7 +135,6 @@ internal sealed class LinuxInstaller : IPlatformInstaller
         }
         catch
         {
-            // sudo가 설치되어 있지 않는 등 재실행 자체가 불가능함 — 호출부의 안내 메시지로 넘어간다.
             return;
         }
 

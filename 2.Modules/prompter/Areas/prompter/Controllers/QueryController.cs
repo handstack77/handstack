@@ -41,7 +41,6 @@ namespace prompter.Areas.prompter.Controllers
 
         private readonly IMemoryCache memoryCache = memoryCache;
 
-        // http://localhost:8421/prompter/api/query/has
         [HttpGet("[action]")]
         public ActionResult Has(string applicationID, string projectID, string transactionID, string functionID)
         {
@@ -77,7 +76,6 @@ namespace prompter.Areas.prompter.Controllers
             return result;
         }
 
-        // http://localhost:8421/prompter/api/query/refresh?changeType=Created&filePath=HDS/ZZD/TST010.xml
         [HttpGet("[action]")]
         public ActionResult Refresh(string changeType, string filePath)
         {
@@ -165,7 +163,6 @@ namespace prompter.Areas.prompter.Controllers
             return result;
         }
 
-        // http://localhost:8421/prompter/api/query/retrieve?
         [HttpGet("[action]")]
         public ActionResult Retrieve(string applicationID, string? projectID, string? transactionID, string? functionID)
         {
@@ -227,7 +224,6 @@ namespace prompter.Areas.prompter.Controllers
             return result;
         }
 
-        // http://localhost:8421/prompter/api/query/cache-clear?cacheKey=
         [HttpGet("[action]")]
         public ActionResult CacheClear()
         {
@@ -285,7 +281,6 @@ namespace prompter.Areas.prompter.Controllers
             return result;
         }
 
-        // http://localhost:8421/prompter/api/query/meta
         [HttpGet("[action]")]
         public ActionResult Meta()
         {
@@ -317,7 +312,6 @@ namespace prompter.Areas.prompter.Controllers
             return result;
         }
 
-        // http://localhost:8421/prompter/api/query/reports
         [HttpGet("[action]")]
         public ActionResult Reports(string? queryIDs)
         {
@@ -413,7 +407,6 @@ namespace prompter.Areas.prompter.Controllers
             return false;
         }
 
-        // http://localhost:8421/prompter/api/query/execute
         [HttpPost()]
         public async Task<ActionResult> Execute(DynamicRequest request)
         {

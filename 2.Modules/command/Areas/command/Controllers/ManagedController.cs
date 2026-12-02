@@ -33,7 +33,6 @@ namespace command.Areas.command.Controllers
         private readonly IConfiguration configuration = configuration;
         private readonly IWebHostEnvironment environment = environment;
 
-        // http://localhost:8421/command/api/managed/reset-contract
         [HttpGet("[action]")]
         public ActionResult ResetContract()
         {

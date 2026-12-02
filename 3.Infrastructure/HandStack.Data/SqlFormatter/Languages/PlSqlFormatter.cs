@@ -410,7 +410,6 @@ namespace HandStack.Data.SqlFormatter.Languages
                 "OUTER APPLY",
                 "WHEN",
                 "XOR",
-                // joins
                 "JOIN",
                 "INNER JOIN",
                 "LEFT JOIN",

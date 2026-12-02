@@ -40,7 +40,6 @@ namespace transact.Areas.transact.Controllers
         private IConfiguration configuration { get; } = configuration;
         private IWebHostEnvironment environment { get; } = environment;
 
-        // http://localhost:8421/transact/api/managed/reset-contract
         [HttpGet("[action]")]
         public ActionResult ResetContract()
         {
@@ -70,8 +69,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/managed/verify
-        // AI 공격 대응 하드닝(SecurityHardening) 플래그의 활성/비활성 상태를 확인한다.
         [HttpGet("[action]")]
         public ActionResult Verify()
         {
@@ -131,7 +128,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/managed/string-encrypt?value=helloworld
         [HttpGet("[action]")]
         public ActionResult StringEncrypt(string value)
         {
@@ -159,7 +155,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/managed/string-decrypt?value=WzE2MSwxNTIsMTYyLDIwNSwxNjAsMTc1LDE2OCwxNjUsMTYyLDE5N10uOTM2YTE4
         [HttpGet("[action]")]
         public ActionResult StringDecrypt(string value)
         {

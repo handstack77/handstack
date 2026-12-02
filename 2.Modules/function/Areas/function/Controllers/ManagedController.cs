@@ -37,7 +37,6 @@ namespace function.Areas.function.Controllers
         private IConfiguration configuration { get; } = configuration;
         private IWebHostEnvironment environment { get; } = environment;
 
-        // http://localhost:8421/function/api/managed/reset-contract
         [HttpGet("[action]")]
         public ActionResult ResetContract()
         {

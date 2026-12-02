@@ -117,7 +117,6 @@ namespace logger
                                 {
                                     if (item.IsDailyFileRotation() == true)
                                     {
-                                        // 날짜별 파일은 단일 파일을 만들지 않고 오늘 날짜 파일만 준비합니다.
                                         SQLiteDailyFile.EnsureDayTable(item, DateTime.Now.Date);
                                     }
                                     else

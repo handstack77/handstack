@@ -17,23 +17,6 @@ using Serilog;
 
 namespace logger.Events
 {
-    /*
-    MediatorRequest mediatorRequest = new MediatorRequest()
-    {
-        ActionModuleID = ModuleConfiguration.ModuleID,
-        SubscribeEventID = "module.Events.PublishHtmlMail",
-    };
-
-    Dictionary<string, object> templateParameters = new Dictionary<string, object>();
-
-    mediatorRequest.Parameters = new Dictionary<string, object?>();
-    mediatorRequest.Parameters.Add("LogNo", 5177);
-    mediatorRequest.Parameters.Add("ServerID", "ServerID");
-    mediatorRequest.Parameters.Add("RunningEnvironment", "RunningEnvironment");
-    // ...
-
-    await mediatorClient.PublishAsync(mediatorRequest);
-    */
     public class LoggerRequest(MediatorRequest request) : INotification
     {
         public long LogNo { get; set; } = request.Parameters.Get<long>("LogNo");

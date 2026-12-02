@@ -40,8 +40,6 @@ namespace HandStack.Web.Messages
         [JsonProperty("responseID")]
         public string ResponseID { get; set; }
 
-        // CryptographyType: 'F:Full, H:Header, B:Body',
-        // CryptographyKey: 'P:프로그램, K:KMS 서버, D:Decrypt 키',
         [JsonProperty("loadOptions")]
         public Dictionary<string, object> LoadOptions { get; set; }
 

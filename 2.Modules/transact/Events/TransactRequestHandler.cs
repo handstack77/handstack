@@ -31,27 +31,6 @@ using transact.Extensions;
 
 namespace transact.Events
 {
-    /*
-    DynamicRequest dynamicRequest = new DynamicRequest();
-    Type? type = Assembly.Load("transact")?.GetType("transact.Events.TransactRequest");
-    if (type != null)
-    {
-        object? instance = Activator.CreateInstance(type, dynamicRequest);
-        if (instance != null)
-        {
-            object? eventResponse = await mediator.Send(instance);
-            if (eventResponse != null)
-            {
-                response = JsonConvert.DeserializeObject<DynamicResponse>(JsonConvert.SerializeObject(eventResponse));
-            }
-            else
-            {
-                response = new DynamicResponse();
-                response.ExceptionText = $"moduleEventName: transact.Events.TransactRequest 확인 필요";
-            }
-        }
-    }
-    */
     public class TransactRequest(object? request) : IRequest<object?>
     {
         public object? Request { get; set; } = request;
@@ -291,7 +270,6 @@ namespace transact.Events
 
                 #region 입력 정보 복호화
 
-                // F:Full, H:Header, B:Body 구간복호화 처리
                 var encryptionType = request.LoadOptions?.Get<string>("encryptionType");
                 var encryptionKey = request.LoadOptions?.Get<string>("encryptionKey");
 
@@ -570,7 +548,6 @@ namespace transact.Events
                     return LoggingAndReturn(response, transactionWorkID, "N", transactionInfo);
                 }
 
-                // 거래 Inputs/Outpus 정보 확인
                 if (!string.IsNullOrWhiteSpace(request.PayLoad.DataMapInterface))
                 {
                     if (transactionInfo.Inputs.Count == 0)
@@ -640,14 +617,12 @@ namespace transact.Events
                 var outputContracts = transactionInfo.Outputs;
                 var requestInputs = request.PayLoad.DataMapSet;
 
-                // 입력 항목이 계약과 동일한지 확인
                 if (inputContracts.Count > 0 && inputContracts.Count != request.PayLoad.DataMapCount.Count)
                 {
                     response.ExceptionText = $"'{transactionObject.TransactionID}|{request.Transaction.FunctionID}' 거래 입력 항목이 계약과 동일한지 확인 필요";
                     return LoggingAndReturn(response, transactionWorkID, "Y", transactionInfo);
                 }
 
-                // 입력 항목ID가 계약에 적합한지 확인
                 var inputOffset = 0;
                 var requestInputItems = new Dictionary<string, List<List<DataMapItem>>>();
                 for (var i = 0; i < inputContracts.Count; i++)
@@ -763,7 +738,6 @@ namespace transact.Events
                 {
                     var inputItems = requestInputItem.Value;
 
-                    // 입력 정보 생성
                     var inputContract = inputContracts[index];
                     var model = businessModels.GetBusinessModel(inputContract.ModelID);
 
@@ -1023,7 +997,7 @@ namespace transact.Events
                         return responseData;
                     case "CodeHelp":
                     case "Json":
-                        response.Message.ResponseStatus = "N"; // N: Normal, W: Warning, E: Error
+                        response.Message.ResponseStatus = "N";
                         response.Message.MainCode = nameof(MessageCode.T200);
                         response.Message.MainText = MessageCode.T200;
 

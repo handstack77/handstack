@@ -10,7 +10,6 @@ using Serilog;
 
 namespace HandStack.Web
 {
-    // Env.Var("ModuleConfig:SystemID")
     public sealed class Env
     {
         public static string? Var(string key)
@@ -48,7 +47,6 @@ namespace HandStack.Web
             return value;
         }
 
-        // Env.BindSection(new AppSettingsConfig(), "AppSettings")
         public static bool BindSection(object instance, string? key = "")
         {
             IConfiguration? configuration;
@@ -66,7 +64,6 @@ namespace HandStack.Web
             return BindInstance(configuration, instance, key);
         }
 
-        // Env.BindSection("dbclient", new ModuleConfigJson(), "ModuleConfig")
         public static bool BindSection(string moduleID, object instance, string? key = "")
         {
             return BindInstance(GetModuleConfiguration(moduleID), instance, key);

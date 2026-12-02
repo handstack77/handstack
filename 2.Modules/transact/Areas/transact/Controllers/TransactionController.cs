@@ -62,10 +62,8 @@ namespace transact.Areas.transact.Controllers
 
         private int transactionRouteCount = 0;
 
-        // #11 PSH(fire-and-forget) 동시 실행 태스크 수 추적
         private static int currentPushTaskCount = 0;
 
-        // http://localhost:8421/transact/api/transaction/test
         [HttpGet("[action]")]
         public ActionResult Test()
         {
@@ -73,7 +71,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/transaction/has?projectID=HDS&businessID=SYS&transactionID=SYS010
         [HttpGet("[action]")]
         public ActionResult Has(string applicationID, string projectID, string transactionID)
         {
@@ -101,7 +98,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/transaction/refresh?changeType=Created&filePath=HDS/ZZW/TST010.json
         [HttpGet("[action]")]
         public async Task<ActionResult> Refresh(string changeType, string filePath)
         {
@@ -130,7 +126,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/transaction/cache-clear?cacheKey=
         [HttpGet("[action]")]
         public ActionResult CacheClear()
         {
@@ -171,7 +166,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/transaction/cache-keys
         [HttpGet("[action]")]
         public ActionResult CacheKeys()
         {
@@ -214,8 +208,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/base64/encode?value={"ApplicationID":"SYN","ProjectID":"ZZD","TransactionID":"TST010"}
-        // http://localhost:8421/transact/api/transaction/get?base64Json=eyJQcm9qZWN0SUQiOiJRQUYiLCJCdXNpbmVzc0lEIjoiRFNPIiwiVHJhbnNhY3Rpb25JRCI6IjAwMDEiLCJGdW5jdGlvbklEIjoiUjAxMDAifQ==
         [HttpGet("[action]")]
         public ActionResult Get(string base64Json)
         {
@@ -261,7 +253,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/transaction/retrieve?
         [HttpGet("[action]")]
         public ActionResult Retrieve(string applicationID, string? projectID, string? transactionID)
         {
@@ -310,7 +301,6 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/transaction/meta
         [HttpGet("[action]")]
         public ActionResult Meta()
         {
@@ -341,13 +331,11 @@ namespace transact.Areas.transact.Controllers
             return result;
         }
 
-        // http://localhost:8421/transact/api/transaction/execute
         [HttpPost("[action]")]
         [TypeFilter(typeof(RequestOriginActionFilter))]
         [TypeFilter(typeof(McpDelegationFilter))]
         public async Task<ActionResult> Execute(TransactionRequest request)
         {
-            // 주요 구간 거래 명령 입력 횟수 및 명령 시간 기록
             var response = new TransactionResponse
             {
                 Acknowledge = AcknowledgeType.Failure
@@ -376,7 +364,6 @@ namespace transact.Areas.transact.Controllers
 
                 transactClient.DefaultResponseHeaderConfiguration(request, response, transactionRouteCount);
 
-                // #7 유량 제어, #8 입력 크기 상한 (AI 대량공격 대응). 설정 비활성 시 무동작.
                 if (HttpContext.IsRateLimited(request.Transaction.OperatorID, request.AccessToken, out var rateLimitReason) == true)
                 {
                     var rateLimitMode = ModuleConfiguration.SecurityHardening.RateLimit.Mode;
@@ -609,7 +596,6 @@ namespace transact.Areas.transact.Controllers
 
                 #region 입력 정보 복호화
 
-                // F:Full, H:Header, B:Body 구간복호화 처리
                 var encryptionType = request.LoadOptions?.Get<string>("encryptionType");
                 var encryptionKey = request.LoadOptions?.Get<string>("encryptionKey");
 
@@ -1059,7 +1045,6 @@ namespace transact.Areas.transact.Controllers
                             }
                         }
 
-                        // PrivillegeDatabaseDDL, PrivillegeDatabaseDML, PrivillegeDatabaseDCL, PrivillegePermissionEXE, PrivillegeFeatureRUN
                         var privillegeKeys = new List<string>();
                         var claims = new Dictionary<string, string>();
                         if (bearerToken != null)
@@ -1079,7 +1064,6 @@ namespace transact.Areas.transact.Controllers
                             }
                         }
 
-                        // 개발 목적 테스트 계정 자동 로그인(wwwroot DevAccountController) 요청 감지. 클레임 위조 대비로 호스트 설정과 교차 확인한다.
                         var isDevAutoSignIn = false;
                         if (bearerToken != null && bearerToken.Policy.Claims.ContainsKey("IsDevAutoSignIn") == true)
                         {
@@ -1219,7 +1203,6 @@ namespace transact.Areas.transact.Controllers
                 }
                 else
                 {
-                    // 거래 Inputs/Outpus 정보 확인
                     if (!string.IsNullOrWhiteSpace(request.PayLoad.DataMapInterface))
                     {
                         if (transactionInfo.Inputs.Count == 0)
@@ -1290,14 +1273,12 @@ namespace transact.Areas.transact.Controllers
                     outputContracts = transactionInfo.Outputs;
                     var requestInputs = request.PayLoad.DataMapSet;
 
-                    // 입력 항목이 계약과 동일한지 확인
                     if (inputContracts.Count > 0 && inputContracts.Count != request.PayLoad.DataMapCount.Count)
                     {
                         response.ExceptionText = $"'{transactionObject.TransactionID}|{request.Transaction.FunctionID}' 거래 입력 항목이 계약과 동일한지 확인 필요";
                         return LoggingAndReturn(response, transactionWorkID, "Y", transactionInfo);
                     }
 
-                    // 입력 항목ID가 계약에 적합한지 확인
                     var inputOffset = 0;
                     var requestInputItems = new Dictionary<string, List<List<DataMapItem>>>();
                     for (var i = 0; i < inputContracts.Count; i++)
@@ -1413,7 +1394,6 @@ namespace transact.Areas.transact.Controllers
                     {
                         var inputItems = requestInputItem.Value;
 
-                        // 입력 정보 생성
                         var inputContract = inputContracts[index];
                         var model = businessModels.GetBusinessModel(inputContract.ModelID);
 
@@ -1633,7 +1613,6 @@ namespace transact.Areas.transact.Controllers
 
                 if (request.Action == "PSH")
                 {
-                    // #11 fire-and-forget 태스크 동시성 상한(0=무제한, 레거시)
                     var maxConcurrentPushTasks = ModuleConfiguration.SecurityHardening.MaxConcurrentPushTasks;
                     if (maxConcurrentPushTasks > 0 && Interlocked.Increment(ref currentPushTaskCount) > maxConcurrentPushTasks)
                     {
@@ -1727,7 +1706,7 @@ namespace transact.Areas.transact.Controllers
                         return Content(responseData, "application/json");
                     case "CodeHelp":
                     case "Json":
-                        response.Message.ResponseStatus = "N"; // N: Normal, W: Warning, E: Error
+                        response.Message.ResponseStatus = "N";
                         response.Message.MainCode = nameof(MessageCode.T200);
                         response.Message.MainText = MessageCode.T200;
 
@@ -2016,8 +1995,6 @@ namespace transact.Areas.transact.Controllers
             return Content(JsonConvert.SerializeObject(response), "application/json");
         }
 
-        // #10 차분 오라클 제거: SanitizeErrorText=true 이면 상세 오류를 서버 로그로만 남기고
-        // 클라이언트에는 일반 메시지(참조 ID 포함)만 반환한다. 트랜잭션 로깅은 이미 위에서 원본으로 수행됨.
         private void ApplyErrorTextSanitization(TransactionResponse response)
         {
             if (ModuleConfiguration.SecurityHardening.SanitizeErrorText == false || string.IsNullOrWhiteSpace(response.ExceptionText) == true)

@@ -24,7 +24,6 @@ namespace handstack
                 context.OptionOptions
             };
 
-            // handstack contractpack --directory=C:/projects/myapp/modules/myapp/Contracts --options=true
             command.SetAction(parseResult =>
             {
                 var directory = parseResult.GetValue(context.OptionDirectory);

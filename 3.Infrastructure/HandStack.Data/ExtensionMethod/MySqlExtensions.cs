@@ -508,7 +508,7 @@ namespace HandStack.Data.ExtensionMethod
 
             foreach (MySqlParameter p in @this.Parameters)
             {
-                query = Regex.Replace(query, "\\B" + p.ParameterName + "\\b", p.ParameterValueForSQL()); //the first one is \B, the 2nd one is \b, since ParameterName starts with @ which is a non-word character in RegEx (see https://stackoverflow.com/a/2544661)
+                query = Regex.Replace(query, "\\B" + p.ParameterName + "\\b", p.ParameterValueForSQL());
             }
 
             sql.AppendLine(query);

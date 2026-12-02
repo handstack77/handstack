@@ -40,7 +40,6 @@ namespace HandStack.Core.Helpers
             });
         }
 
-        // %NAME%은 ProgramFiles(x86)처럼 괄호가 들어간 이름을 허용하되 경로 구분자와 공백이 든 구간(예: "50%/a/%")은 변수로 보지 않는다.
         [GeneratedRegex(@"%(?<name>[^%\s\\/:*?""<>|]+)%|\$\{(?<name>[A-Za-z_][A-Za-z0-9_]*)\}|\$(?<name>[A-Za-z_][A-Za-z0-9_]*)")]
         private static partial Regex VariableRegex();
     }

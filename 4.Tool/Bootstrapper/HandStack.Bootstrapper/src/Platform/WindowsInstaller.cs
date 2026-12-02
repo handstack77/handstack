@@ -9,7 +9,7 @@ namespace HandStack.Bootstrapper.Platform;
 [SupportedOSPlatform("windows")]
 internal sealed class WindowsInstaller : IPlatformInstaller
 {
-    private const int ErrorCancelled = 1223; // 사용자가 UAC 승인 창에서 "아니오"를 선택함
+    private const int ErrorCancelled = 1223;
 
     public Task EnsurePrerequisitesAsync()
     {
@@ -17,8 +17,6 @@ internal sealed class WindowsInstaller : IPlatformInstaller
         {
             if (TryRelaunchElevated())
             {
-                // 관리자 권한으로 상승된 새 프로세스가 이어서 실행되므로, 이 프로세스는
-                // 오류 없이 조용히 종료한다.
                 Environment.Exit(0);
             }
 
@@ -91,7 +89,6 @@ internal sealed class WindowsInstaller : IPlatformInstaller
             $"install --id {packageId} --exact --silent " +
             "--accept-package-agreements --accept-source-agreements --disable-interactivity");
 
-        // 방금 설치한 도구를 같은 프로세스 안에서 바로 호출할 수 있도록 PATH를 갱신한다.
         WindowsPath.RefreshFromRegistry();
     }
 
@@ -134,7 +131,6 @@ internal sealed class WindowsInstaller : IPlatformInstaller
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
         {
-            // 사용자가 UAC 승인 창에서 취소함 — 일반적인 실패 메시지로 넘어간다.
             return false;
         }
     }

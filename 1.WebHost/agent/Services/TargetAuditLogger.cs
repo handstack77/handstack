@@ -38,7 +38,6 @@ namespace agent.Services
             string? message,
             CancellationToken cancellationToken)
         {
-            // /targets 계열 호출의 핵심 감사 정보를 logger 모듈 포맷으로 전달합니다.
             ArgumentNullException.ThrowIfNull(httpContext);
 
             var properties = new
@@ -165,7 +164,6 @@ namespace agent.Services
             string message,
             string properties)
         {
-            // logger/api/log/insert 입력 스키마에 맞춰 메시지를 구성합니다.
             var now = DateTime.Now;
             var remoteIp = httpContext.Connection.RemoteIpAddress?.MapToIPv4().ToString() ?? "";
             var userIdHeaderName = string.IsNullOrWhiteSpace(auditOptions.UserIDHeaderName) == true ? "X-User-ID" : auditOptions.UserIDHeaderName.Trim();

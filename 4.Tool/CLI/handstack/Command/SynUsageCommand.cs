@@ -19,7 +19,6 @@ namespace handstack
             var optionValue = context.OptionValue;
             var optionDirectory = context.OptionDirectory;
 
-            // synusage --directory="%HANDSTACK_HOME%\modules\wwwroot\wwwroot\view" --value=uicontrols > result.csv
             var subCommandSynUsage = new Command("synusage", "특정 디렉토리 내에 있는 코드에서 많이 사용되는 syn 코드를 스캔합니다.") {
                 optionDirectory, optionValue
             };

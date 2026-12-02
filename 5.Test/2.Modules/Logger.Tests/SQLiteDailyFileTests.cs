@@ -166,12 +166,10 @@ namespace Logger.Tests
 
             Assert.True(keepZero.IsDailyFileRotation());
 
-            // SQLite 가 아니면 날짜별 파일 관리를 적용하지 않는다
             var notSqlite = new DataSource { ApplicationID = "X", DataProvider = "SqlServer", ConnectionString = "URI=file:x.db;" };
             SQLiteDailyFile.Normalize(notSqlite);
             Assert.False(notSqlite.IsDailyFileRotation());
 
-            // SQLite 라도 file: 경로를 해석할 수 없으면 단일 파일로 동작한다
             var noFilePath = new DataSource { ApplicationID = "Y", DataProvider = "SQLite", ConnectionString = "Data Source=x.db;Version=3;" };
             SQLiteDailyFile.Normalize(noFilePath);
             Assert.False(noFilePath.IsDailyFileRotation());
@@ -223,14 +221,12 @@ namespace Logger.Tests
             Assert.True(table.Columns.Contains("LogDate"));
             Assert.True(table.Columns.Contains("LogNo"));
 
-            // 최신 날짜부터, 같은 날짜 안에서는 LogNo 내림차순
             Assert.Equal(
                 [today.ToString("yyyy-MM-dd"), today.ToString("yyyy-MM-dd"), today.AddDays(-1).ToString("yyyy-MM-dd"), today.AddDays(-3).ToString("yyyy-MM-dd")],
                 table.Rows.Cast<DataRow>().Select(row => (string)row["LogDate"]).ToArray());
             Assert.Equal(2L, Convert.ToInt64(table.Rows[0]["LogNo"]));
             Assert.Equal(1L, Convert.ToInt64(table.Rows[1]["LogNo"]));
 
-            // 목록 범위를 좁히면 해당 날짜 파일만 조회
             using var yesterdayOnly = await client.LogList(ApplicationID, null, null, null, null, null, null,
                 today.AddDays(-1).ToString("yyyy-MM-dd 00:00:00"), today.AddDays(-1).ToString("yyyy-MM-dd 23:59:59"));
             Assert.Single(yesterdayOnly!.Tables[0].Rows);
@@ -264,7 +260,6 @@ namespace Logger.Tests
             using var byDate = await client.LogDetail(ApplicationID, "1", today.AddDays(-1).ToString("yyyy-MM-dd"));
             Assert.Equal("yesterday", (string)byDate!.Tables[0].Rows[0]["Message"]);
 
-            // 날짜를 생략하면 최신 날짜 파일부터 찾는다
             using var latest = await client.LogDetail(ApplicationID, "1");
             Assert.Equal("today", (string)latest!.Tables[0].Rows[0]["Message"]);
 
@@ -284,11 +279,9 @@ namespace Logger.Tests
             var layout = SQLiteDailyLayout.Parse(dataSource.ConnectionString)!;
             Assert.Empty(layout.ListFiles());
 
-            // 보관 범위의 첫 날(오늘 포함 7일)은 저장
             Assert.True(await client.InsertWithPolicy(Message(today.AddDays(-6).AddHours(1), "edge")));
             Assert.Single(layout.ListFiles());
 
-            // 서킷브레이커는 열리지 않아 이후 로그도 저장
             Assert.True(await client.InsertWithPolicy(Message(today.AddHours(1), "after")));
         }
 
@@ -314,7 +307,6 @@ namespace Logger.Tests
             var layout = SQLiteDailyLayout.Parse(dataSource.ConnectionString)!;
             var now = new DateTime(2026, 12, 10, 0, 10, 0);
 
-            // 보관 시작일 = 12/4. 12/1, 12/3 은 압축 대상, 12/4, 12/10 은 유지
             foreach (var day in new[] { 1, 3, 4, 10 })
             {
                 CreateDayDatabase(layout.PathFor(new DateTime(2026, 12, day)), 5);
@@ -340,7 +332,6 @@ namespace Logger.Tests
                 Assert.NotNull(archive.GetEntry("manifest.json"));
             }
 
-            // 압축본에서 꺼낸 DB 에 원본 행이 그대로 있어야 한다
             var restored = Path.Combine(root, "restored");
             ZipFile.ExtractToDirectory(zipPath, restored);
             using (var connection = new SQLiteConnection($"Data Source={Path.Combine(restored, "transact_20261201.db")};Version=3;Pooling=False;"))
@@ -351,7 +342,6 @@ namespace Logger.Tests
                 Assert.Equal(5L, Convert.ToInt64(command.ExecuteScalar()));
             }
 
-            // 다시 실행해도 변화 없음
             var second = SQLiteDailyArchiver.Run(dataSource, now, CancellationToken.None);
             Assert.Equal(0, second.Archived);
             Assert.Equal(0, second.Failed);
@@ -366,7 +356,6 @@ namespace Logger.Tests
             var archiveDirectory = SQLiteDailyArchiver.ArchiveDirectory(layout);
             Directory.CreateDirectory(archiveDirectory);
 
-            // 기준일 = 12/1. 11/30 은 삭제, 12/1 은 유지
             File.WriteAllText(Path.Combine(archiveDirectory, "transact_20261130.zip"), "x");
             File.WriteAllText(Path.Combine(archiveDirectory, "transact_20261201.zip"), "x");
             File.WriteAllText(Path.Combine(archiveDirectory, "transact_20261220.zip"), "x");

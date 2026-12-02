@@ -41,7 +41,6 @@ internal sealed class MacInstaller : IPlatformInstaller
             return;
         }
 
-        // Microsoft 공식 스크립트가 macOS를 자동 감지해 내부적으로 Homebrew를 통해 PowerShell을 설치한다.
         await ProcessRunner.RunAsync("bash", "-c \"curl -fsSL https://aka.ms/install-powershell.sh | bash -s -- -includedts\"");
     }
 

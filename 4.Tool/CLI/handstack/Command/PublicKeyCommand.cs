@@ -13,7 +13,6 @@ namespace handstack
             var optionValue = context.OptionValue;
             var optionFile = context.OptionFile;
 
-            // publickey --file="C:\projects\MyLib\bin\Release\net10.0\MyLib.dll"
             var subCommandPublicKey = new Command("publickey", "지정한 .NET(.NET Core/5+/Framework) 관리형 DLL의 강력한 이름(Strong Name) 서명에 사용된 공개 키를 출력합니다.") {
                 optionFile, optionValue
             };

@@ -356,8 +356,6 @@ namespace function.Extensions
 
             try
             {
-                // Path.IsPathRooted 는 Windows 에서 드라이브 문자가 없는 "/HDS/.../*.fnc" 형태의 상대 경로도 true 를 반환하므로
-                // (File.Exists 가 현재 드라이브 루트 기준으로 조회되어 항상 실패함), 실제 절대 경로 여부는 IsPathFullyQualified 로 판별한다.
                 var scriptMapFiles = Path.IsPathFullyQualified(scriptFilePath) == true
                     ? [scriptFilePath]
                     : ModuleConfiguration.ContractBasePath.Select(basePath => PathExtensions.Join(basePath, scriptFilePath)).ToList();
@@ -589,7 +587,6 @@ namespace function.Extensions
             }
         }
 
-        // command/graphclient 모듈과 동일하게 xmlns="contract.xsd" 기본 네임스페이스를 무시하고 LocalName 으로 매칭
         private static IEnumerable<XElement> XmlDescendants(XContainer? container, string localName)
         {
             return container == null
@@ -639,8 +636,6 @@ namespace function.Extensions
             return element.Attributes().FirstOrDefault(item => item.Name.LocalName.Equals(localName, StringComparison.OrdinalIgnoreCase))?.Value.ToStringSafe().Trim() ?? "";
         }
 
-        // command/dbclient/graphclient 모듈과 동일하게 {TransactionID}.xml/.fnc 단일 파일로 관리되는 계약을 파싱
-        // <mapper><header>...</header><script><![CDATA[ ... ]]></script><featureSQL><![CDATA[ ... ]]></featureSQL><commands><command>...</command></commands></mapper>
         private static (FunctionScriptContract Contract, string ScriptSource, string FeatureSQLSource) ParseXmlContract(string xmlFilePath)
         {
             var document = XDocument.Load(xmlFilePath, LoadOptions.PreserveWhitespace);
@@ -706,7 +701,6 @@ namespace function.Extensions
             return (contract, scriptSource, featureSQLSource);
         }
 
-        // JS(Node require)/Python(import) 는 실제 디스크 파일이 필요하므로 <script> CDATA 내용을 xml 옆에 {TransactionID}.g.{ext} 로 물리화
         private static string MaterializeScriptFile(string xmlFilePath, string transactionID, string scriptSource, string fileExtension)
         {
             var directoryPath = Path.GetDirectoryName(xmlFilePath)!;
@@ -715,7 +709,6 @@ namespace function.Extensions
             return generatedFilePath;
         }
 
-        // 단일 계약 내부의 <featureSQL> 원문은 기존 실행 경로가 요구하는 XML 파일로 물리화한다.
         private static string MaterializeFeatureSQLFile(string xmlFilePath, string transactionID, string featureSQLSource)
         {
             var directoryPath = Path.GetDirectoryName(xmlFilePath)!;
@@ -724,7 +717,6 @@ namespace function.Extensions
             return generatedFilePath;
         }
 
-        // <featureSQL> 이 더 이상 없을 때, 이전에 생성된 {TransactionID}.g.featureSQL 파일이 남아 실행 시 잘못 참조되지 않도록 삭제한다.
         private static void RemoveFeatureSQLFile(string xmlFilePath, string transactionID)
         {
             var directoryPath = Path.GetDirectoryName(xmlFilePath)!;
@@ -775,7 +767,6 @@ namespace function.Extensions
 
                 var header = contract.Header;
                 var fileInfo = new FileInfo(xmlFilePath);
-                // 일반 경로: {ContractBasePath}/{applicationID}/{projectID}/{transactionID}.xml|.fnc
                 header.ApplicationID = string.IsNullOrWhiteSpace(header.ApplicationID) ? (fileInfo.Directory?.Parent?.Name).ToStringSafe() : header.ApplicationID;
                 header.ProjectID = string.IsNullOrWhiteSpace(header.ProjectID) ? (fileInfo.Directory?.Name).ToStringSafe() : header.ProjectID;
                 header.TransactionID = string.IsNullOrWhiteSpace(header.TransactionID) ? fileInfo.Name.Replace(fileInfo.Extension, "") : header.TransactionID;
@@ -787,7 +778,6 @@ namespace function.Extensions
                 }
                 else
                 {
-                    // <featureSQL> 이 제거된 경우, 이전 갱신에서 생성된 {TransactionID}.g.featureSQL 잔여 파일을 정리한다.
                     RemoveFeatureSQLFile(xmlFilePath, header.TransactionID);
                 }
 
@@ -1092,9 +1082,6 @@ namespace function.Extensions
                         }
                     }
 
-                    // command/dbclient/graphclient 모듈과 동일한 {TransactionID}.xml/.fnc 단일 파일 계약 스캔
-                    // featureMeta.json(폴더 방식) 스캔이 먼저 끝난 뒤에 실행되므로, 동일 TransactionID 가 폴더 방식과 단일 파일 방식에 모두 존재하면
-                    // ScriptMappings.ContainsKey 검사에 의해 폴더 방식이 우선 등록되고 단일 파일 쪽은 중복 경고 로그만 남긴다.
                     var xmlContractFiles = ModuleConfiguration.ContractFileExtensions
                         .SelectMany(extension => Directory.GetFiles(basePath, "*" + extension, SearchOption.AllDirectories))
                         .Where(item => Path.GetFileName(item).Equals("featureSQL.xml", StringComparison.OrdinalIgnoreCase) == false

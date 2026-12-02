@@ -21,12 +21,8 @@ namespace HandStack.Core
         public const BindingFlags memberAccess = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.IgnoreCase;
         public const BindingFlags memberPublicInstanceAccess = BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase;
 
-        // Reflector.AssertLicenseStaticAction(ModuleConfiguration.ModuleID, typeof(MyStaticService), "MyStaticMethod", "example parameter");
         public static void AssertLicenseStaticAction(string moduleID, Type targetType, string methodName, params object[] parameters)
         {
-            // LicenseValidator.AssertValidLicense();
-            // ModuleConfiguration.HandleInvalidLicenseKey();
-
 
             ArgumentNullException.ThrowIfNull(targetType);
 
@@ -47,11 +43,8 @@ namespace HandStack.Core
             method.Invoke(null, matchedParameters);
         }
 
-        // var result = Reflector.AssertLicenseStaticFunc<string>(ModuleConfiguration.ModuleID, typeof(MyStaticService), "MyStaticMethod", "example parameter");
         public static TResult? AssertLicenseStaticFunc<TResult>(string moduleID, Type targetType, string methodName, params object[] parameters)
         {
-            // LicenseValidator.AssertValidLicense();
-
 
             ArgumentNullException.ThrowIfNull(targetType);
 
@@ -72,12 +65,8 @@ namespace HandStack.Core
             return (TResult?)method.Invoke(null, matchedParameters);
         }
 
-        // var service = new MyService();
-        // Reflector.AssertLicenseAction(ModuleConfiguration.ModuleID, service, "MyMethod", "example parameter");
         public static void AssertLicenseAction(string moduleID, object target, string methodName, params object[] parameters)
         {
-            // LicenseValidator.AssertValidLicense();
-
 
             ArgumentNullException.ThrowIfNull(target);
 
@@ -98,12 +87,8 @@ namespace HandStack.Core
             method.Invoke(target, matchedParameters);
         }
 
-        // var service = new MyService();
-        // var result = Reflector.AssertLicenseFunc<string>(ModuleConfiguration.ModuleID, [this|service], "MyMethod", "example parameter");
         public static TResult? AssertLicenseFunc<TResult>(string moduleID, object target, string methodName, params object[] parameters)
         {
-            // LicenseValidator.AssertValidLicense();
-
 
             ArgumentNullException.ThrowIfNull(target);
 

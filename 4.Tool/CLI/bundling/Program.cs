@@ -85,7 +85,6 @@ namespace bundling
 
             #region compress
 
-            // bundling compress --file=sample\\BOD\\BOD010.html --keep=true
             var subCommandCompress = new Command("compress", ".html, .js, .css 형식의 파일에 Compress 효과를 적용합니다.") {
                 optionFile,
                 optionKeepSourceFile,
@@ -129,7 +128,6 @@ namespace bundling
 
             #region compresspath
 
-            // bundling compresspath --path=sample\\BOD --keep=true
             var subCommandCompressPath = new Command("compresspath", "디렉토리내 모든 (하위 디렉토리 포함) .html, .js, .css 형식의 파일에 Compress 효과를 적용합니다.") {
                 optionDirectoryInfo,
                 optionKeepSourceFile,
@@ -175,7 +173,6 @@ namespace bundling
 
             #region compress
 
-            // bundling minify --file=sample\\BOD\\BOD010.html --keep=true
             var subCommandMinify = new Command("minify", ".html, .js, .css 형식의 파일에 *.min.xxx 파일을 *.xxx 파일로 적용합니다.") {
                 optionFile,
                 optionKeepSourceFile,
@@ -211,7 +208,6 @@ namespace bundling
 
             #region minifypath
 
-            // bundling minifypath --path=sample\\BOD --keep=true
             var subCommandMinifyPath = new Command("minifypath", "특정 디렉토리내 .html, .js, .css 형식의 파일에 *.min.xxx 파일을 *.xxx 파일로 적용합니다.") {
                 optionDirectoryInfo,
                 optionKeepSourceFile,
@@ -247,7 +243,6 @@ namespace bundling
 
             #region beautifyfile
 
-            // bundling beautifyfile --file=sample\\BOD\\BOD010.html
             var subCommandBeautify = new Command("beautifyfile", ".html, .js, .css 형식의 파일에 Beautify 효과를 적용합니다.") {
                 optionFile,
                 optionDebug
@@ -279,7 +274,6 @@ namespace bundling
 
             #region beautifypath
 
-            // bundling beautifypath --path=sample\\BOD
             var subCommandBeautifyPath = new Command("beautifypath", "디렉토리내 모든 (하위 디렉토리 포함) .html, .js, .css 형식의 파일에 Beautify 효과를 적용합니다.") {
                 optionDirectoryInfo,
                 optionDebug
@@ -311,24 +305,12 @@ namespace bundling
 
             #region merge
 
-            // bundling merge --bundle=eyJmaWxlVHlwZSI6ImpzIiwiaW5wdXRGaWxlTmFtZXMi...
             var subCommandMerge = new Command("merge", "동일한 형식의 텍스트 파일을 단일 파일로 병합합니다") {
                 optionBundle,
                 optionDebug
             };
             subCommandMerge.SetAction((parseResult) =>
             {
-                /*
-                // string fileType, List<string> inputFileNames, string outputFileName
-                var bundleFile = new
-                {
-                    fileType = fileType,
-                    inputFileNames = inputFileNames,
-                    outputFileName = outputFileName
-                };
-
-                string base64BundleFile = JsonConvert.SerializeObject(bundleFile).EncodeBase64();
-                */
                 var bundle = parseResult.GetValue(optionBundle);
 
                 string base64BundleFile = bundle.ToStringSafe();
@@ -344,7 +326,6 @@ namespace bundling
 
             #region artifact
 
-            // bundling artifact --artifactFile=sample\\bundleconfig.json
             var subCommandArtifact = new Command("artifact", "ArtifactFile json 파일로 번들링을 수행합니다") {
                 optionArtifactFile,
                 optionDebug
@@ -430,7 +411,6 @@ namespace bundling
             var result = 0;
             try
             {
-                // https://github.com/madskristensen/BundlerMinifier/wiki/bundleconfig.json-specs
                 var bundle = new Bundle
                 {
                     SourceMap = false,

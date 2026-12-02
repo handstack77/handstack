@@ -213,7 +213,6 @@ namespace HandStack.Data.SqlFormatter.Languages
                 "OUTER APPLY",
                 "WHEN",
                 "XOR",
-                // joins
                 "JOIN",
                 "INNER JOIN",
                 "LEFT JOIN",
@@ -224,7 +223,6 @@ namespace HandStack.Data.SqlFormatter.Languages
                 "FULL OUTER JOIN",
                 "CROSS JOIN",
                 "NATURAL JOIN",
-                // non-standard-joins
                 "ANTI JOIN",
                 "SEMI JOIN",
                 "LEFT ANTI JOIN",
@@ -272,18 +270,15 @@ namespace HandStack.Data.SqlFormatter.Languages
 
         protected override Token TokenOverride(Token token, ReadOnlySpan<char> querySpan)
         {
-            // Fix cases where names are ambiguously keywords or functions
             if (token.IsWindow(querySpan.Slice(token)))
             {
                 var aheadToken = TokenLookAhead();
                 if (aheadToken is { Type: TokenType.OpenParen })
                 {
-                    // This is a function call, treat it as a reserved word
                     return new Token(token.Index, token.Length, TokenType.Reserved, token.PrecedingWitespaceLength);
                 }
             }
 
-            // Fix cases where names are ambiguously keywords or properties
             if (token.IsEnd(querySpan.Slice(token)))
             {
                 var backToken = TokenLookBehind();
@@ -292,7 +287,6 @@ namespace HandStack.Data.SqlFormatter.Languages
                     && backToken.Value.Length == 1
                     && querySpan[backToken.Value.Index] == '.')
                 {
-                    // This is window().end (or similar) not CASE ... END
                     return new Token(token.Index, token.Length, TokenType.Word, token.PrecedingWitespaceLength);
                 }
             }

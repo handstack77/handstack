@@ -495,7 +495,6 @@ namespace function
                             patterns.AddRange(ModuleConfiguration.PythonWatchFileNamePatterns);
                         }
 
-                        // command/dbclient/graphclient 모듈과 동일한 {TransactionID}.xml/.fnc 단일 파일 계약의 변경 감지
                         foreach (var contractFileExtension in ModuleConfiguration.ContractFileExtensions)
                         {
                             var contractPattern = "*" + contractFileExtension;

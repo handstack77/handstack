@@ -131,7 +131,6 @@ namespace repository
             {
                 app.Use(async (context, next) =>
                 {
-                    // 요청 경로 확인
                     await next.Invoke();
                 });
 
@@ -264,9 +263,6 @@ namespace repository
                                                 }
                                                 else
                                                 {
-                                                    // bearerToken.Policy.Claims 내 정책 확인으로 검증 적용
-                                                    // ...
-
                                                     isResponse = false;
                                                 }
                                             }
@@ -353,8 +349,8 @@ namespace repository
                                                         }
                                                         else if (buffer[4] == 0x66 && buffer[5] == 0x74 && buffer[6] == 0x79 && buffer[7] == 0x70)
                                                         {
-                                                            if ((buffer[8] == 0x68 && buffer[9] == 0x65 && buffer[10] == 0x69 && buffer[11] == 0x63) || // heic
-                                                                (buffer[8] == 0x68 && buffer[9] == 0x65 && buffer[10] == 0x69 && buffer[11] == 0x78))   // heix
+                                                            if ((buffer[8] == 0x68 && buffer[9] == 0x65 && buffer[10] == 0x69 && buffer[11] == 0x63) ||
+                                                                (buffer[8] == 0x68 && buffer[9] == 0x65 && buffer[10] == 0x69 && buffer[11] == 0x78))
                                                             {
                                                                 mimeType = "image/heic";
                                                             }

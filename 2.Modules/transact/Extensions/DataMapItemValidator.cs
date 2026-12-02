@@ -833,7 +833,6 @@ namespace transact.Extensions
 
         public static void ValidateAssertRules()
         {
-            // 성공 케이스
             var successResponse = new
             {
                 ResultJson = @"[
@@ -842,7 +841,6 @@ namespace transact.Extensions
                 ]"
             };
 
-            // 실패 케이스 1 (age != 30)
             var failureResponse1 = new
             {
                 ResultJson = @"[
@@ -851,7 +849,6 @@ namespace transact.Extensions
                 ]"
             };
 
-            // 실패 케이스 2 (blabla 필드 존재)
             var failureResponse2 = new
             {
                 ResultJson = @"[
@@ -860,7 +857,6 @@ namespace transact.Extensions
                 ]"
             };
 
-            // GridData 실패 케이스 (필드 누락)
             var gridFailureResponse_FieldMissing = new
             {
                 ResultJson = @"[
@@ -869,7 +865,6 @@ namespace transact.Extensions
                 ]"
             };
 
-            // GridData 실패 케이스 (필드 값 불일치)
             var gridFailureResponse_ValueMismatch = new
             {
                 ResultJson = @"[
@@ -878,7 +873,6 @@ namespace transact.Extensions
                 ]"
             };
 
-            // 집계 및 그룹화 테스트를 위한 데이터
             var aggregationResponse = new
             {
                 ResultJson = @"[
@@ -933,31 +927,26 @@ namespace transact.Extensions
             Console.WriteLine("\n--- 집계/그룹화 테스트 ---");
             var aggOutputs = JsonConvert.DeserializeObject<List<DataMapItem>>(aggregationResponse.ResultJson)!;
 
-            // Sum 테스트
             var sumRule = "Sum([GridData2], 'price') > 3000000 | '총 가격 합계는 3,000,000원을 초과해야 합니다.'";
             var sumResult = ValidateDataMapItems(aggOutputs, sumRule);
             Console.WriteLine("\n--- 총 가격 합계 검증 (실패 케이스) ---");
             PrintResult(sumResult);
 
-            // Average 테스트
             var avgRule = "Average([GridData2], 'quantity') > 4 | '평균 수량은 4개를 초과해야 합니다.'";
             var avgResult = ValidateDataMapItems(aggOutputs, avgRule);
             Console.WriteLine("\n--- 평균 수량 검증 (성공 케이스) ---");
             PrintResult(avgResult);
 
-            // Min/Max 테스트
             var minMaxRule = "Min([GridData2], 'price') >= 6000 and Max([GridData2], 'price') <= 1200000  | '가격은 6,000원 이상, 1,200,000원 이하여야 합니다.'";
             var minMaxResult = ValidateDataMapItems(aggOutputs, minMaxRule);
             Console.WriteLine("\n--- 최소/최대 가격 검증 (성공 케이스) ---");
             PrintResult(minMaxResult);
 
-            // GroupBy & Count 테스트
             var groupByCountRule = "Count(GetProperty(GroupBy([GridData2], 'category'), '전자제품')) == 2 | '전자제품 카테고리 항목은 2개여야 합니다.'";
             var groupByCountResult = ValidateDataMapItems(aggOutputs, groupByCountRule);
             Console.WriteLine("\n--- GroupBy 후 카운트 검증 (성공 케이스) ---");
             PrintResult(groupByCountResult);
 
-            // GroupBy & Sum 테스트
             var groupBySumRule = "Sum(GetProperty(GroupBy([GridData2], 'category'), '도서'), 'price') > 100000 | '도서 카테고리의 가격 합계는 100,000원을 초과해야 합니다.'";
             var groupBySumResult = ValidateDataMapItems(aggOutputs, groupBySumRule);
             Console.WriteLine("\n--- GroupBy 후 합계 검증 (실패 케이스) ---");

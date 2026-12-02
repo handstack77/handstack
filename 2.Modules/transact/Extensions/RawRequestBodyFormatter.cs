@@ -16,30 +16,6 @@ using transact.Entity;
 
 namespace transact.Extensions
 {
-    /*
-    [HttpPost("process")]
-    public async Task<IActionResult> Process()
-    {
-        var formatter = new RawRequestBodyFormatter(logger);
-        var context = new InputFormatterContext(
-            HttpContext,
-            nameof(TransactionRequest),
-            new ModelStateDictionary(),
-            new EmptyModelMetadataProvider().GetMetadataForType(typeof(TransactionRequest)),
-            (stream, encoding) => new StreamReader(stream, encoding)
-        );
-
-        var result = await formatter.ReadRequestBodyAsync(context);
-
-        if (result.HasError)
-        {
-            return BadRequest("Invalid request body");
-        }
-
-        var transactionRequest = result.Model as TransactionRequest;
-        return Ok(transactionRequest);
-    }
-    */
     public class RawRequestBodyFormatter : InputFormatter
     {
         private ILogger logger { get; }

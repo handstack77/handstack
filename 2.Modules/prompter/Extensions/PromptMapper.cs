@@ -905,7 +905,6 @@ namespace prompter.Extensions
         public static string ConvertForeach(HtmlNode htmlNode, JObject parameters)
         {
             var result = "";
-            // JArray list = Eval.Execute<JArray>(htmlNode.Attributes["collection"].Value, parameters);
             ArgumentNullException.ThrowIfNull(parameters);
             ArgumentNullException.ThrowIfNull(htmlNode);
             if (parameters[GetAttributeValue(htmlNode, "collection")] is JArray list)

@@ -71,8 +71,6 @@ namespace function.Events
                         break;
                     case WatcherChangeTypes.Deleted:
                         var existStatementMaps = new List<ModuleScriptMap>();
-                        // 폴더 방식(featureMain.*/featureMeta.json/featureSQL.xml)은 fileInfo.Directory.Name 이 TransactionID.
-                        // flat 단일 파일 방식({TransactionID}.xml/.fnc)은 fileInfo.Directory.Name 이 ProjectID 이고, TransactionID 는 파일명(확장자 제외).
                         var isDeletedFlatContractFile = ModuleConfiguration.IsContractFileExtension(fileInfo.Extension) == true && fileInfo.Name.Equals("featureSQL.xml", StringComparison.OrdinalIgnoreCase) == false;
                         var deletedProjectID = isDeletedFlatContractFile == true ? fileInfo.Directory?.Name : fileInfo.Directory?.Parent?.Name;
                         var deletedTransactionID = isDeletedFlatContractFile == true ? fileInfo.Name.Replace(fileInfo.Extension, "") : fileInfo.Directory?.Name;

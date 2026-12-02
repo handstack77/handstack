@@ -158,7 +158,6 @@ namespace HandStack.Web
             }
         }
 
-        // 구성 루트가 다시 로드되어도 같은 병합 결과를 읽을 수 있도록 매번 새 스트림으로 읽습니다.
         private sealed class PlatformJsonConfigurationProvider(PlatformJsonConfigurationSource source) : JsonStreamConfigurationProvider(source)
         {
             public override void Load()

@@ -204,7 +204,6 @@ namespace HandStack.Web.Extensions
             response.Headers.Append("HX-Location", JsonConvert.SerializeObject(locationData));
         }
 
-        // 교체 방식을 지정 (innerHTML, outerHTML, beforebegin, afterbegin, beforeend, afterend)
         public static void HtmxSwap(this HttpResponse response, string swapMode)
         {
             ArgumentNullException.ThrowIfNull(response);

@@ -22,7 +22,6 @@ namespace handstack
                 optionFile, optionDirectory, optionFind, optionReplace, optionValue
             };
 
-            // handstack create --file=C:/tmp/handstack.zip --directory=C:/tmp/handstack --find=handstack --replace=myprojectname
             subCommandCreate.SetAction((parseResult) =>
             {
                 var file = parseResult.GetValue(optionFile);

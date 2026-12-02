@@ -19,7 +19,6 @@ namespace handstack
                 optionFile, optionDirectory, optionOptions
             };
 
-            // handstack extract --file=C:/tmp/handstack.zip --directory=C:/tmp/handstack
             subCommandExtract.SetAction((parseResult) =>
             {
                 var file = parseResult.GetValue(optionFile);

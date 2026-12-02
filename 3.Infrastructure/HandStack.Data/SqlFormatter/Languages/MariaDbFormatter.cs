@@ -290,7 +290,6 @@ namespace HandStack.Data.SqlFormatter.Languages
                 "ELSE",
                 "OR",
                 "WHEN",
-                // joins
                 "JOIN",
                 "INNER JOIN",
                 "LEFT JOIN",
@@ -299,7 +298,6 @@ namespace HandStack.Data.SqlFormatter.Languages
                 "RIGHT OUTER JOIN",
                 "CROSS JOIN",
                 "NATURAL JOIN",
-                // non-standard joins
                 "STRAIGHT_JOIN",
                 "NATURAL LEFT JOIN",
                 "NATURAL LEFT OUTER JOIN",

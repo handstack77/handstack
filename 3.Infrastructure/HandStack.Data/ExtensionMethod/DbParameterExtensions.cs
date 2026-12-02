@@ -30,12 +30,10 @@ namespace HandStack.Data.ExtensionMethod
                 }
                 else if (parameter is OracleParameter oracleParameter)
                 {
-                    // LOB은 별도 길이 제한을 두지 않으며, VARCHAR2를 CLOB으로 바꾸지 않는다.
                     oracleParameter.Size = oracleParameter.Direction != ParameterDirection.Input && oracleParameter.OracleDbType is OracleDbType.Char or OracleDbType.NChar or OracleDbType.Varchar2 or OracleDbType.NVarchar2 or OracleDbType.Raw ? 32767 : 0;
                 }
                 else
                 {
-                    // Npgsql, MySqlConnector, SQLite는 0일 때 입력값 전체를 사용한다.
                     parameter.Size = 0;
                 }
             }

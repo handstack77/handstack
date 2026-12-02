@@ -212,7 +212,6 @@ namespace ports
                     }
                     catch
                     {
-                        // 프로세스 접근 거부 등 무시
                     }
 
                     list.Add(new PortInfo { Port = port, Pid = pid, ProcessName = procName, Path = path ?? "-" });

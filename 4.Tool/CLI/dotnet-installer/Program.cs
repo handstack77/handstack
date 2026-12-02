@@ -96,7 +96,6 @@ internal sealed partial class DotnetInstaller(PackOptions options)
         return results;
     }
 
-    // Inno Setup 스크립트를 동적으로 생성해 Windows 설치 파일(.exe)을 만든다.
     private async Task<PackageResult> BuildWindowsInstallerAsync()
     {
         var isccPath = ResolveWindowsIsccPath();
@@ -146,7 +145,6 @@ internal sealed partial class DotnetInstaller(PackOptions options)
             outputFile);
     }
 
-    // Debian 패키지 구조를 구성한 뒤 dpkg-deb로 Ubuntu 설치 파일(.deb)을 만든다.
     private async Task<PackageResult> BuildUbuntuDebAsync()
     {
         var dpkgDeb = FindExecutableOnPath("dpkg-deb");
@@ -208,7 +206,6 @@ internal sealed partial class DotnetInstaller(PackOptions options)
             outputFile);
     }
 
-    // pkgbuild를 사용해 macOS 설치 파일(.pkg)을 만든다.
     private async Task<PackageResult> BuildMacPkgAsync()
     {
         var pkgbuild = FindExecutableOnPath("pkgbuild");

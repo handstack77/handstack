@@ -545,7 +545,6 @@ namespace HandStack.Data.SqlFormatter.Languages
             {
                 "AND",
                 "OR",
-                // joins
                 "JOIN",
                 "INNER JOIN",
                 "LEFT JOIN",

@@ -658,18 +658,13 @@ namespace HandStack.Data.ExtensionMethod
             }
             else
             {
-                // case "SqlClient":
-                // case "Npgsql":
-                // case "OleDb":
-                // case "Odbc":
-                // case "SQLite":
                 parameterFlag = "@";
             }
 
             foreach (DbParameter p in @this.Parameters)
             {
                 var parameterName = p.ParameterName.StartsWith('$') == true ? "\\" + p.ParameterName : p.ParameterName;
-                query = Regex.Replace(query, "\\B" + parameterFlag + parameterName + "\\b", p.ParameterValueForSQL()); //the first one is \B, the 2nd one is \b, since ParameterName starts with @ which is a non-word character in RegEx (see https://stackoverflow.com/a/2544661)
+                query = Regex.Replace(query, "\\B" + parameterFlag + parameterName + "\\b", p.ParameterValueForSQL());
             }
 
             sql.AppendLine(query);
@@ -727,7 +722,6 @@ namespace HandStack.Data.ExtensionMethod
             }
             else
             {
-                // 데이터 제공자에 적절한 스토어드 프로시져 작성
             }
         }
         public static string ReplaceCData(string rawText)
@@ -747,37 +741,6 @@ namespace HandStack.Data.ExtensionMethod
             return rawText;
         }
 
-        /*
-            var sqlServerMeta = DatabaseExtensions.GetSqlClientMetaSQL(ModuleConfiguration.ModuleBasePath, paths[0], paths[1], paths[2], parseParameters);
-            if (sqlServerMeta != null)
-            {
-                JObject? adHocParameters = parseParameters == null ? null : JObject.Parse(parseParameters);
-                string commandText = sqlServerMeta.Item1;
-                commandText = DatabaseExtensions.RecursiveParameters(commandText, adHocParameters, "", false);
-
-                using (SqlServerClient sqlServerClient = new SqlServerClient(connectionString))
-                {
-                    switch (returnType)
-                    {
-                        case ReturnType.NonQuery:
-                            result = sqlServerClient.ExecuteNonQuery(commandText, sqlServerMeta.Item2);
-                            break;
-                        case ReturnType.Scalar:
-                            result = sqlServerClient.ExecuteScalar(commandText, sqlServerMeta.Item2);
-                            break;
-                        case ReturnType.DataSet:
-                            result = sqlServerClient.ExecuteDataSet(commandText, sqlServerMeta.Item2);
-                            break;
-                        case ReturnType.DataReader:
-                            result = sqlServerClient.ExecuteReader(commandText, sqlServerMeta.Item2);
-                            break;
-                        case ReturnType.Dynamic:
-                            result = sqlServerClient.ExecuteDynamic(commandText, sqlServerMeta.Item2);
-                            break;
-                    }
-                }
-            }
-         */
         public static Tuple<string, List<SqlParameter>?>? GetSqlClientMetaSQL(string baseDirectoryPath, string applicationID, string projectID, string fileID, string queryID, string? parameters)
         {
             Tuple<string, List<SqlParameter>?>? result = null;
@@ -923,37 +886,6 @@ namespace HandStack.Data.ExtensionMethod
             return result;
         }
 
-        /*
-            var mySqlMeta = DatabaseExtensions.GetMySqlMetaSQL(ModuleConfiguration.ModuleBasePath, paths[0], paths[1], paths[2], parseParameters);
-            if (mySqlMeta != null)
-            {
-                JObject? adHocParameters = parseParameters == null ? null : JObject.Parse(parseParameters);
-                string commandText = mySqlMeta.Item1;
-                commandText = DatabaseExtensions.RecursiveParameters(commandText, adHocParameters, "", false);
-
-                using (MySqlClient mySqlClient = new MySqlClient(connectionString))
-                {
-                    switch (returnType)
-                    {
-                        case ReturnType.NonQuery:
-                            result = mySqlClient.ExecuteNonQuery(commandText, mySqlMeta.Item2);
-                            break;
-                        case ReturnType.Scalar:
-                            result = mySqlClient.ExecuteScalar(commandText, mySqlMeta.Item2);
-                            break;
-                        case ReturnType.DataSet:
-                            result = mySqlClient.ExecuteDataSet(commandText, mySqlMeta.Item2);
-                            break;
-                        case ReturnType.DataReader:
-                            result = mySqlClient.ExecuteReader(commandText, mySqlMeta.Item2);
-                            break;
-                        case ReturnType.Dynamic:
-                            result = mySqlClient.ExecuteDynamic(commandText, mySqlMeta.Item2);
-                            break;
-                    }
-                }
-            }
-        */
         public static Tuple<string, List<MySqlParameter>?>? GetMySqlMetaSQL(string baseDirectoryPath, string applicationID, string projectID, string fileID, string queryID, string? parameters)
         {
             Tuple<string, List<MySqlParameter>?>? result = null;
@@ -1035,37 +967,6 @@ namespace HandStack.Data.ExtensionMethod
             return result;
         }
 
-        /*
-            var oracleMeta = DatabaseExtensions.GetOracleMetaSQL(ModuleConfiguration.ModuleBasePath, paths[0], paths[1], paths[2], parseParameters);
-            if (oracleMeta != null)
-            {
-                JObject? adHocParameters = parseParameters == null ? null : JObject.Parse(parseParameters);
-                string commandText = oracleMeta.Item1;
-                commandText = DatabaseExtensions.RecursiveParameters(commandText, adHocParameters, "", false);
-
-                using (OracleClient oracleClient = new OracleClient(connectionString))
-                {
-                    switch (returnType)
-                    {
-                        case ReturnType.NonQuery:
-                            result = oracleClient.ExecuteNonQuery(commandText, oracleMeta.Item2);
-                            break;
-                        case ReturnType.Scalar:
-                            result = oracleClient.ExecuteScalar(commandText, oracleMeta.Item2);
-                            break;
-                        case ReturnType.DataSet:
-                            result = oracleClient.ExecuteDataSet(commandText, oracleMeta.Item2);
-                            break;
-                        case ReturnType.DataReader:
-                            result = oracleClient.ExecuteReader(commandText, oracleMeta.Item2);
-                            break;
-                        case ReturnType.Dynamic:
-                            result = oracleClient.ExecuteDynamic(commandText, oracleMeta.Item2);
-                            break;
-                    }
-                }
-            }
-        */
         public static Tuple<string, List<OracleParameter>?>? GetOracleMetaSQL(string baseDirectoryPath, string applicationID, string projectID, string fileID, string queryID, string? parameters)
         {
             Tuple<string, List<OracleParameter>?>? result = null;
@@ -1147,37 +1048,6 @@ namespace HandStack.Data.ExtensionMethod
             return result;
         }
 
-        /*
-            var postgreSqlMeta = DatabaseExtensions.GetPostreSqlMetaSQL(ModuleConfiguration.ModuleBasePath, paths[0], paths[1], paths[2], parseParameters);
-            if (postgreSqlMeta != null)
-            {
-                JObject? adHocParameters = parseParameters == null ? null : JObject.Parse(parseParameters);
-                string commandText = postgreSqlMeta.Item1;
-                commandText = DatabaseExtensions.RecursiveParameters(commandText, adHocParameters, "", false);
-
-                using (PostgreSqlClient postgreSqlClient = new PostgreSqlClient(connectionString))
-                {
-                    switch (returnType)
-                    {
-                        case ReturnType.NonQuery:
-                            result = postgreSqlClient.ExecuteNonQuery(commandText, postgreSqlMeta.Item2);
-                            break;
-                        case ReturnType.Scalar:
-                            result = postgreSqlClient.ExecuteScalar(commandText, postgreSqlMeta.Item2);
-                            break;
-                        case ReturnType.DataSet:
-                            result = postgreSqlClient.ExecuteDataSet(commandText, postgreSqlMeta.Item2);
-                            break;
-                        case ReturnType.DataReader:
-                            result = postgreSqlClient.ExecuteReader(commandText, postgreSqlMeta.Item2);
-                            break;
-                        case ReturnType.Dynamic:
-                            result = postgreSqlClient.ExecuteDynamic(commandText, postgreSqlMeta.Item2);
-                            break;
-                    }
-                }
-            }
-        */
         public static Tuple<string, List<NpgsqlParameter>?>? GetPostreSqlMetaSQL(string baseDirectoryPath, string applicationID, string projectID, string fileID, string queryID, string? parameters)
         {
             Tuple<string, List<NpgsqlParameter>?>? result = null;
@@ -1259,37 +1129,6 @@ namespace HandStack.Data.ExtensionMethod
             return result;
         }
 
-        /*
-            var sqliteMeta = DatabaseExtensions.GetSQLiteMetaSQL(ModuleConfiguration.ModuleBasePath, paths[0], paths[1], paths[2], parseParameters);
-            if (sqliteMeta != null)
-            {
-                JObject? adHocParameters = parseParameters == null ? null : JObject.Parse(parseParameters);
-                string commandText = sqliteMeta.Item1;
-                commandText = DatabaseExtensions.RecursiveParameters(commandText, adHocParameters, "", false);
-
-                using (SQLiteClient sqlLiteClient = new SQLiteClient(connectionString))
-                {
-                    switch (returnType)
-                    {
-                        case ReturnType.NonQuery:
-                            result = sqlLiteClient.ExecuteNonQuery(commandText, sqliteMeta.Item2);
-                            break;
-                        case ReturnType.Scalar:
-                            result = sqlLiteClient.ExecuteScalar(commandText, sqliteMeta.Item2);
-                            break;
-                        case ReturnType.DataSet:
-                            result = sqlLiteClient.ExecuteDataSet(commandText, sqliteMeta.Item2);
-                            break;
-                        case ReturnType.DataReader:
-                            result = sqlLiteClient.ExecuteReader(commandText, sqliteMeta.Item2);
-                            break;
-                        case ReturnType.Dynamic:
-                            result = sqlLiteClient.ExecuteDynamic(commandText, sqliteMeta.Item2);
-                            break;
-                    }
-                }
-            }
-        */
         public static Tuple<string, List<SQLiteParameter>?>? GetSQLiteMetaSQL(string baseDirectoryPath, string applicationID, string projectID, string fileID, string queryID, string? parameters)
         {
             Tuple<string, List<SQLiteParameter>?>? result = null;

@@ -52,7 +52,6 @@ namespace logger.DataClient
             var keepStart = SQLiteDailyFile.KeepStartDate(dataSource, now);
             var archiveDirectory = ArchiveDirectory(layout);
 
-            // 오래된 날짜부터 처리하고, 한 날짜가 실패하면 그 뒤 날짜는 건드리지 않고 다음 실행에서 다시 시도합니다.
             foreach (var file in layout.ListFiles().Where(item => item.Date < keepStart).OrderBy(item => item.Date))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -104,7 +103,6 @@ namespace logger.DataClient
                 }
             }
 
-            // 중간에 중단된 임시 압축 파일은 하루가 지나면 정리합니다.
             foreach (var temporary in Directory.EnumerateFiles(archiveDirectory, layout.FilePrefix + "*.zip.tmp"))
             {
                 try
@@ -131,10 +129,8 @@ namespace logger.DataClient
 
             Directory.CreateDirectory(archiveDirectory);
 
-            // 1. WAL 반영, 무결성, 건수 확인
             var rowCount = PrepareDatabase(dataSource.TableName, databasePath);
 
-            // 2. 다른 프로세스/연결이 사용 중이면 이번에는 건너뛰고 다음 실행에서 다시 시도
             using (new FileStream(databasePath, FileMode.Open, FileAccess.Read, FileShare.None))
             {
             }
@@ -150,7 +146,6 @@ namespace logger.DataClient
             var lastWriteUtc = original.LastWriteTimeUtc;
             var hash = ComputeSha256(databasePath);
 
-            // 3. 이미 압축본이 있으면 덮어쓰지 않고 내용이 같은지만 확인
             if (File.Exists(zipPath) == true)
             {
                 if (VerifyZip(zipPath, entryName, length, hash, requireManifest: false) == false)
@@ -172,14 +167,12 @@ namespace logger.DataClient
                     File.Delete(temporaryPath);
                 }
 
-                // 4. 임시 이름으로 압축 후 다시 읽어 검증
                 WriteZip(temporaryPath, databasePath, entryName, lastWriteUtc, BuildManifest(dataSource, date, entryName, length, hash, rowCount));
                 if (VerifyZip(temporaryPath, entryName, length, hash, requireManifest: true) == false)
                 {
                     throw new IOException($"압축본 검증에 실패했습니다: {temporaryPath}");
                 }
 
-                // 5. 압축하는 동안 원본이 바뀌지 않았는지 확인한 뒤 확정(덮어쓰지 않음)
                 original.Refresh();
                 if (original.Length != length || original.LastWriteTimeUtc != lastWriteUtc)
                 {
@@ -194,7 +187,6 @@ namespace logger.DataClient
                 throw;
             }
 
-            // 6. 검증된 압축본이 확정된 뒤에만 원본 삭제
             DeleteDatabaseFiles(databasePath);
             Log.Logger.Information("[{LogCategory}] " + $"ApplicationID: {dataSource.ApplicationID} 압축 완료: {databasePath} ({length:N0} bytes, {rowCount:N0} rows) -> {zipPath}", "SQLiteDailyArchiver/ArchiveOne");
         }
@@ -340,7 +332,6 @@ namespace logger.DataClient
             }
             catch (Exception exception) when (exception is ArgumentException or NotSupportedException or UnauthorizedAccessException)
             {
-                // 여유 공간을 알 수 없는 경로(UNC 등)는 확인을 건너뜁니다. 쓰기 실패 시 원본은 유지됩니다.
             }
         }
 

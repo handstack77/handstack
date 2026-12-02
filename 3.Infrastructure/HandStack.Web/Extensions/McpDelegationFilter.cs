@@ -234,7 +234,6 @@ namespace HandStack.Web.Extensions
                         checks.Add(service.Policys.Any(x => claims.Claims.TryGetValue(x.Key, out var claim) && (x.Value == null || x.Value.Contains(claim))));
                     }
 
-                    // 설정된 역할/정책 중 하나를 충족해야 한다. 미설정 검사를 true로 취급하지 않는다.
                     if (checks.Count > 0 && !checks.Any(x => x))
                     {
                         throw new InvalidOperationException();

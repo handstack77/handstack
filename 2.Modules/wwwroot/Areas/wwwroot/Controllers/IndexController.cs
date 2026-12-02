@@ -43,14 +43,12 @@ namespace wwwroot.Areas.wwwroot.Controllers
         private readonly SqidsEncoder<int> sqids = sqids;
         private readonly IAntiforgery antiforgery = antiforgery;
 
-        // http://localhost:8421/wwwroot/api/index
         [HttpGet]
         public string Get()
         {
             return "wwwroot IndexController";
         }
 
-        // http://localhost:8421/wwwroot/api/index/get-anti-forgery-token
         [HttpGet("[action]")]
         public IActionResult GetAntiForgeryToken()
         {
@@ -58,13 +56,11 @@ namespace wwwroot.Areas.wwwroot.Controllers
             return new JsonResult(new { token = tokens.RequestToken });
         }
 
-        // http://localhost:8421/wwwroot/api/index/validate-token
         [HttpGet("[action]")]
         public async Task<IActionResult> ValidateToken()
         {
             try
             {
-                // 쿠키 이름, 헤더 이름 X-CSRF-TOKEN 또는 폼 필드 "__RequestVerificationToken" 검증
                 await antiforgery.ValidateRequestAsync(HttpContext);
                 return Ok();
             }
@@ -74,7 +70,6 @@ namespace wwwroot.Areas.wwwroot.Controllers
             }
         }
 
-        // http://localhost:8421/wwwroot/api/index/create-id?applicationID=HDS&projectID=SYS&transactionID=SYS010&serviceID=LD01&screenID=web&tokenID=123456
         [HttpGet("[action]")]
         [HttpPost("[action]")]
         public async Task<ActionResult> CreateID(string? applicationID, string? projectID, string? transactionID, string? serviceID, string? tokenID, string? screenID, int? fromMinutes = 10)
@@ -249,12 +244,10 @@ namespace wwwroot.Areas.wwwroot.Controllers
             tokenID = (string.IsNullOrWhiteSpace(tokenID) ? TransactionConfig.Program.ClientTokenID : tokenID).PadLeft(6, '0');
             var requestTime = DateTime.Now.ToString("HHmmss");
 
-            // -- 36바이트 = 설치구분 1자리(L: Local, C: Cloud, O: Onpremise) + 환경 ID 1자리 + 애플리케이션 ID 8자리 + 프로젝트 ID 3자리 + 거래 ID 6자리 + 기능 ID 4자리 + 시스템 구분 1자리 (W: WEB, P: Program, S: SVR, E: EXT) + ClientTokenID 6자리 + Timestamp (HHmmss) 6자리
             requestID = $"{installType}{environment}{programID}{businessID}{transactionID}{functionID}{machineTypeID}{tokenID}{requestTime}";
             return requestID;
         }
 
-        // http://localhost:8421/wwwroot/api/index/sha256hash?text=handstack12345
         [HttpGet("[action]")]
         public string SHA256Hash(string text)
         {
@@ -262,7 +255,6 @@ namespace wwwroot.Areas.wwwroot.Controllers
             return text.ToSHA256();
         }
 
-        // http://localhost:8421/wwwroot/api/index/id
         [HttpGet("[action]")]
         public ActionResult ID(int? count, bool? hasSplits = false)
         {
@@ -301,15 +293,9 @@ namespace wwwroot.Areas.wwwroot.Controllers
                 }
             }
 
-            // var issueDateTime = Guid.Parse(shortenerNo).ToDateTime();
-            // DateTime dateTime = (issueDateTime == null ? DateTime.UtcNow : (DateTime)issueDateTime);
-            // var adjustHours = TimeZoneInfo.Local.GetUtcOffset(dateTime).TotalHours;
-            // var shortenerDateTime = dateTime.AddHours(adjustHours);
-
             return result;
         }
 
-        // http://localhost:8421/wwwroot/api/index/guid
         [HttpGet("[action]")]
         public ActionResult GUID(bool? hasSplits = false)
         {
@@ -323,21 +309,18 @@ namespace wwwroot.Areas.wwwroot.Controllers
             }
         }
 
-        // http://localhost:8421/wwwroot/api/index/encode-no?numbers=12345678
         [HttpGet("[action]")]
         public ActionResult EncodeNo([FromQuery] int[] numbers, string? key)
         {
             return Content(sqids.Encode(numbers), "text/html");
         }
 
-        // http://localhost:8421/wwwroot/api/index/decode-no?hash=1rQ2go
         [HttpGet("[action]")]
         public ActionResult DecodeNo(string hash, string? key)
         {
             return Content(string.Join(",", sqids.Decode(hash)), "text/html");
         }
 
-        // http://localhost:8421/wwwroot/api/index/get-secret?keyName=MySecret
         [HttpGet("[action]")]
         public async Task<string> GetSecret(string? baseUrl, string keyName)
         {

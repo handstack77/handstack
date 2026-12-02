@@ -1682,7 +1682,6 @@ namespace rdy
                     await context.Response.WriteAsync(context.GetRemoteIpAddress().ToStringSafe());
                 });
 
-                // curl --location "http://localhost:8421/license-keys"
                 endpoints.MapGet("/license-keys", async context =>
                 {
                     if (IsValidHostAccessRequest(context, out var hostAccessID) == false)
@@ -1701,7 +1700,6 @@ namespace rdy
                 });
 
 
-                // curl --location "http://localhost:8421/secrets" --header "HandStack-MachineID: [Current Hardware ID]" --header "HandStack-IP: [LocalIP]" --header "HandStack-HostName: [HostName]" --header "HandStack-Environment: [EnvironmentName]"
                 endpoints.MapGet("/secrets", async context =>
                 {
                     var secretService = context.RequestServices.GetRequiredService<SecretService>();
@@ -1723,7 +1721,6 @@ namespace rdy
                     await context.Response.WriteAsync(jsonResponse);
                 });
 
-                // curl --location "http://localhost:8421/secrets/[name]" --header "HandStack-MachineID: [Current Hardware ID]" --header "HandStack-IP: [LocalIP]" --header "HandStack-HostName: [HostName]" --header "HandStack-Environment: [EnvironmentName]"
                 endpoints.MapGet("/secrets/{name}", async (HttpContext context, string name) =>
                 {
                     try
@@ -1760,9 +1757,6 @@ namespace rdy
                             return;
                         }
 
-                        // 키 수급 에서 사용 코드
-                        // var vaultKey = (secretService.SystemVaultKey + "|" + newKey.Key.PadRight(32, '0')).SubstringSafe(0, 32);
-                        // var decryptedValue = keyItem.IsEncryption.ToBoolean() == true ? keyItem.Value.DecryptAES(vaultKey) : keyItem.Value;
                         var responseItem = new
                         {
                             keyItem.Key,
@@ -1784,22 +1778,6 @@ namespace rdy
                     }
                 });
 
-                /*
-                curl --location --request POST 'http://localhost:8421/secrets' \
-                --header 'HandStack-MachineID: [Current Hardware ID]' \
-                --header 'HandStack-IP: [LocalIP]' \
-                --header 'HandStack-HostName: [HostName]' \
-                --header 'HandStack-Environment: [EnvironmentName]' \
-                --header 'Content-Type: application/json' \
-                --data '{
-                    "Key": "PlainValue",
-                    "Value": "Hello World Blabla",
-                    "IsEncryption": "N",
-                    "ExpiresAt": null,
-                    "Environment": "Development",
-                    "Tags": ["Test"]
-                }'
-                 */
                 endpoints.MapPost("/secrets", async context =>
                 {
                     try
@@ -1863,7 +1841,6 @@ namespace rdy
                     }
                 });
 
-                // curl --location --request DELETE "http://localhost:8421/secrets/[name]" --header "HandStack-MachineID: [Current Hardware ID]" --header "HandStack-IP: [LocalIP]" --header "HandStack-HostName: [HostName]" --header "HandStack-Environment: [EnvironmentName]"
                 endpoints.MapDelete("/secrets/{name}", async (HttpContext context, string name) =>
                 {
                     try
@@ -2207,7 +2184,6 @@ namespace rdy
                 }
             }
 
-            // 상위 폴더를 검사하기 전에 그 아래의 빈 폴더부터 삭제한다.
             foreach (var directory in directories.OrderByDescending(path => path.Length))
             {
                 if (Directory.Exists(directory) == true && Directory.EnumerateFileSystemEntries(directory).Any() == false)

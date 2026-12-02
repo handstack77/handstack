@@ -7,10 +7,6 @@ using Microsoft.Net.Http.Headers;
 
 namespace rdy.Extensions
 {
-    // public string RawString([FromBody] string data) (text/plain)
-    // public byte[] RawData([FromBody] byte[] data)  (application/octet-stream)
-    // 
-    // services.AddMvc(o => o.InputFormatters.Insert(0, new RawRequestBodyFormatter()));
     public class RawRequestBodyFormatter : InputFormatter
     {
         public RawRequestBodyFormatter()

@@ -28,9 +28,6 @@ internal static class AdditionalTools
         await ProcessRunner.RunAsync("dotnet", "tool install --global Microsoft.Web.LibraryManager.Cli");
     }
 
-    // npm이 만드는 명령(npm 자신, gulp-cli 등)은 Windows에서 .cmd 셸 스크립트로 설치되어
-    // 프로세스를 직접 실행할 수 없다(Win32 CreateProcess가 PATHEXT를 해석하지 않음).
-    // 따라서 Windows에서는 cmd.exe를 거쳐 실행/확인한다.
     private static Task<bool> IsAvailableViaNpmShimAsync(string command)
     {
         if (OperatingSystem.IsWindows())

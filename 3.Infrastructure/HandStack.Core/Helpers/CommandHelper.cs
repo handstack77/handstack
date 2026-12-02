@@ -23,7 +23,6 @@ namespace HandStack.Core.Helpers
 
         public static bool IsShowCommand { get; set; } = false;
 
-        // var scriptsResult = CommandHelper.RunScript(scripts, false, true, true, true, workingDirectory);
         public static List<Tuple<int, string?, string?>> RunScript(string script, bool useShellExecute = false, bool redirectStandardError = false, bool redirectStandardOutput = false, bool createNoWindow = true, string? workingDirectory = null, bool? ignoreExitCode = false, string? echoPrefix = null)
         {
             var result = new List<Tuple<int, string?, string?>>();
@@ -95,7 +94,6 @@ namespace HandStack.Core.Helpers
             return result;
         }
 
-        // var scriptsResult = CommandHelper.RunScriptToConsole(scripts, false, true, workingDirectory);
         public static List<int> RunScriptToConsole(string script, bool useShellExecute = false, bool createNoWindow = true, string? workingDirectory = null, bool? ignoreExitCode = false, string? echoPrefix = null)
         {
             var result = new List<int>();
@@ -166,7 +164,6 @@ namespace HandStack.Core.Helpers
             return result;
         }
 
-        // var scriptsResult = CommandHelper.RunScriptToFileLog(scripts, false, true, workingDirectory, "logfile.log");
         public static Tuple<int, string> RunScriptToFileLog(string script, bool useShellExecute = false, bool createNoWindow = true, string? workingDirectory = null, bool? ignoreExitCode = false, string? echoPrefix = null, string? logFilePath = null)
         {
             var result = new Tuple<int, string>(-1, string.Empty);

@@ -49,9 +49,9 @@ namespace HandStack.Web.Modules
             ContractBasePath = [];
             Version = Version.Parse("0.0.0");
             Assembly = null;
-            EventAction = []; // ToModuleEventID
-            SubscribeAction = []; // SubscribeEventID
-            LoadPassAssemblyPath = []; // SubscribeEventID
+            EventAction = [];
+            SubscribeAction = [];
+            LoadPassAssemblyPath = [];
         }
     }
 }

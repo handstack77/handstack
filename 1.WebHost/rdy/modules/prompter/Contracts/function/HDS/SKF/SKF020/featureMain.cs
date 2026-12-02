@@ -49,7 +49,6 @@ namespace HDS.Function.SKF
 
                 try
                 {
-                    // OpenAI 자격 증명 확인
                     var openAIModelId = dataContext.functionHeader.Configuration?.Get<string>("OpenAIModelId").ToStringSafe();
                     var openAIApiKey = dataContext.functionHeader.Configuration?.Get<string>("OpenAIApiKey").ToStringSafe();
 
@@ -59,17 +58,14 @@ namespace HDS.Function.SKF
                         goto TransactionException;
                     }
 
-                    // Kernel 생성
                     Kernel kernel = Kernel.CreateBuilder()
                         .AddOpenAIChatCompletion(openAIModelId, openAIApiKey)
                         .Build();
 
-                    // 플러그인 추가
                     kernel.ImportPluginFromType<MathPlugin>("math");
                     kernel.ImportPluginFromType<TimePlugin>("time");
                     kernel.ImportPluginFromType<TextPlugin>("text");
 
-                    // 프롬프트 플러그인 로드
                     string promptsPath = PathExtensions.Combine(ModuleConfiguration.ModuleBasePath, "Prompts", pluginID + "Plugin");
                     var prompts = kernel.CreatePluginFromPromptDirectory(promptsPath);
 
@@ -80,7 +76,6 @@ namespace HDS.Function.SKF
                         kernelArguments.Add(dynamicParameter.ParameterName.ToCamelCase(), dynamicParameter.Value);
                     }
 
-                    // 프롬프트 실행
                     var promptResult = await kernel.InvokeAsync(
                         prompts[kernelFunction],
                         kernelArguments
@@ -88,7 +83,6 @@ namespace HDS.Function.SKF
 
                     string message = promptResult.ToString();
 
-                    // 결과 테이블 생성
                     DataTableHelper dataTableBuilder = new DataTableHelper();
                     dataTableBuilder.AddColumn("PromptResult", typeof(string));
                     dataTableBuilder.NewRow();

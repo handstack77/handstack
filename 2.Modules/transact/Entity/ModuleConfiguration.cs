@@ -55,7 +55,6 @@ namespace transact.Entity
         public static ExpiringList<string> RequestGlobalIDList = new(TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(1));
         public static ConcurrentDictionary<string, byte> CacheKeys = new();
 
-        // AI 자동화 공격 대응 서버측 하드닝 설정. 기본값은 레거시 동작과 동일(비활성).
         public static SecurityHardeningConfig SecurityHardening = new();
 
         public static bool IsContractFileExtension(string extension)

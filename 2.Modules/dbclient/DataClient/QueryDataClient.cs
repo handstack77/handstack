@@ -3155,7 +3155,6 @@ TransactionException:
                                                     var parameterName = codeHelpParameter.Split(':')[0].Trim();
                                                     var parameterValue = codeHelpParameter.Split(':')[1].Trim();
 
-                                                    // -1은 실제 데이터베이스 공급자의 MAX 크기 정책으로 변환한다.
                                                     businessParameters.Add(
                                                         parameterName,
                                                         parameterValue,
@@ -3407,7 +3406,6 @@ TransactionException:
                     dynamic? dynamicParameters = CreateDynamicParameters(databaseProvider, statementMap);
                     if (dynamicObject.Parameters.Count > 0)
                     {
-                        // 이전 실행 결과값으로 현재 요청 매개변수로 적용
                         if (dynamicObject.BaseFieldMappings != null && dynamicObject.BaseFieldMappings.Count > 0)
                         {
                             if (dataRow == null)
@@ -3681,19 +3679,15 @@ TransactionException:
                                         switch (jsonObjectType)
                                         {
                                             case JsonObjectType.FormJson:
-                                                // mergeDatas.Add("FormData" + i.ToString(), table.GetMetaColumns());
                                                 mergeDatas.Add("FormData" + i.ToString(), table.GetDbColumns());
                                                 break;
                                             case JsonObjectType.GridJson:
-                                                // mergeDatas.Add("GridData" + i.ToString(), table.GetMetaColumns());
                                                 mergeDatas.Add("GridData" + i.ToString(), table.GetDbColumns());
                                                 break;
                                             case JsonObjectType.ChartJson:
-                                                // mergeDatas.Add("ChartData" + i.ToString(), table.GetMetaColumns());
                                                 mergeDatas.Add("ChartData" + i.ToString(), table.GetDbColumns());
                                                 break;
                                             case JsonObjectType.DataSetJson:
-                                                // mergeDatas.Add("DataTable" + i.ToString(), table.GetMetaColumns());
                                                 mergeDatas.Add("DataTable" + i.ToString(), table.GetDbColumns());
                                                 break;
                                         }
@@ -3898,7 +3892,6 @@ TransactionException:
                     dynamic? dynamicParameters = CreateDynamicParameters(databaseProvider, statementMap);
                     if (dynamicObject.Parameters.Count > 0)
                     {
-                        // 이전 실행 결과값으로 현재 요청 매개변수로 적용
                         if (dynamicObject.BaseFieldMappings != null && dynamicObject.BaseFieldMappings.Count > 0)
                         {
                             if (dataRow == null)
@@ -4635,7 +4628,6 @@ TransactionException:
             var dbParameterMaps = statementMap.DbParameters;
             foreach (var dbParameterMap in dbParameterMaps)
             {
-                // filters 입력은 SQL 조립에만 사용한다. 원본 JSON을 DB 매개변수로 바인딩하지 않는다.
                 if (DatabaseMapper.IsFilterParameter(statementMap, dbParameterMap.Name))
                 {
                     continue;
@@ -4841,7 +4833,6 @@ TransactionException:
                         dynamicParameter.Value = dynamicParameter.Value.ToStringSafe().ToUpper();
                         break;
                     case "@STRING2DATETIME":
-                        // @STRING2DATETIME|format
                         var datetimeString = dynamicParameter.Value.ToStringSafe();
 
                         if (transformParts.Length >= 2)
@@ -4869,7 +4860,6 @@ TransactionException:
                         }
                         break;
                     case "@DATETIME2STRING":
-                        // @DATETIME2STRING|format
                         if (transformParts.Length >= 2)
                         {
                             var format = transformParts[1];
@@ -4884,7 +4874,6 @@ TransactionException:
                         }
                         break;
                     case "@SUBSTRING":
-                        // @SUBSTRING|startIndex|length
                         if (transformParts.Length >= 3)
                         {
                             if (int.TryParse(transformParts[1], out var startIndex) == true &&
@@ -4898,7 +4887,6 @@ TransactionException:
                         break;
 
                     case "@SUBSTRING_START":
-                        // @SUBSTRING_START|startIndex
                         if (transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var startIndex) == true)
@@ -4910,7 +4898,6 @@ TransactionException:
                         break;
 
                     case "@REPLACE":
-                        // @REPLACE|oldValue|newValue
                         if (transformParts.Length >= 3)
                         {
                             var oldValue = transformParts[1];
@@ -4920,7 +4907,6 @@ TransactionException:
                         break;
 
                     case "@REPLACE_REGEX":
-                        // @REPLACE_REGEX|pattern|replacement  
                         if (transformParts.Length >= 3)
                         {
                             var pattern = transformParts[1];
@@ -4930,7 +4916,6 @@ TransactionException:
                         break;
 
                     case "@CONTAINS":
-                        // @CONTAINS|searchString
                         if (transformParts.Length >= 2)
                         {
                             var searchString = transformParts[1];
@@ -4939,7 +4924,6 @@ TransactionException:
                         break;
 
                     case "@STARTS_WITH":
-                        // @STARTS_WITH|prefix
                         if (transformParts.Length >= 2)
                         {
                             var prefix = transformParts[1];
@@ -4948,7 +4932,6 @@ TransactionException:
                         break;
 
                     case "@ENDS_WITH":
-                        // @ENDS_WITH|suffix
                         if (transformParts.Length >= 2)
                         {
                             var suffix = transformParts[1];
@@ -4957,7 +4940,6 @@ TransactionException:
                         break;
 
                     case "@PADLEFT":
-                        // @PADLEFT|totalWidth|paddingChar
                         if (transformParts.Length >= 3)
                         {
                             if (int.TryParse(transformParts[1], out var totalWidth) == true)
@@ -4969,7 +4951,6 @@ TransactionException:
                         break;
 
                     case "@PADRIGHT":
-                        // @PADRIGHT|totalWidth|paddingChar
                         if (transformParts.Length >= 3)
                         {
                             if (int.TryParse(transformParts[1], out var totalWidth) == true)
@@ -4981,7 +4962,6 @@ TransactionException:
                         break;
 
                     case "@SPLIT_CUSTOM":
-                        // @SPLIT_CUSTOM|delimiter
                         if (transformParts.Length >= 2)
                         {
                             var delimiter = transformParts[1];
@@ -4990,7 +4970,6 @@ TransactionException:
                         break;
 
                     case "@JOIN_CUSTOM":
-                        // @JOIN_CUSTOM|separator
                         if (dynamicParameter.Value != null && transformParts.Length >= 2)
                         {
                             var separator = transformParts[1];
@@ -4999,7 +4978,6 @@ TransactionException:
                         break;
 
                     case "@DEFAULT_IF_NULL":
-                        // @DEFAULT_IF_NULL|defaultValue
                         if (transformParts.Length >= 2)
                         {
                             var defaultValue = transformParts[1];
@@ -5008,7 +4986,6 @@ TransactionException:
                         break;
 
                     case "@DEFAULT_IF_EMPTY":
-                        // @DEFAULT_IF_EMPTY|defaultValue
                         if (transformParts.Length >= 2)
                         {
                             var defaultValue = transformParts[1];
@@ -5017,7 +4994,6 @@ TransactionException:
                         break;
 
                     case "@DEFAULT_IF_WHITESPACE":
-                        // @DEFAULT_IF_WHITESPACE|defaultValue
                         if (transformParts.Length >= 2)
                         {
                             var defaultValue = transformParts[1];
@@ -5026,7 +5002,6 @@ TransactionException:
                         break;
 
                     case "@ROUND_DECIMAL":
-                        // @ROUND_DECIMAL|decimals
                         if (transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var decimals) == true &&
@@ -5038,7 +5013,6 @@ TransactionException:
                         break;
 
                     case "@FORMAT_NUMBER":
-                        // @FORMAT_NUMBER|format (예: N2, C, P)
                         if (transformParts.Length >= 2)
                         {
                             var format = transformParts[1];
@@ -5050,7 +5024,6 @@ TransactionException:
                         break;
 
                     case "@FORMAT_DATETIME":
-                        // @FORMAT_DATETIME|format (예: yyyy-MM-dd, HH:mm:ss)
                         if (transformParts.Length >= 2)
                         {
                             var format = transformParts[1];
@@ -5059,7 +5032,6 @@ TransactionException:
                         break;
 
                     case "@ADD_DAYS":
-                        // @ADD_DAYS|days
                         if (transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var days) == true && dynamicParameter.Value is DateTime dateTime)
@@ -5070,7 +5042,6 @@ TransactionException:
                         break;
 
                     case "@ADD_HOURS":
-                        // @ADD_HOURS|hours
                         if (transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var hours) == true && dynamicParameter.Value is DateTime dateTime)
@@ -5081,7 +5052,6 @@ TransactionException:
                         break;
 
                     case "@ADD_MINUTES":
-                        // @ADD_MINUTES|minutes
                         if (transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var minutes) == true && dynamicParameter.Value is DateTime dateTime)
@@ -5092,7 +5062,6 @@ TransactionException:
                         break;
 
                     case "@RANDOM_STRING":
-                        // @RANDOM_STRING|length|characters (characters는 선택사항)
                         if (transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var length) == true && length > 0)
@@ -5111,7 +5080,6 @@ TransactionException:
                         break;
 
                     case "@RANDOM_NUMBER":
-                        // @RANDOM_NUMBER|min|max
                         if (transformParts.Length >= 3)
                         {
                             if (int.TryParse(transformParts[1], out var min) == true &&
@@ -5128,7 +5096,6 @@ TransactionException:
                         break;
 
                     case "@ARRAY_SLICE":
-                        // @ARRAY_SLICE|startIndex|count
                         if (dynamicParameter.Value != null && transformParts.Length >= 3)
                         {
                             if (int.TryParse(transformParts[1], out var startIndex) == true &&
@@ -5142,7 +5109,6 @@ TransactionException:
                         break;
 
                     case "@ARRAY_SKIP":
-                        // @ARRAY_SKIP|count
                         if (dynamicParameter.Value != null && transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var count) == true && dynamicParameter.Value is IEnumerable<object> values)
@@ -5153,7 +5119,6 @@ TransactionException:
                         break;
 
                     case "@ARRAY_TAKE":
-                        // @ARRAY_TAKE|count
                         if (dynamicParameter.Value != null && transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var count) == true && dynamicParameter.Value is IEnumerable<object> values)
@@ -5164,7 +5129,6 @@ TransactionException:
                         break;
 
                     case "@ARRAY_ELEMENT":
-                        // @ARRAY_ELEMENT|index
                         if (dynamicParameter.Value != null && transformParts.Length >= 2)
                         {
                             if (int.TryParse(transformParts[1], out var index) == true && dynamicParameter.Value is IEnumerable<object> values)
@@ -5176,7 +5140,6 @@ TransactionException:
                         break;
 
                     case "@CLAMP":
-                        // @CLAMP|min|max
                         if (transformParts.Length >= 3)
                         {
                             if (double.TryParse(transformParts[1], out var min) == true &&
@@ -5189,7 +5152,6 @@ TransactionException:
                         break;
 
                     case "@MULTIPLY":
-                        // @MULTIPLY|factor
                         if (transformParts.Length >= 2)
                         {
                             if (double.TryParse(transformParts[1], out var factor) == true &&
@@ -5201,7 +5163,6 @@ TransactionException:
                         break;
 
                     case "@ADD":
-                        // @ADD|value
                         if (transformParts.Length >= 2)
                         {
                             if (double.TryParse(transformParts[1], out var addValue) == true &&
@@ -5213,7 +5174,6 @@ TransactionException:
                         break;
 
                     case "@PERCENTAGE":
-                        // @PERCENTAGE|total|decimals
                         if (transformParts.Length >= 3)
                         {
                             if (double.TryParse(transformParts[1], out var total) == true &&
@@ -5228,7 +5188,6 @@ TransactionException:
                         break;
 
                     case "@REGEX_MATCH":
-                        // @REGEX_MATCH|pattern
                         if (transformParts.Length >= 2)
                         {
                             var pattern = transformParts[1];
@@ -5238,7 +5197,6 @@ TransactionException:
                         break;
 
                     case "@REGEX_EXTRACT":
-                        // @REGEX_EXTRACT|pattern|groupIndex
                         if (transformParts.Length >= 3)
                         {
                             var pattern = transformParts[1];

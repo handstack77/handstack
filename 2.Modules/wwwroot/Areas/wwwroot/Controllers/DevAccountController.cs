@@ -28,8 +28,6 @@ using wwwroot.Entity;
 
 namespace wwwroot.Areas.wwwroot.Controllers
 {
-    // 개발 목적 테스트 계정 자동 로그인. AppSettings:IsEnabledDevAutoSignIn == true 이고 RunningEnvironment == "D"(개발)일 때만 동작한다.
-    // 운영/스테이징에서는 appsettings.json 기본값(false)과 RunningEnvironment 이중 게이트로 항상 비활성화된다.
     [Area("wwwroot")]
     [Route("[area]/api/[controller]")]
     [ApiController]
@@ -40,14 +38,12 @@ namespace wwwroot.Areas.wwwroot.Controllers
         private readonly ILogger logger = logger;
         private readonly ISequentialIdGenerator sequentialIdGenerator = sequentialIdGenerator;
 
-        // http://localhost:8421/wwwroot/api/dev-account/sign-in?returnUrl=/
         [HttpGet("[action]")]
         public Task<ActionResult> SignIn([FromQuery] string? returnUrl = "/")
         {
             return SignInInternal(returnUrl, null);
         }
 
-        // POST http://localhost:8421/wwwroot/api/dev-account/sign-in?returnUrl=/
         [HttpPost("[action]")]
         public async Task<ActionResult> SignIn([FromBody] DevAutoSignInConfig? devUserSignIn, [FromQuery] string? returnUrl = "/")
         {

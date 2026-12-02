@@ -17,7 +17,6 @@ namespace forbes.Controllers
     {
         private readonly IConfiguration configuration = configuration;
 
-        // curl -X POST "http://localhost:8420/api/dispatch/repository" -H "Content-Type: application/json" -d "{\"eventType\":\"sync_config\",\"clientPayload\":{\"source\":\"external\",\"changedBy\":\"erp\"}}"
         [HttpPost("repository")]
         public async Task<IActionResult> Repository([FromBody] RepositoryDispatchRequest request)
         {
@@ -71,7 +70,6 @@ namespace forbes.Controllers
             });
         }
 
-        // curl -X POST "http://localhost:8420/api/dispatch/workflow" -H "Content-Type: application/json" -d "{\"workflowId\":\".github/workflows/manual.yml\",\"inputs\":{\"name\":\"erp\"}}"
         [HttpPost("workflow")]
         public async Task<IActionResult> Workflow([FromBody] WorkflowDispatchRequest request)
         {

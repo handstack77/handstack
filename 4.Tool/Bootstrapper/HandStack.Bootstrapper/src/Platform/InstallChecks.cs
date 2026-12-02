@@ -21,7 +21,7 @@ internal static class InstallChecks
         return stdOut
             .Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(line => line.Trim())
-            .Select(line => line.Split(' ')[0]) // "10.0.400 [C:\...]" 에서 버전 부분만 추출
+            .Select(line => line.Split(' ')[0])
             .Any(version => version.StartsWith(prefix, StringComparison.Ordinal)
                 && !version.Contains('-', StringComparison.Ordinal));
     }

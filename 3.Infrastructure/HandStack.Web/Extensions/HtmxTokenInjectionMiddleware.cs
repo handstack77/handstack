@@ -126,7 +126,6 @@ namespace HandStack.Web.Extensions
 
                         if (Regex.IsMatch(html, bodyPattern, RegexOptions.IgnoreCase | RegexOptions.Singleline))
                         {
-                            // <body> 태그가 있으면 삽입
                             html = Regex.Replace(
                                 html,
                                 bodyPattern,
@@ -136,7 +135,6 @@ namespace HandStack.Web.Extensions
                         }
                         else if (Regex.IsMatch(html, synSectionPattern, RegexOptions.IgnoreCase | RegexOptions.Singleline))
                         {
-                            // <syn-section selector="section#component-body"> 태그가 있으면 삽입
                             html = Regex.Replace(
                                 html,
                                 synSectionPattern,

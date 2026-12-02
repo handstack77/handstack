@@ -21,7 +21,6 @@ using Newtonsoft.Json.Linq;
 
 namespace dbclient.Extensions
 {
-    // 요청별로 생성한다. 캐시된 StatementMap이나 QueryObject에는 생성한 매개변수를 기록하지 않는다.
     internal sealed class SqlFilterBuilder
     {
         private static readonly HashSet<string> operators = ["eq", "neq", "lt", "lte", "gt", "gte", "begins_with", "ends_with", "contains", "not_contains"];
@@ -45,7 +44,6 @@ namespace dbclient.Extensions
         {
             this.provider = provider;
             this.scope = scope;
-            // NativeDataClient도 내부 Dapper 매개변수를 지원하므로 공급자별 enum 변환을 중복하지 않는다.
             target = dynamicParameters switch
             {
                 DynamicParameters value => value,
@@ -167,7 +165,6 @@ namespace dbclient.Extensions
 
                 if (operation is "eq" or "neq" && field.Type is DbType.Date or DbType.DateTime or DbType.DateTime2 && monthPattern.IsMatch(operand))
                 {
-                    // yyyy-MM은 해당 월 1일 00:00으로 해석하므로 월 전체 일치로 오해하지 않도록 범위 비교만 허용한다.
                     throw Error($"필터 그룹 {group}의 yyyy-MM 값에는 lt, lte, gt, gte 연산자만 사용할 수 있습니다.");
                 }
 
@@ -206,7 +203,6 @@ namespace dbclient.Extensions
                 string expression;
                 if (provider == DataProviders.Oracle && operand.Length == 0 && field.Type is DbType.String or DbType.AnsiString && !isLike)
                 {
-                    // Oracle은 빈 문자열을 NULL로 저장한다. = :empty 조건은 참이 되지 않는다.
                     expression = operation switch
                     {
                         "eq" => field.Column + " IS NULL",
@@ -216,7 +212,6 @@ namespace dbclient.Extensions
                 }
                 else
                 {
-                    // Oracle을 포함해 모든 공급자에서 유효한 영문 시작 이름을 사용한다.
                     var name = $"Filter_{scope}_{bindings.Count}";
                     if (!reservedNames.Add(name))
                     {
@@ -232,13 +227,11 @@ namespace dbclient.Extensions
                     expression = $"{field.Column} {comparison} {marker}{name}" + (isLike ? " ESCAPE '!'" : "");
                     if (operation == "not_contains")
                     {
-                        // NOT LIKE는 NULL 컬럼에서 참이 되지 않으므로 NULL은 포함하지 않는 것으로 보아 미포함 행에 넣는다(neq의 <> 와 다르다).
                         expression = $"({field.Column} IS NULL OR {expression})";
                     }
                 }
                 if (groups.TryGetValue(group, out var previous))
                 {
-                    // 그룹 안에서는 선택 순서대로 결합한다. AND/OR 우선순위가 결과를 바꾸지 않도록 괄호를 둔다.
                     groups[group] = $"({previous} {logic} {expression})";
                 }
                 else
@@ -248,8 +241,6 @@ namespace dbclient.Extensions
                 }
             }
 
-            // field의 logic은 해당 그룹을 앞 그룹과 잇는 연결자이며 groupLogic보다 우선한다. 첫 그룹의 logic은 사용하지 않는다.
-            // AND/OR 우선순위가 결과를 바꾸지 않도록 결합할 때마다 괄호로 묶어 요청 순서대로 해석한다.
             if (order.All(group => fields[group].Logic == null))
             {
                 return " AND (" + string.Join(" " + groupLogic + " ", order.Select(group => "(" + groups[group] + ")")) + ") ";

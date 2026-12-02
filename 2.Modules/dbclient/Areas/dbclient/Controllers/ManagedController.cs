@@ -42,7 +42,6 @@ namespace dbclient.Areas.dbclient.Controllers
         private IConfiguration configuration { get; } = configuration;
         private IWebHostEnvironment environment { get; } = environment;
 
-        // http://localhost:8421/dbclient/api/managed/reset-contract
         [HttpGet("[action]")]
         public ActionResult ResetContract()
         {

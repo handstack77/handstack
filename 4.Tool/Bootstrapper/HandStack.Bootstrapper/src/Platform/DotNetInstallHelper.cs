@@ -30,8 +30,6 @@ internal static class DotNetInstallHelper
                 $"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\" " +
                 $"-Channel {channel} -InstallDir \"{installDir}\" -NoPath:$false");
 
-            // 스크립트는 시스템 PATH를 영구히 갱신하지 않을 수 있으므로, 같은 프로세스 안에서
-            // 바로 이어지는 단계(예: dotnet tool install)가 dotnet을 찾을 수 있도록 보정한다.
             WindowsPath.PrependToProcessPath(installDir);
         }
         else
@@ -48,22 +46,16 @@ internal static class DotNetInstallHelper
 
             if (OperatingSystem.IsMacOS())
             {
-                // macOS: 프로세스 전체를 root로 실행하지 않는다(Homebrew가 root 실행을 금지함).
-                // 따라서 시스템 전역 설치가 필요한 이 단계에서만 sudo로 권한을 상승시킨다.
                 await ProcessRunner.RunAsync("sudo", $"bash -c \"{installCmd} && {linkCmd}\"");
             }
             else
             {
-                // Linux: 부트스트래퍼 프로세스 전체가 이미 root 권한으로 실행되도록 요구한다.
                 await ProcessRunner.RunAsync("bash", $"-c \"{installCmd} && {linkCmd}\"");
             }
         }
 
         if (OperatingSystem.IsWindows())
         {
-            // dotnet global tool(예: libman)은 %USERPROFILE%\.dotnet\tools 에 설치되는데,
-            // 이 경로는 winget/MSI 설치가 아니면 시스템 PATH에 자동으로 추가되지 않는다.
-            // .NET SDK 설치를 건너뛴 경우에도(이미 설치돼 있어도) 이 단계는 항상 보정해 둔다.
             var toolsDir = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dotnet", "tools");
             WindowsPath.PrependToProcessPath(toolsDir);

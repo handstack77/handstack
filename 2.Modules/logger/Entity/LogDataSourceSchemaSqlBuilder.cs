@@ -700,7 +700,6 @@ WHERE
             return dataProvider == DataProviders.Oracle ? ":" : "@";
         }
 
-        // ODP.NET은 단일 SQL 문 끝의 세미콜론을 ORA-00911로 거부한다.
         private static string GetStatementTerminator(DataProviders dataProvider)
         {
             return dataProvider == DataProviders.Oracle ? string.Empty : ";";

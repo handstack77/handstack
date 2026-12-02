@@ -100,7 +100,6 @@ namespace rdy.Extensions
         public double BytesSent { get; set; }
     }
 
-    // https://docs.microsoft.com/ko-kr/dotnet/core/diagnostics/available-counters
     public class ServerEventListener : EventListener
     {
         private readonly SystemRuntimeCounter systemRuntimeCounter = new();
@@ -197,7 +196,6 @@ namespace rdy.Extensions
             }
         }
 
-        // https://docs.microsoft.com/ko-kr/dotnet/core/diagnostics/available-counters
         protected override void OnEventWritten(EventWrittenEventArgs eventData)
         {
             ArgumentNullException.ThrowIfNull(eventData);

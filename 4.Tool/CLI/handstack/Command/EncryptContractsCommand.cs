@@ -19,7 +19,6 @@ namespace handstack
             var optionDirectory = context.OptionDirectory;
             var optionFile = context.OptionFile;
 
-            // encryptcontracts --file=%HANDSTACK_HOME%/modules/myapp/myapp.dll --directory=C:/projects/myapp/contracts
             var subCommandEncryptContracts = new Command("encryptcontracts", "모듈의 Contracts 디렉토리 내 파일들을 지정 규칙에 따라 암호화 합니다") {
                 optionFile, optionDirectory
             };

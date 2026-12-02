@@ -38,7 +38,6 @@ namespace prompter.Areas.prompter.Controllers
         private ILogger logger { get; } = logger;
         private PromptBuiltinToolService builtinToolService { get; } = builtinToolService;
 
-        // http://localhost:8421/prompter/api/managed/reset-contract
         [HttpGet("[action]")]
         public ActionResult ResetContract()
         {
@@ -70,7 +69,6 @@ namespace prompter.Areas.prompter.Controllers
             return result;
         }
 
-        // http://localhost:8421/prompter/api/managed/skill-search?query=excel&limit=5
         [HttpGet("skill-search")]
         public async Task<ActionResult> SkillSearch(string query, int limit = 5)
         {
@@ -96,7 +94,6 @@ namespace prompter.Areas.prompter.Controllers
             return result;
         }
 
-        // http://localhost:8421/prompter/api/managed/skill-install
         [HttpPost("skill-install")]
         public async Task<ActionResult> SkillInstall([FromBody] SkillInstallRequest request)
         {

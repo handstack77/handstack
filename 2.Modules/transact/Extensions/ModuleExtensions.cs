@@ -59,7 +59,6 @@ namespace transact.Extensions
             var transactionAggregateBasePath = PathExtensions.Combine(ModuleConfiguration.TransactionAggregateBasePath, userWorkID, applicationID);
             if (ModuleConfiguration.IsTransactAggregateRolling == true)
             {
-                // IsTransactAggregateRolling=true 인 경우에만 주간 롤오버 파일을 사용합니다.
                 var resolvedRollingID = ResolveRollingID(rollingID);
                 return PathExtensions.Combine(transactionAggregateBasePath, $"{resolvedRollingID}-{applicationID}.db");
             }
@@ -258,21 +257,6 @@ WHERE StatusID = 1;", CommandType.Text);
             return false;
         }
 
-        /*
-        var dynamicFiles = ModuleExtensions.ExecuteMetaSQL(ReturnType.Dynamic, connectionString, "STR.SLT010.LD02", new
-        {
-            ApplicationID = applicationID,
-            RepositoryNo = repositoryID,
-            DependencyID = dependencyID
-        });
-
-        if (dynamicFiles != null)
-        {
-            foreach (var item in dynamicFiles)
-            {
-            }
-        }
-         */
         public static dynamic? ExecuteMetaSQL(ReturnType returnType, string connectionString, string queryID, object? parameters = null)
         {
             dynamic? result = null;

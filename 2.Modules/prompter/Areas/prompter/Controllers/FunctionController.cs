@@ -29,9 +29,7 @@ namespace prompter.Areas.prompter.Controllers
         private ILogger logger { get; } = logger;
         private readonly IHttpContextAccessor httpContextAccessor = httpContextAccessor;
 
-        // http://localhost:8421/prompter/api/prompter/execute?accessToken=test&loadOptions[option1]=value1&featureMeta.Timeout=0
         [Route("[action]")]
-        // public async Task<DataSet?> Execute([FromBody] List<DynamicParameter> dynamicParameters, [FromQuery] DataContext dataContext)
         public async Task<DataSet?> Execute([FromBody] List<DynamicParameter>? dynamicParameters, [FromQuery] DataContext? dataContext)
         {
             using var result = new DataSet();
@@ -69,13 +67,13 @@ namespace prompter.Areas.prompter.Controllers
                 {
                     accessToken = null,
                     loadOptions = null,
-                    dataProvider = null, // SQLite, SqlServer, MySql, Oracle, PostgreSql, MariaDB
+                    dataProvider = null,
                     connectionString = null
                 };
 
             dataContext.globalID = !string.IsNullOrWhiteSpace(dataContext.globalID) ? dataContext.globalID : $"OD00000{GlobalConfiguration.ApplicationID}{functionID.Replace(".", "")}F{now.ToString("HHmmss").ToSHA256().SubstringSafe(0, 6) + now.ToString("HHmmss")}";
             dataContext.environment = !string.IsNullOrWhiteSpace(dataContext.environment) ? dataContext.environment : "D";
-            dataContext.platform = !string.IsNullOrWhiteSpace(dataContext.platform) ? dataContext.platform : "Windows"; // Windows, Linux, MacOS
+            dataContext.platform = !string.IsNullOrWhiteSpace(dataContext.platform) ? dataContext.platform : "Windows";
             dataContext.workingDirectoryPath = !string.IsNullOrWhiteSpace(dataContext.workingDirectoryPath) ? dataContext.workingDirectoryPath : "../tmp/HDS/prompter/HDS_FN00";
 
             var commandID = string.Empty;

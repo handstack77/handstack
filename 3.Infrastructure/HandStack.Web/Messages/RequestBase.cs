@@ -36,8 +36,6 @@ namespace HandStack.Web.Messages
         [JsonProperty("clientTag")]
         public string ClientTag { get; set; }
 
-        // CryptographyType: 'F:Full, H:Header, B:Body',
-        // CryptographyKey: 'P:프로그램, K:KMS 서버, D:Decrypt 키',
         [JsonProperty("loadOptions")]
         public Dictionary<string, string>? LoadOptions { get; set; }
 

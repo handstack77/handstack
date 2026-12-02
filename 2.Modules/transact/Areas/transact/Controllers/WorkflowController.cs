@@ -42,7 +42,6 @@ namespace transact.Areas.transact.Controllers
         private readonly TransactLoggerClient loggerClient = loggerClient;
         private readonly TransactClient transactClient = transactClient;
 
-        // http://localhost:8421/transact/api/workflow/execute
         [HttpPost("[action]")]
         [TypeFilter(typeof(RequestOriginActionFilter))]
         [TypeFilter(typeof(McpDelegationFilter))]
@@ -78,7 +77,6 @@ namespace transact.Areas.transact.Controllers
 
                 transactClient.DefaultResponseHeaderConfiguration(request, response, transactionRouteCount);
 
-                // #7 유량 제어, #8 입력 크기 상한 (AI 대량공격 대응). 설정 비활성 시 무동작.
                 if (HttpContext.IsRateLimited(request.Transaction.OperatorID, request.AccessToken, out var rateLimitReason) == true)
                 {
                     var rateLimitMode = ModuleConfiguration.SecurityHardening.RateLimit.Mode;
@@ -316,7 +314,6 @@ namespace transact.Areas.transact.Controllers
                 var oneTimeWorkflowContract = HttpContext.Request.Headers["X-Workflow-Contract"].ToString();
                 if (string.IsNullOrWhiteSpace(oneTimeWorkflowContract) == false)
                 {
-                    // #9 역직렬화 전 사전 가드(설정 비활성 시 무동작). 미인증/과대 계약을 파싱 이전에 차단.
                     if (ModuleConfiguration.SecurityHardening.EnforceWorkflowContractGuard == true)
                     {
                         var maxContractBytes = ModuleConfiguration.SecurityHardening.MaxDecompressedBytes;
@@ -326,8 +323,6 @@ namespace transact.Areas.transact.Controllers
                             return LoggingAndReturn(response, transactionWorkID, "N", transactionInfo);
                         }
 
-                        // 1회성 Workflow 는 ValidateOneTimeWorkflowPermission 에서 BearerToken 이 필수이므로,
-                        // 토큰 없는 요청은 역직렬화 이전에 거부(결과 동일, 처리 시점만 앞당김).
                         if (string.IsNullOrWhiteSpace(request.AccessToken) == true)
                         {
                             response.ExceptionText = "동적 Workflow 계약 실행 자격 증명 확인 필요";
@@ -653,7 +648,6 @@ namespace transact.Areas.transact.Controllers
                             }
                         }
 
-                        // PrivillegeDatabaseDDL, PrivillegeDatabaseDML, PrivillegeDatabaseDCL, PrivillegePermissionEXE, PrivillegeFeatureRUN
                         var privillegeKeys = new List<string>();
                         var claims = new Dictionary<string, string>();
                         if (bearerToken != null)
@@ -673,7 +667,6 @@ namespace transact.Areas.transact.Controllers
                             }
                         }
 
-                        // 개발 목적 테스트 계정 자동 로그인(wwwroot DevAccountController) 요청 감지. 클레임 위조 대비로 호스트 설정과 교차 확인한다.
                         var isDevAutoSignIn = false;
                         if (bearerToken != null && bearerToken.Policy.Claims.ContainsKey("IsDevAutoSignIn") == true)
                         {
@@ -941,8 +934,6 @@ namespace transact.Areas.transact.Controllers
             return Content(JsonConvert.SerializeObject(response), "application/json");
         }
 
-        // #10 차분 오라클 제거: SanitizeErrorText=true 이면 상세 오류를 서버 로그로만 남기고
-        // 클라이언트에는 일반 메시지(참조 ID 포함)만 반환한다. 트랜잭션 로깅은 이미 위에서 원본으로 수행됨.
         private void ApplyErrorTextSanitization(TransactionResponse response)
         {
             if (ModuleConfiguration.SecurityHardening.SanitizeErrorText == false || string.IsNullOrWhiteSpace(response.ExceptionText) == true)

@@ -74,7 +74,6 @@ namespace function.Areas.function.Controllers
             return result;
         }
 
-        // http://localhost:8421/function/api/execution/refresh?changeType=Created&filePath=EWP/ZZD/TST010/featureMain.js
         [HttpGet("[action]")]
         public async Task<ActionResult> Refresh(string changeType, string filePath)
         {
@@ -101,7 +100,6 @@ namespace function.Areas.function.Controllers
             return result;
         }
 
-        // http://localhost:8421/function/api/execution/retrieve?
         [HttpGet("[action]")]
         public ActionResult Retrieve(string applicationID, string? projectID, string? transactionID, string? functionID)
         {
@@ -168,7 +166,6 @@ namespace function.Areas.function.Controllers
             return result;
         }
 
-        // http://localhost:8421/function/api/execution/meta
         [HttpGet("[action]")]
         public ActionResult Meta()
         {

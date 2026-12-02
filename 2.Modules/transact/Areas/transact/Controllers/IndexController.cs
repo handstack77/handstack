@@ -16,7 +16,6 @@ namespace transact.Areas.transact.Controllers
         private readonly IMediator mediator = mediator;
         private readonly ILogger logger = logger;
 
-        // http://localhost:8421/transact/api/index
         [HttpGet]
         public string Get()
         {

@@ -363,7 +363,6 @@ namespace HandStack.Data.SqlFormatter.Languages
                 "SORTKEY",
                 "COMPOUND",
                 "INTERLEAVED",
-                // joins
                 "JOIN",
                 "INNER JOIN",
                 "LEFT JOIN",

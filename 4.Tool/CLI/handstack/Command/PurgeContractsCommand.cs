@@ -17,7 +17,6 @@ namespace handstack
             var optionAckFile = context.OptionAckFile;
             var optionDirectory = context.OptionDirectory;
 
-            // purgecontracts --ack=%HANDSTACK_HOME%/app/ack.exe --directory=C:/projects/myapp/contracts
             var subCommandPurgeContracts = new Command("purgecontracts", "모듈의 Contracts를 사용하도록 ack 프로그램의 contracts 내 중복 파일을 삭제합니다") {
                 optionAckFile, optionDirectory
             };

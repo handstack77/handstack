@@ -21,7 +21,6 @@ namespace transact.Areas.transact.Controllers
         private TransactLoggerClient loggerClient { get; } = loggerClient;
         private Serilog.ILogger logger { get; } = logger;
 
-        // http://localhost:8421/transact/api/base64/encode?value={"ProjectID":"SYN","BusinessID":"DSO","TransactionID":"0001","FunctionID":"R01"}
         [HttpGet("[action]")]
         public string Encode(string value)
         {
@@ -37,11 +36,9 @@ namespace transact.Areas.transact.Controllers
                 logger.Warning(exception, "[{LogCategory}] Base64 인코딩 오류", "Base64/Encode");
             }
 
-            // throw new Exception("hello world");
             return result;
         }
 
-        // http://localhost:8421/transact/api/base64/decode?value=eyJQcm9qZWN0SUQiOiJRQUYiLCJCdXNpbmVzc0lEIjoiRFNPIiwiVHJhbnNhY3Rpb25JRCI6IjAwMDEiLCJGdW5jdGlvbklEIjoiUjAxIn0=
         [HttpGet("[action]")]
         public string Decode(string value)
         {

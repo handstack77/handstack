@@ -21,7 +21,6 @@ namespace handstack
                 optionFile, optionValue
             };
 
-            // handstack task --file=C:/tmp/task.json --value=checkman:build;dbclient:build
             subCommandTask.SetAction((parseResult) =>
             {
                 var file = parseResult.GetValue(optionFile);

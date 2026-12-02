@@ -94,7 +94,6 @@ namespace logger.DataClient
                     suffix = extension;
                 }
 
-                // 날짜가 폴더명 중간에 들어가거나 템플릿이 두 번 나오는 형태는 지원하지 않습니다.
                 if (suffix.Contains('/') == true || suffix.Contains(DateToken, StringComparison.Ordinal) == true)
                 {
                     return null;

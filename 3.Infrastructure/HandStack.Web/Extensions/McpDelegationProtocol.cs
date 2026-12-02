@@ -6,7 +6,6 @@ using System.Text.Json;
 
 namespace HandStack.Web.Extensions
 {
-    // OAuth/PAT와 별개인 호스트 간 요청 위임 전문. 본문·대상·수명을 서명으로 결합한다.
     public sealed class McpDelegationClaims
     {
         public string Issuer { get; set; } = "";

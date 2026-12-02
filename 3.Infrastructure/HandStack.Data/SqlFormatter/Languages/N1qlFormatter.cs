@@ -4,7 +4,6 @@ using HandStack.Data.SqlFormatter.Core;
 
 namespace HandStack.Data.SqlFormatter.Languages
 {
-    // For reference: http://docs.couchbase.com.s3-website-us-west-1.amazonaws.com/server/6.0/n1ql/n1ql-language-reference/index.html
     internal sealed class N1qlFormatter : Formatter
     {
         private static readonly string[] ReservedWords
@@ -222,7 +221,6 @@ namespace HandStack.Data.SqlFormatter.Languages
                 "AND",
                 "OR",
                 "XOR",
-                // joins
                 "JOIN",
                 "INNER JOIN",
                 "LEFT JOIN",

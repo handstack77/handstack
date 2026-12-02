@@ -19,8 +19,6 @@ namespace handstack
                 optionFile, optionFind, optionReplaceExpressions
             };
 
-            // handstack replacetext --file=C:/tmp/handstack.txt --find=handstack --replace=myprojectname
-            // handstack replacetext --file=C:/tmp/handstack.txt --replace handstack=myprojectname --replace old=new
             subCommandReplaceText.SetAction((parseResult) =>
             {
                 var file = parseResult.GetValue(optionFile);

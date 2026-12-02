@@ -122,7 +122,6 @@ namespace forwarder.Areas.forwarder.Controllers
 
         private static void UpdateHtmlBaseTagIfNeeded(HttpRequest request, ForwardProxyResult response)
         {
-            // 브라우저가 받는 HTML에는 <base>를 주입해 상대 경로 리소스가 원본 기준으로 동작하게 한다.
             if (IsBrowserRequest(request) == false || IsHtmlResponse(response) == false || response.Body.Length == 0)
             {
                 return;

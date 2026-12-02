@@ -31,7 +31,6 @@ namespace HandStack.Web.Extensions
                 }
             }
 
-            // If we haven't handled it, then we'll let the base SimpleTypeModelBinder handle it
             return _baseBinder.BindModelAsync(bindingContext);
         }
     }

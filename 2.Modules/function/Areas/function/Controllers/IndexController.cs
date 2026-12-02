@@ -16,7 +16,6 @@ namespace function.Areas.function.Controllers
         private readonly IMediator mediator = mediator;
         private readonly ILogger logger = logger;
 
-        // http://localhost:8421/function/api/index
         [HttpGet]
         public string Get()
         {

@@ -14,12 +14,6 @@ using Oracle.ManagedDataAccess.Types;
 
 namespace dbclient.NativeParameters
 {
-    /*
-		OracleDynamicParameters dynamicParameters = new OracleDynamicParameters();
-		dynamicParameters.Add(":RC1", null, OracleDbType.RefCursor, ParameterDirection.Output);
-		dynamicParameters.Add(":RC2", null, OracleDbType.RefCursor, ParameterDirection.Output);
-		dynamicParameters.Add(":GROUPCODE", "APS10", OracleDbType.Varchar2, ParameterDirection.Input);
-     */
     public class OracleDynamicParameters : SqlMapper.IDynamicParameters
     {
         public readonly DynamicParameters dynamicParameters = new();
@@ -47,7 +41,6 @@ namespace dbclient.NativeParameters
         }
     }
 
-    // connection.Execute("INSERT INTO MESSAGES VALUES (:id, :text)", new {id = 1, text = new OracleClobParameter("my large text") });
     public class OracleClobParameter(object? value) : SqlMapper.ICustomQueryParameter
     {
         private readonly string? value = value?.ToString();

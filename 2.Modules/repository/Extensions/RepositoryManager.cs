@@ -75,11 +75,8 @@ namespace repository.Extensions
             {
                 var dynamicPath = repository.PolicyPathID switch
                 {
-                    // 참조식별자+년도
                     "1" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy") + directoryPathFlag,
-                    // 참조식별자+년월
                     "2" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy-MM") + directoryPathFlag,
-                    // 참조식별자+년월일
                     "3" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy-MM-dd") + directoryPathFlag,
                     _ => GetCustomFileStoragePath(customPath1, customPath2, customPath3),
                 };
@@ -102,11 +99,8 @@ namespace repository.Extensions
             {
                 var dynamicPath = repository.PolicyPathID switch
                 {
-                    // 참조식별자+년도
                     "1" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy") + directoryPathFlag,
-                    // 참조식별자+년월
                     "2" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy-MM") + directoryPathFlag,
-                    // 참조식별자+년월일
                     "3" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy-MM-dd") + directoryPathFlag,
                     _ => GetCustomFileStoragePath(customPath1, customPath2, customPath3),
                 };

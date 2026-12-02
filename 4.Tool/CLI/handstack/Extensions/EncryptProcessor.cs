@@ -21,7 +21,6 @@ namespace handstack.Extensions
         {
             var report = new ProcessingReport();
 
-            // dbclient: XML
             var dbclientRoot = PathExtensions.Combine(root, "dbclient");
             if (Directory.Exists(dbclientRoot))
             {
@@ -39,7 +38,6 @@ namespace handstack.Extensions
                 }
             }
 
-            // transact: JSON
             var transactRoot = PathExtensions.Combine(root, "transact");
             if (Directory.Exists(transactRoot))
             {
@@ -57,7 +55,6 @@ namespace handstack.Extensions
                 }
             }
 
-            // function: JSON
             var functionRoot = PathExtensions.Combine(root, "function");
             if (Directory.Exists(functionRoot))
             {

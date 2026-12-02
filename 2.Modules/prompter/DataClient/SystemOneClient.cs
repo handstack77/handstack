@@ -17,10 +17,8 @@ using prompter.Extensions;
 
 namespace prompter.DataClient
 {
-    // 판단 계약을 바탕으로 TypeSafe 또는 로컬 Ollama의 판단 API를 호출합니다.
     public sealed class SystemOneClient(IHttpClientFactory httpClientFactory)
     {
-        // TypeSafe 이미지 제한(파일당 16 MiB)과 두 제공자 공통의 요청 전체 제한(32 MiB)입니다.
         private const int MaxImageBytes = 16 * 1024 * 1024;
         private const int MaxRequestBytes = 32 * 1024 * 1024;
 
@@ -55,7 +53,6 @@ namespace prompter.DataClient
             }
 
             var endpoint = ResolveEndpoint(connection.Endpoint, ollama);
-            // 데이터 소스에 키가 없으면 호스트 프로세스의 환경변수에서 읽습니다.
             var apiKey = string.IsNullOrWhiteSpace(connection.ApiKey) ? Environment.GetEnvironmentVariable("TYPESAFE_API_KEY") : connection.ApiKey;
             if (ollama == false && string.IsNullOrWhiteSpace(apiKey) == true)
             {
@@ -64,12 +61,10 @@ namespace prompter.DataClient
 
             if (images.Count > 0 && ollama == true && IsLocalImageModel(connection.ModelID) == false)
             {
-                // 이미지를 읽지 못하는 모델이 이미지를 무시한 채 판단하지 않도록 호출 전에 차단합니다.
                 throw new InvalidOperationException("[decision_image_model_unsupported] 이미지 판단을 지원하는 Ollama 모델이 아닙니다. module.json의 AllowedOllamaImageDecisionModels에 모델 이름과 태그를 등록하세요.");
             }
 
             DecisionContract.ValidateQuestions(contract.Questions);
-            // 입력을 별도 JSON 값으로 직렬화하여 계약의 질문 기준과 분리합니다.
             var payload = new JObject
             {
                 ["model"] = connection.ModelID,
@@ -92,13 +87,11 @@ namespace prompter.DataClient
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json")
             };
-            // TypeSafe 요청에만 인증 키를 첨부합니다.
             if (ollama == false)
             {
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
                 if (images.Count > 0)
                 {
-                    // TypeSafe는 이미지 입력을 이 헤더가 있는 요청에서만 받습니다.
                     request.Headers.TryAddWithoutValidation("TypeSafe-Danger-Zone-Images", "true");
                 }
             }
@@ -149,14 +142,12 @@ namespace prompter.DataClient
             }
             catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException or OverflowException or ArgumentException or InvalidCastException)
             {
-                // 외부 응답 원문 대신 고정된 오류 코드와 설명을 반환합니다.
                 throw new InvalidOperationException("[decision_invalid_response] 판단 API 응답의 형식이나 값이 계약과 일치하지 않습니다.");
             }
         }
 
         public static bool IsLocalModel(string model)
         {
-            // 설정에 등록된 모델명과 태그를 대소문자까지 정확히 비교합니다.
             return ModuleConfiguration.AllowedOllamaDecisionModels.Contains(model, StringComparer.Ordinal);
         }
 
@@ -165,7 +156,6 @@ namespace prompter.DataClient
             return ModuleConfiguration.AllowedOllamaImageDecisionModels.Contains(model, StringComparer.Ordinal);
         }
 
-        // 이미지를 제공자 형식에 맞춰 요청 본문에 추가합니다. Ollama는 images 배열, TypeSafe는 assets 맵과 state 참조를 사용합니다.
         private static void AttachImages(JObject payload, bool ollama, string state, IReadOnlyList<LLMChatMedia> images)
         {
             var ollamaImages = new JArray();
@@ -191,7 +181,6 @@ namespace prompter.DataClient
                     throw new InvalidOperationException("[decision_image_invalid] 이미지의 실제 형식이 계약에 선언된 mimeType과 다릅니다.");
                 }
 
-                // 공백이나 줄바꿈이 섞인 입력도 표준 Base64 한 줄로 정규화합니다.
                 var base64 = Convert.ToBase64String(data);
                 if (ollama == true)
                 {
@@ -204,7 +193,6 @@ namespace prompter.DataClient
                     throw new InvalidOperationException("[decision_image_format_unsupported] TypeSafe는 애니메이션이 아닌 PNG와 JPEG 이미지만 지원합니다.");
                 }
 
-                // TypeSafe는 범위를 벗어난 이미지를 조정하지 않고 요청 전체를 거부합니다.
                 var pixels = (long)info.Width * info.Height;
                 if (data.Length > MaxImageBytes || info.Width is < 280 or > 1568 || info.Height is < 280 or > 1568 || pixels is < 78400 or > 2458624)
                 {
@@ -227,7 +215,6 @@ namespace prompter.DataClient
             }
             else
             {
-                // 참조되지 않은 asset은 거부되므로 state 끝에 참조 키를 덧붙입니다.
                 payload["state"] = state + "\n" + string.Join("\n", references);
                 payload["assets"] = assets;
             }
@@ -244,7 +231,6 @@ namespace prompter.DataClient
             }
 
             var path = uri.AbsoluteUri.TrimEnd('/');
-            // 서버 기본 주소, 버전 경로, 전체 호출 경로를 동일한 판단 API 주소로 맞춥니다.
             return new Uri(path.EndsWith("/v1/systemone", StringComparison.Ordinal) ? path : path.EndsWith("/v1", StringComparison.Ordinal) ? path + "/systemone" : path + "/v1/systemone");
         }
     }

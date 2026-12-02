@@ -82,12 +82,10 @@ namespace HandStack.Data.SqlFormatter.Core
         {
             if (paren.Length == 1)
             {
-                // A single punctuation character
                 return EscapeSpecialCharacters(paren);
             }
             else
             {
-                // longer word
                 return $"\\b{paren}\\b";
             }
         }

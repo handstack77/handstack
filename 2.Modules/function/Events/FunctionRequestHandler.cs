@@ -17,27 +17,6 @@ using Newtonsoft.Json;
 
 namespace function.Events
 {
-    /*
-    DynamicRequest dynamicRequest = new DynamicRequest();
-    Type? type = Assembly.Load("function")?.GetType("function.Events.FunctionRequest");
-    if (type != null)
-    {
-        object? instance = Activator.CreateInstance(type, dynamicRequest);
-        if (instance != null)
-        {
-            object? eventResponse = await mediator.Send(instance);
-            if (eventResponse != null)
-            {
-                response = JsonConvert.DeserializeObject<DynamicResponse>(JsonConvert.SerializeObject(eventResponse));
-            }
-            else
-            {
-                response = new DynamicResponse();
-                response.ExceptionText = $"moduleEventName: function.Events.FunctionRequest 확인 필요";
-            }
-        }
-    }
-    */
     public class FunctionRequest(object? request) : IRequest<object?>
     {
         public object? Request { get; set; } = request;

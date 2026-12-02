@@ -29,7 +29,6 @@ namespace dbclient.Extensions
                     return type;
                 }
 
-                // 캐시 키는 복사해 보관하고, 같은 스키마의 타입을 한 번만 생성합니다.
                 var snapshot = new Dictionary<string, Type>(properties, StringComparer.Ordinal);
                 var typeBuilder = GetTypeBuilder(name ?? Guid.NewGuid().ToString("N"));
                 foreach (var property in snapshot)

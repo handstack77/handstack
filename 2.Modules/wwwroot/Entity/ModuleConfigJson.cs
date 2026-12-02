@@ -38,10 +38,8 @@ namespace wwwroot.Entity
 
         public CreateIDPolicyConfig CreateIDPolicy { get; set; }
 
-        // 공통 파일 관리: 이 경로의 JSON 파일(qcn.winform "공통 파일 관리" 화면이 관리하는 shared_files.json과 같은 형식, items[].requestPath/hostFilePath)을 읽어 SharedFiles로 서빙한다.
         public string SharedFileConfigPath { get; set; }
 
-        // 개발 목적 테스트 계정 자동 로그인(GlobalConfiguration.IsEnabledDevAutoSignIn == true 이고 RunningEnvironment == "D"일 때만 사용)에 사용할 고정 계정 값
         public DevAutoSignInConfig DevAutoSignIn { get; set; }
 
         public ModuleConfig()
@@ -66,10 +64,8 @@ namespace wwwroot.Entity
     {
         public bool Enabled { get; set; }
 
-        // 로그인/로그아웃처럼 인증 전에 GlobalID가 필요한 화면만 명시한다.
         public List<string> AllowedScreens { get; set; }
 
-        // 서버 간 발급 키. 각 키는 허용 IP 범위를 설정해야 한다.
         public List<CreateIDAuthorizationKeyConfig> AuthorizationKeys { get; set; }
 
         public CreateIDPolicyConfig()
@@ -105,7 +101,6 @@ namespace wwwroot.Entity
 
         public List<string> Roles { get; set; }
 
-        // 이하 항목은 HandStack.Web.Entity.UserAccount의 선택 프로필 필드를 그대로 따른다.
         public string Celluar { get; set; }
 
         public string PositionName { get; set; }

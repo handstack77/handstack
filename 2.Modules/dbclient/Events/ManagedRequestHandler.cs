@@ -21,31 +21,6 @@ using Serilog;
 
 namespace dbclient.Events
 {
-    /*
-    MediatorRequest mediatorRequest = new MediatorRequest()
-    {
-        ActionModuleID = ModuleConfiguration.ModuleID,
-        SubscribeEventID = "dbclient.Events.ManagedRequest",
-    };
-
-    Dictionary<string, object> templateParameters = new Dictionary<string, object>();
-
-    templateParameters.Add("applicationID", "");
-    templateParameters.Add("projectID", "");
-    templateParameters.Add("dataSourceID", "");
-    templateParameters.Add("isolationLevel", "");
-    templateParameters.Add("dataProvider", "");
-    templateParameters.Add("connectionString", "");
-    templateParameters.Add("isEncryption", "");
-    templateParameters.Add("tanantPattern", "");
-    templateParameters.Add("tanantValue", "");
-
-    mediatorRequest.Parameters = new Dictionary<string, object?>();
-    mediatorRequest.Parameters.Add("Method", "AddModuleDataSource");
-    mediatorRequest.Parameters.Add("Arguments", templateParameters);
-
-    var sendResponse = await mediatorClient.SendAsync(mediatorRequest);
-    */
     public class ManagedRequest(MediatorRequest request) : IRequest<object?>
     {
         public string Method { get; set; } = request.Parameters.Get<string>("Method").ToStringSafe();

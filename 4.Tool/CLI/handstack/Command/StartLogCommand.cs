@@ -16,7 +16,6 @@ namespace handstack
             var optionArguments = context.OptionArguments;
             var optionAppSettingFile = context.OptionAppSettingFile;
 
-            // startlog --ack=%HANDSTACK_HOME%/app/ack.exe --arguments="--debug --delay=1000000" --appsettings=ack.localhost.json
             var subCommandStartLog = new Command("startlog", "ack 프로그램을 시작하기 위한 명령어 로그를 출력합니다") {
                 optionAckFile, optionArguments, optionAppSettingFile
             };

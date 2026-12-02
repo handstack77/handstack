@@ -18,21 +18,6 @@ namespace repository.Extensions
 {
     public static class ModuleExtensions
     {
-        /*
-        var dynamicFiles = ModuleExtensions.ExecuteMetaSQL(ReturnType.Dynamic, repository, "STR.SLT010.LD01", new
-        {
-            ApplicationID = applicationID,
-            RepositoryNo = repositoryID,
-            DependencyID = dependencyID
-        });
-
-        if (dynamicFiles != null)
-        {
-            foreach (var item in dynamicFiles)
-            {
-            }
-        }
-         */
         public static dynamic? ExecuteMetaSQL(ReturnType returnType, Repository repository, string queryID, object? parameters = null)
         {
             dynamic? result = null;

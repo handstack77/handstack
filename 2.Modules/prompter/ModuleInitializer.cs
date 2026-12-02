@@ -258,7 +258,6 @@ namespace prompter
 
         private static void ApplyAllowedOllamaDecisionModels(IEnumerable<string>? models)
         {
-            // 진행 중인 요청이 참조하는 목록은 변경하지 않고 새 목록으로 교체합니다.
             ModuleConfiguration.AllowedOllamaDecisionModels = (models ?? [])
                 .Where(model => string.IsNullOrWhiteSpace(model) == false)
                 .Select(model => model.Trim())

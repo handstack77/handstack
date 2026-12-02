@@ -9,7 +9,6 @@ namespace HandStack.Core.ExtensionMethod
     public static class TaskExtensions
     {
 
-        // GetResultAsync().WhenFaulted(errorHandler => Console.WriteLine(errorHandler.Message));
         public static void WhenFaulted(this Task task, Action<Exception>? errorHandler = null)
         {
             ArgumentNullException.ThrowIfNull(task);
@@ -23,7 +22,6 @@ namespace HandStack.Core.ExtensionMethod
             }, TaskContinuationOptions.OnlyOnFaulted);
         }
 
-        // var result = await (() => GetResultAsync()).Retry(3, TimeSpan.FromSeconds(1));
         public static async Task<TResult?> Retry<TResult>(this Func<Task<TResult>> taskFactory, int maxRetries, TimeSpan delay)
         {
             for (var i = 0; i < maxRetries; i++)
@@ -47,7 +45,6 @@ namespace HandStack.Core.ExtensionMethod
             return default;
         }
 
-        // await GetResultAsync().OnFailure(ex => Console.WriteLine(ex.Message));
         public static async Task OnFailure(this Task task, Action<Exception> errorHandler)
         {
             try
@@ -64,7 +61,6 @@ namespace HandStack.Core.ExtensionMethod
             }
         }
 
-        // await GetResultAsync().WithTimeout(TimeSpan.FromSeconds(1));
         public static async Task WithTimeout(this Task task, TimeSpan timeout)
         {
             var delayTask = Task.Delay(timeout);
@@ -176,7 +172,6 @@ namespace HandStack.Core.ExtensionMethod
             return tcs.Task;
         }
 
-        // var result = await GetResultAsync().DefaultFallback("fallback");
         public static async Task<TResult> DefaultFallback<TResult>(this Task<TResult> task, TResult fallbackValue)
         {
             try
@@ -191,7 +186,6 @@ namespace HandStack.Core.ExtensionMethod
             }
         }
 
-        // var result = TaskExtensions.ExecuteWithTimeout(() => LongRunningOperation(), TimeSpan.FromSeconds(5)).Result;
         public static async Task<T> ExecuteWithTimeout<T>(Func<T> func, TimeSpan timeout)
         {
             using var cts = new CancellationTokenSource();

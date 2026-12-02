@@ -43,7 +43,6 @@ namespace dbclient.Areas.dbclient.Controllers
         private IQueryDataClient dataClient { get; } = dataClient;
         private readonly IMediator mediator = mediator;
 
-        // http://localhost:8421/dbclient/api/query/has
         [HttpGet("[action]")]
         public ActionResult Has(string applicationID, string projectID, string transactionID, string functionID)
         {
@@ -77,7 +76,6 @@ namespace dbclient.Areas.dbclient.Controllers
             return result;
         }
 
-        // http://localhost:8421/dbclient/api/query/refresh?changeType=Created&filePath=HDS/ZZD/TST010.xml
         [HttpGet("[action]")]
         public async Task<ActionResult> Refresh(string changeType, string filePath)
         {
@@ -104,7 +102,6 @@ namespace dbclient.Areas.dbclient.Controllers
             return result;
         }
 
-        // http://localhost:8421/dbclient/api/query/retrieve?
         [HttpGet("[action]")]
         public ActionResult Retrieve(string applicationID, string? projectID, string? transactionID, string? functionID)
         {
@@ -168,7 +165,6 @@ namespace dbclient.Areas.dbclient.Controllers
             return result;
         }
 
-        // http://localhost:8421/dbclient/api/query/meta
         [HttpGet("[action]")]
         public ActionResult Meta()
         {
@@ -198,7 +194,6 @@ namespace dbclient.Areas.dbclient.Controllers
             return result;
         }
 
-        // http://localhost:8421/dbclient/api/query/reports
         [HttpGet("[action]")]
         public ActionResult Reports(string? queryIDs)
         {
@@ -285,7 +280,6 @@ namespace dbclient.Areas.dbclient.Controllers
             return false;
         }
 
-        // http://localhost:8421/dbclient/api/query/execute
         [HttpPost()]
         public async Task<ActionResult> Execute(DynamicRequest request)
         {

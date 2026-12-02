@@ -9,7 +9,6 @@ namespace forwarder.Areas.forwarder.Controllers
     [ApiController]
     public class IndexController : BaseController
     {
-        // 모듈 상태를 간단히 확인할 때 사용하는 기본 엔드포인트다.
         [HttpGet]
         public string Get()
         {

@@ -16,7 +16,6 @@ namespace dbclient.Areas.dbclient.Controllers
         private readonly IMediator mediator = mediator;
         private readonly ILogger logger = logger;
 
-        // http://localhost:8421/dbclient/api/index
         [HttpGet]
         public string Get()
         {

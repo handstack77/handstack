@@ -18,7 +18,6 @@ namespace handstack
             var optionAckFile = context.OptionAckFile;
             var optionAppSettingFile = context.OptionAppSettingFile;
 
-            // configuration --ack=%HANDSTACK_HOME%/app/ack.exe --appsettings=ack.localhost.json
             var subCommandConfiguration = new Command("configuration", "의도된 ack 프로그램 및 모듈 환경설정을 적용합니다") {
                 optionAckFile, optionAppSettingFile
             };

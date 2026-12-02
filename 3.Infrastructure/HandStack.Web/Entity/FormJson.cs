@@ -18,7 +18,6 @@ namespace HandStack.Web.Entity
                 var formData = new FormJsonData();
                 foreach (DataRow dataRow in dataTable.Rows)
                 {
-                    // 값은 첫 행에서 채우며, 삭제된 행의 기존 접근 오류는 유지합니다.
                     if (formData.Value.Count == dataTable.Columns.Count && dataRow.RowState != DataRowState.Deleted)
                     {
                         continue;
@@ -50,7 +49,6 @@ namespace HandStack.Web.Entity
             ArgumentNullException.ThrowIfNull(source);
             foreach (DataRow dataRow in source.Rows)
             {
-                // 값은 첫 행에서 채우며, 삭제된 행의 기존 접근 오류는 유지합니다.
                 if (formData.Value.Count == source.Columns.Count && dataRow.RowState != DataRowState.Deleted)
                 {
                     continue;

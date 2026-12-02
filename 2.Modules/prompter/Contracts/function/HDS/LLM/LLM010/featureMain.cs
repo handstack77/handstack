@@ -113,7 +113,6 @@ TransactionException:
 
                 try
                 {
-                    // OpenAI 자격 증명 확인
                     var openAIModelId = dataContext.functionHeader.Configuration?.Get<string>("OpenAIModelId").ToStringSafe();
                     var openAIApiKey = dataContext.functionHeader.Configuration?.Get<string>("OpenAIApiKey").ToStringSafe();
 
@@ -123,21 +122,17 @@ TransactionException:
                         goto TransactionException;
                     }
 
-                    // Kernel 생성
                     Kernel kernel = Kernel.CreateBuilder()
                         .AddOpenAIChatCompletion(openAIModelId, openAIApiKey)
                         .Build();
 
-                    // 플러그인 추가
                     kernel.ImportPluginFromType<MathPlugin>("math");
                     kernel.ImportPluginFromType<TimePlugin>("time");
                     kernel.ImportPluginFromType<TextPlugin>("text");
 
-                    // 프롬프트 플러그인 로드
                     string promptsPath = PathExtensions.Combine(ModuleConfiguration.ModuleBasePath, "Prompts", "CodingPlugin");
                     var prompts = kernel.CreatePluginFromPromptDirectory(promptsPath);
 
-                    // FewShots 처리
                     ChatHistory history = new ChatHistory();
                     List<string> strings = new List<string>();
                     var fewShotText = dataContext.functionHeader.Configuration?.Get<string>("FewShots");
@@ -152,7 +147,6 @@ TransactionException:
                         }
                     }
 
-                    // 프롬프트 실행
                     var promptResult = await kernel.InvokeAsync(
                         prompts["Explain"],
                         new()
@@ -166,13 +160,9 @@ TransactionException:
 
                     string message = promptResult.ToString();
 
-                    // 채팅 기록 업데이트
                     history.AddUserMessage(prompt);
                     history.AddAssistantMessage(message);
 
-                    // 추가 프롬프트 반복 실행...
-
-                    // 결과 테이블 생성
                     DataTableHelper dataTableBuilder = new DataTableHelper();
                     dataTableBuilder.AddColumn("PromptResult", typeof(string));
                     dataTableBuilder.NewRow();

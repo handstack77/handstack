@@ -32,7 +32,6 @@ namespace graphclient.Areas.graphclient.Controllers
         private readonly IConfiguration configuration = configuration;
         private readonly IWebHostEnvironment environment = environment;
 
-        // http://localhost:8421/graphclient/api/managed/reset-contract
         [HttpGet("[action]")]
         public ActionResult ResetContract()
         {

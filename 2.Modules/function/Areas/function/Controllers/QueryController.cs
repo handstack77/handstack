@@ -37,7 +37,6 @@ namespace function.Areas.function.Controllers
         private readonly IFunctionClient dataClient = dataClient;
         private readonly IMediator mediator = mediator;
 
-        // http://localhost:8421/function/api/query/has
         [HttpGet("[action]")]
         public ActionResult Has(string applicationID, string projectID, string transactionID, string functionID)
         {
@@ -58,7 +57,6 @@ namespace function.Areas.function.Controllers
             }
         }
 
-        // http://localhost:8421/function/api/query/refresh?changeType=Created&filePath=EWP/ZZD/TST010/featureMain.js
         [HttpGet("[action]")]
         public async Task<ActionResult> Refresh(string changeType, string filePath)
         {
@@ -79,7 +77,6 @@ namespace function.Areas.function.Controllers
             }
         }
 
-        // http://localhost:8421/function/api/query/retrieve
         [HttpGet("[action]")]
         public ActionResult Retrieve(string applicationID, string? projectID, string? transactionID, string? functionID)
         {
@@ -125,7 +122,6 @@ namespace function.Areas.function.Controllers
             }
         }
 
-        // http://localhost:8421/function/api/query/meta
         [HttpGet("[action]")]
         public ActionResult Meta()
         {
@@ -145,7 +141,6 @@ namespace function.Areas.function.Controllers
             }
         }
 
-        // http://localhost:8421/function/api/query/reports
         [HttpGet("[action]")]
         public ActionResult Reports(string? queryIDs)
         {
@@ -202,7 +197,6 @@ namespace function.Areas.function.Controllers
                 };
         }
 
-        // http://localhost:8421/function/api/query/execute
         [HttpPost("[action]")]
         public async Task<ActionResult> Execute(DynamicRequest request)
         {

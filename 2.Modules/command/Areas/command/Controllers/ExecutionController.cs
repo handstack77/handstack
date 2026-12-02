@@ -34,7 +34,6 @@ namespace command.Areas.command.Controllers
         private readonly ICommandDataClient dataClient = dataClient;
         private readonly IMediator mediator = mediator;
 
-        // http://localhost:8421/command/api/execution/has
         [HttpGet("[action]")]
         public ActionResult Has(string applicationID, string projectID, string transactionID, string functionID)
         {
@@ -61,7 +60,6 @@ namespace command.Areas.command.Controllers
             return result;
         }
 
-        // http://localhost:8421/command/api/execution/refresh?changeType=Created&filePath=HDS/TST/TST010.xml
         [HttpGet("[action]")]
         public async Task<ActionResult> Refresh(string changeType, string filePath)
         {
@@ -88,7 +86,6 @@ namespace command.Areas.command.Controllers
             return result;
         }
 
-        // http://localhost:8421/command/api/execution/retrieve
         [HttpGet("[action]")]
         public ActionResult Retrieve(string applicationID, string? projectID, string? transactionID, string? functionID)
         {
@@ -139,7 +136,6 @@ namespace command.Areas.command.Controllers
             return result;
         }
 
-        // http://localhost:8421/command/api/execution/meta
         [HttpGet("[action]")]
         public ActionResult Meta()
         {
@@ -164,7 +160,6 @@ namespace command.Areas.command.Controllers
             return result;
         }
 
-        // http://localhost:8421/command/api/execution
         [HttpPost]
         public async Task<ActionResult> Execute(DynamicRequest request)
         {

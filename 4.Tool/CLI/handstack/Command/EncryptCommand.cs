@@ -28,8 +28,6 @@ namespace handstack
                 optionFormat, optionKey, optionValue, optionOptions
             };
 
-            // handstack encrypt --format=base64 --value="helloworld"
-            // handstack encrypt --format=connectionstring --value="[connection string]"
             subCommandEncrypt.SetAction((parseResult) =>
             {
                 var format = parseResult.GetValue(optionFormat).ToStringSafe();

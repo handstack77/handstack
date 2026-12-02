@@ -31,8 +31,8 @@ namespace HandStack.Web.ApiClient
             public static string MachineTypeID = "S";
             public static string CompressionYN = "N";
             public static string DataFormat = "J";
-            public static string EncryptionType = "P"; // "P:Plain, F:Full, H:Header, B:Body",
-            public static string EncryptionKey = "G"; // "P:프로그램, K:KMS 서버, G:GlobalID 키",
+            public static string EncryptionType = "P";
+            public static string EncryptionKey = "G";
         }
 
         public static class OperatorUser

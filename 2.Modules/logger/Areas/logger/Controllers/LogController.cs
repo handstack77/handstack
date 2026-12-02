@@ -41,27 +41,6 @@ namespace logger.Areas.logger.Controllers
 
         private ILoggerClient loggerClient { get; } = loggerClient;
 
-        // logMessage.ServerID = "WEB01";
-        // logMessage.RunningEnvironment = "D";
-        // logMessage.ProgramName = "HANDSTACK";
-        // logMessage.GlobalID = "HDSSYSSYS010LF01D20230918131830863LFK";
-        // logMessage.Acknowledge = "1";
-        // logMessage.ApplicationID = "HDS";
-        // logMessage.ProjectID = "SYS";
-        // logMessage.TransactionID = "SYS010";
-        // logMessage.ServiceID = "LF01";
-        // logMessage.Type = "T";
-        // logMessage.Flow = "I";
-        // logMessage.Level = "D";
-        // logMessage.Format = "J";
-        // logMessage.Message = "블라블라";
-        // logMessage.Properties = "프롭프롭";
-        // logMessage.UserID = "system";
-        // logMessage.CreatedAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
-        // logMessage.IpAddress = "system";
-        // logMessage.DeviceID = "system";
-        // logMessage.ProgramID = "system";
-        // http://localhost:8421/logger/api/log/insert
         [HttpGet("[action]")]
         [HttpPost("[action]")]
         public async Task<ActionResult> Insert()
@@ -206,7 +185,6 @@ namespace logger.Areas.logger.Controllers
             return result;
         }
 
-        // http://localhost:8421/logger/api/log/list?applicationID=HDS
         [HttpGet("[action]")]
         public async Task<ActionResult> List(string applicationID, string? serverID, string? globalID, string? environment, string? projectID, string? serviceID, string? transactionID, string? startedAt, string? endedAt)
         {
@@ -248,7 +226,6 @@ namespace logger.Areas.logger.Controllers
             return result;
         }
 
-        // http://localhost:8421/logger/api/log/detail?applicationID=HDS&logNo=1
         [HttpGet("[action]")]
         public async Task<ActionResult> Detail(string applicationID, string logNo, string? logDate = null)
         {

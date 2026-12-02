@@ -167,7 +167,7 @@ namespace HandStack.Web.MessageContract.DataObject
         public List<string>? TransactionTokens { get; set; }
 
         [JsonProperty(nameof(AuthorizeMethod), NullValueHandling = NullValueHandling.Ignore)]
-        public List<string>? AuthorizeMethod { get; set; } // Empty(All), Role, Policy, TransactionToken, TransactionTokenOnly
+        public List<string>? AuthorizeMethod { get; set; }
 
         [JsonProperty(nameof(CommandType))]
         public string CommandType { get; set; }
@@ -479,7 +479,7 @@ namespace HandStack.Web.MessageContract.DataObject
         public List<BaseFieldMapping> BaseFieldMappings { get; set; }
 
         [JsonProperty(nameof(ParameterHandling))]
-        public string ParameterHandling { get; set; } // Rejected, ByPassing, DefaultValue
+        public string ParameterHandling { get; set; }
 
         [JsonProperty(nameof(IgnoreResult))]
         public bool IgnoreResult { get; set; }

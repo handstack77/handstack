@@ -122,7 +122,6 @@ namespace ack.Extensions
                     throw;
                 }
 
-                // 단일 파일 게시에서는 Assembly.Location 이 빈 문자열이므로, 로드된 어셈블리의 파일 버전은 특성에서 읽는다.
                 var loadedVersion = assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version;
                 var candidateVersion = FileVersionInfo.GetVersionInfo(path).FileVersion;
                 if (candidateVersion != loadedVersion)

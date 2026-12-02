@@ -30,7 +30,6 @@ namespace dbclient.Extensions
         Default, Native, String
     }
 
-    // 일반/NativeDataClient 모두 같은 공급자별 매개변수를 생성한다.
     internal sealed class SqlFilterParameter : SqlMapper.ICustomQueryParameter
     {
         private readonly DbType type;
@@ -41,7 +40,6 @@ namespace dbclient.Extensions
         {
             if (type == DbType.Time)
             {
-                // Oracle에는 시각만 저장하는 타입이 없고 SQLite는 시각을 텍스트로 저장한다. 두 공급자는 HH:mm:ss 문자열로 비교한다.
                 if (timeFormat == FilterTimeFormat.String || (timeFormat == FilterTimeFormat.Default && provider == DataProviders.SQLite))
                 {
                     value = FormatTime((TimeSpan)value);
@@ -68,7 +66,6 @@ namespace dbclient.Extensions
             if (type == DbType.Boolean && (booleanFormat == FilterBooleanFormat.Numeric ||
                 (provider == DataProviders.Oracle && booleanFormat == FilterBooleanFormat.Default)))
             {
-                // Oracle 19c/21c의 NUMBER(1) 컬럼에서도 동작한다.
                 value = (short)((bool)value ? 1 : 0);
                 type = DbType.Int16;
             }
@@ -81,7 +78,6 @@ namespace dbclient.Extensions
                 var utc = ((DateTimeOffset)value).ToUniversalTime();
                 if (provider is DataProviders.MySQL or DataProviders.SQLite)
                 {
-                    // 시간대가 없는 저장소에는 UTC 시각을 기록한 컬럼과 비교한다.
                     value = DateTime.SpecifyKind(utc.UtcDateTime, DateTimeKind.Unspecified);
                     type = DbType.DateTime;
                 }
@@ -145,7 +141,6 @@ namespace dbclient.Extensions
             }
             if (parameter is NpgsqlParameter postgres)
             {
-                // Npgsql DateTime의 기본 매핑(timestamptz)에 의존하지 않는다.
                 if (type == DbType.DateTime2) postgres.NpgsqlDbType = NpgsqlDbType.Timestamp;
                 if (type == DbType.DateTimeOffset) postgres.NpgsqlDbType = NpgsqlDbType.TimestampTz;
             }
@@ -160,7 +155,6 @@ namespace dbclient.Extensions
             actual.Parameters.Add(parameter);
         }
 
-        // 소수 초가 있을 때만 끝의 0을 제외한 소수부를 붙여, 고정 폭 HH:mm:ss 저장값과 문자열 순서가 같도록 한다.
         private static string FormatTime(TimeSpan value)
         {
             var fraction = value.Ticks % TimeSpan.TicksPerSecond;
@@ -170,7 +164,6 @@ namespace dbclient.Extensions
 
         private static int OracleNationalByteCount(string value)
         {
-            // Oracle UTF8 국가 문자셋은 CESU-8이다. 보조 문자는 surrogate 각각을 3바이트로 계산한다.
             var count = 0;
             foreach (var character in value)
             {

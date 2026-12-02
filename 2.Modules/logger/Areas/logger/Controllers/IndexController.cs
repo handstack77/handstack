@@ -16,7 +16,6 @@ namespace logger.Areas.logger.Controllers
         private readonly IMediator mediator = mediator;
         private readonly ILogger logger = logger;
 
-        // http://localhost:8421/logger/api/index
         [HttpGet]
         public string Get()
         {

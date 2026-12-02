@@ -223,38 +223,11 @@ namespace HandStack.Core.ExtensionMethod
             return result;
         }
 
-        // var resolvedDefaultValues = defaultValues.ReplaceDefaultValueTokens(bearerVariable, () => sequentialIdGenerator.NewId().ToString("N"));
         private static string ResolveDefaultValueToken(Match match, DateTime now, Func<string> sequentialIdFactory)
         {
             var tokenName = match.Groups["name"].Value.ToUpperInvariant();
             var args = ParseDefaultValueTokenArguments(match.Groups["args"].Value);
 
-            /*
-            # 기본값 토큰 치환 규칙
-            - 일자 함수의 기본 형식은 yyyy-MM-dd 이며 마지막 매개변수로 형식을 지정할 수 있음. 예: @DateAdd(-1, "yyyy-MM-dd"), @MonthAdd(-3, "yyyy-MM")
-            - @Date 문자열을 "DateTime.Now yyyy-MM-dd" 형식으로 치환
-            - @DateAdd(1), @DateAdd(-1) 과 같은 문자열을 "DateTime.Now 에 AddDays 를 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @MinuteAdd(1), @MinuteAdd(-1) 과 같은 문자열을 "DateTime.Now 에 AddMinutes 를 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @HourAdd(1), @HourAdd(-1) 과 같은 문자열을 "DateTime.Now 에 AddHours 를 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @WeekAdd(1), @WeekAdd(-1) 과 같은 문자열을 "DateTime.Now 에 AddDays(7 * n) 를 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @MonthAdd(1), @MonthAdd(-1) 과 같은 문자열을 "DateTime.Now 에 AddMonths 를 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @YearAdd(1), @YearAdd(-1) 과 같은 문자열을 "DateTime.Now 에 AddYears 를 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @StartDateOfWeek 문자열을 "금주 시작 일 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @EndDateOfWeek 문자열을 "금주 종료 일 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @StartDateOfMonth 문자열을 "당월 시작 일 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @EndDateOfMonth 문자열을 "당월 종료 일 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @StartDateOfMonth(1), StartDateOfMonth(-1) 과 같은 문자열을 "당월을 기준으로 AddMonths 를 적용하여 시작 일 yyyy-MM-dd" 형식으로 치환
-            - @EndDateOfMonth(1), @EndDateOfMonth(-1) 과 같은 문자열을 "당월을 기준으로 AddMonths 를 적용하여 종료 일 yyyy-MM-dd" 형식으로 치환
-            - @StartDateOfQuarter(1), @StartDateOfQuarter(2), @StartDateOfQuarter(3), @StartDateOfQuarter(4) 문자열을 "올해 특정 분기 시작 일 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @EndDateOfQuarter(1), @EndDateOfQuarter(2), @EndDateOfQuarter(3), @EndDateOfQuarter(4) 문자열을 "올해 특정 분기 종료 일 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @StartDateOfQuarter(1, -1), @StartDateOfQuarter(2, -1), @StartDateOfQuarter(3, -1), @StartDateOfQuarter(4, -1) 문자열을 "올해를 기준으로 두번째 매개변수로 년도를 이동하여 특정 분기 시작 일 적용하여 yyyy-MM-dd" 형식으로 치환
-            - @EndDateOfQuarter(1, -1), @EndDateOfQuarter(2, -1), @EndDateOfQuarter(3, -1), @EndDateOfQuarter(4, -1) 문자열을 "올해를 기준으로 두번째 매개변수로 년도를 이동하여 특정 분기 종료 일 yyyy-MM-dd" 형식으로 치환
-            - @Now 문자열을 "DateTime.Now yyyy-MM-dd hh:mm:ss" 형식으로 치환 
-            - @Time 문자열을 "DateTime.Now hh:mm" 형식으로 치환 
-            - @TimeSecond 문자열을 "DateTime.Now hh:mm:ss" 형식으로 치환 
-            - @SUID 문자열을 "sequentialIdGenerator.NewId().ToString("N");" 형식으로 치환 
-            - @GUID 문자열을 "Guid.NewGuid().ToString("N");" 형식으로 치환 
-            */
             return tokenName switch
             {
                 "DATE" => FormatDefaultValueDate(now, args),
