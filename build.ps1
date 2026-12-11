@@ -25,6 +25,7 @@ $projects = @(
     "2.Modules/prompter/prompter.csproj"
     "2.Modules/logger/logger.csproj"
     "2.Modules/repository/repository.csproj"
+    "2.Modules/forwarder/forwarder.csproj"
     "2.Modules/transact/transact.csproj"
     "1.WebHost/ack/ack.csproj"
     "1.WebHost/agent/agent.csproj"

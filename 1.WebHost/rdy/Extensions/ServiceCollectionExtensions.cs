@@ -50,11 +50,31 @@ namespace rdy.Extensions
                 else
                 {
                     var assemblyPath = Path.Combine(AppContext.BaseDirectory, $"{module.ModuleID}.dll");
-                    module.Assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(assemblyPath);
-                    Log.Logger.Information($"LoadModule: {module.ModuleID}, IsBundledWithHost");
+                    if (File.Exists(assemblyPath) == true)
+                    {
+                        module.Assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(assemblyPath);
+                        Log.Logger.Information($"LoadModule: {module.ModuleID}, IsBundledWithHost");
+                    }
+                }
+
+                if (module.Assembly == null)
+                {
+                    Log.Logger.Error("LoadModule: {ModuleID} 어셈블리를 찾지 못했습니다. DLL 없음 또는 ModuleID와 어셈블리 이름 불일치, moduleBasePath: {ModuleBasePath}", module.ModuleID, module.BasePath);
+                    continue;
                 }
 
                 GlobalConfiguration.Modules.Add(module);
+            }
+
+            var unloadedModuleNames = ModuleLoadVerifier.FindUnloadedModuleNames(GlobalConfiguration.ModuleNames, GlobalConfiguration.Modules);
+            if (unloadedModuleNames.Count > 0)
+            {
+                foreach (var unloadedModuleName in unloadedModuleNames)
+                {
+                    Log.Logger.Error("LoadModule: {ModuleID} 요청했지만 로드되지 않았습니다. 모듈 폴더, module.json, DLL을 확인하세요", unloadedModuleName);
+                }
+
+                throw new InvalidOperationException($"로드하지 못한 모듈: {string.Join(", ", unloadedModuleNames)}");
             }
 
             return services;

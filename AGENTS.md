@@ -72,8 +72,8 @@
 - 배포 후 제어: `handstack start --ack=%HANDSTACK_HOME%/app/ack.exe --arguments="--port=8421"`, `handstack stop --port=8421`
 
 ## 빌드·배포 스크립트의 현재 범위
-- `build.ps1`은 9개 모듈(`forwarder` 제외), `ack/agent/deploy/forbes`, 9개 CLI를 빌드한다. `rdy`, `forwarder`, `excludedportrange`, `node-cli`는 별도 검증이 필요하다.
-- OS별 스크립트 목록은 현재 완전히 같지 않다. `build.sh`는 `forwarder`를 포함하지만 `publish-package`를 제외하고, `build.bat`은 둘 다 제외한다. 스크립트를 수정할 때 `.ps1/.bat/.sh`의 의도된 동등성을 함께 검토한다.
+- `build.ps1`은 10개 모듈(`forwarder` 포함), `ack/agent/deploy/forbes`, 9개 CLI를 빌드한다. `rdy`, `excludedportrange`, `node-cli`는 별도 검증이 필요하다.
+- OS별 스크립트 목록은 현재 완전히 같지 않다. `build.sh`와 `build.bat`은 `forwarder`를 포함하지만 `publish-package`를 제외한다. `ack`는 요청한 모듈이 로드되지 않으면 시작하지 않으므로 기본 `LoadModules`의 모듈은 모두 빌드되어야 한다. 스크립트를 수정할 때 `.ps1/.bat/.sh`의 의도된 동등성을 함께 검토한다.
 - `publish.ps1`은 `ack`, 10개 모듈 전체, `bundling/dotnet-installer/edgeproxy/dbplatform/handsonapp/updater/handstack/ports/publish-package`를 패키징한다. `agent`, `deploy`, `forbes` 구문은 주석 상태이며 `rdy`, `excludedportrange`, `node-cli`도 포함하지 않는다.
 - `publish.bat`/`publish.sh`는 현재 `publish-package`를 포함하지 않는다. 배포 검증은 실제 대상 OS의 스크립트를 기준으로 하고, 다른 변형과 차이가 의도된 것인지 기록한다.
 - `publish.*`는 대상 publish 디렉터리를 먼저 지우고, 빌드 과정은 `HANDSTACK_HOME/contracts`와 모듈/도구 출력에도 영향을 줄 수 있다. 실행 전 절대 경로와 사용자 변경 유무를 확인한다.

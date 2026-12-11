@@ -36,48 +36,55 @@ namespace HandStack.Web.Modules
             foreach (var moduleBasePath in Directory.GetDirectories(GlobalConfiguration.LoadModuleBasePath))
             {
                 var directoryInfo = new DirectoryInfo(moduleBasePath);
-                var moduleID = GlobalConfiguration.ModuleNames.Find((item) =>
+                var moduleEntry = GlobalConfiguration.ModuleNames.Find((item) =>
                 {
-                    return item == directoryInfo.Name;
+                    return item.Split('|')[0].Trim() == directoryInfo.Name;
                 });
 
-                if (!string.IsNullOrWhiteSpace(moduleID))
+                if (!string.IsNullOrWhiteSpace(moduleEntry))
                 {
+                    var moduleID = directoryInfo.Name;
                     DefaultModuleConfigJson? module = null;
                     var moduleSettingFilePath = PathExtensions.Combine(moduleBasePath, moduleSettingFile);
-                    if (moduleID.IndexOf('|') > -1)
+                    if (moduleEntry.IndexOf('|') > -1)
                     {
-                        var parts = moduleID.Split('|', StringSplitOptions.RemoveEmptyEntries);
+                        var parts = moduleEntry.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                         if (parts.Length < 2)
                         {
+                            Console.WriteLine($"moduleID: {moduleID} 설정 URI 확인 필요.");
                             continue;
                         }
 
-                        moduleID = parts[0];
                         var fileUri = parts[1];
 
                         if (fileUri.StartsWith("http://", StringComparison.OrdinalIgnoreCase) == true || fileUri.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true)
                         {
-                            using var request = new HttpRequestMessage(HttpMethod.Get, fileUri);
+                            try
+                            {
+                                using var request = new HttpRequestMessage(HttpMethod.Get, fileUri);
 
-                            request.Headers.Add("HandStack-MachineID", GlobalConfiguration.HardwareID);
-                            request.Headers.Add("HandStack-IP", GlobalConfiguration.ServerLocalIP);
-                            request.Headers.Add("HandStack-HostName", GlobalConfiguration.HostName);
-                            request.Headers.Add("HandStack-Environment", GlobalConfiguration.RunningEnvironment);
+                                request.Headers.Add("HandStack-MachineID", GlobalConfiguration.HardwareID);
+                                request.Headers.Add("HandStack-IP", GlobalConfiguration.ServerLocalIP);
+                                request.Headers.Add("HandStack-HostName", GlobalConfiguration.HostName);
+                                request.Headers.Add("HandStack-Environment", GlobalConfiguration.RunningEnvironment);
 
-                            using var response = ModuleHttpClient.Send(request);
-                            response.EnsureSuccessStatusCode();
+                                using var response = ModuleHttpClient.Send(request);
+                                response.EnsureSuccessStatusCode();
 
-                            var secretData = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                            var keyItem = JsonConvert.DeserializeObject<KeyItem>(secretData)!;
-                            var content = keyItem.IsEncryption.ToBoolean() == true ? keyItem.Value.DecryptAES(keyItem.Key.PadRight(32, '0').SubstringSafe(0, 32)) : keyItem.Value;
+                                var secretData = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                                var keyItem = JsonConvert.DeserializeObject<KeyItem>(secretData)!;
+                                var content = keyItem.IsEncryption.ToBoolean() == true ? keyItem.Value.DecryptAES(keyItem.Key.PadRight(32, '0').SubstringSafe(0, 32)) : keyItem.Value;
 
-                            module = JsonConvert.DeserializeObject<DefaultModuleConfigJson>(content, ModuleJsonSerializerSettings);
+                                module = JsonConvert.DeserializeObject<DefaultModuleConfigJson>(content, ModuleJsonSerializerSettings);
+                            }
+                            catch (Exception exception)
+                            {
+                                Console.WriteLine($"moduleID: {moduleID} 설정 URI 조회 실패: {exception.Message}");
+                            }
                         }
                         else if (File.Exists(fileUri) == true)
                         {
                             moduleSettingFilePath = fileUri;
-                            moduleID = directoryInfo.Name;
 
                             if (File.Exists(moduleSettingFilePath) == true)
                             {

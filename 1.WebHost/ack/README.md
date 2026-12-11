@@ -173,7 +173,11 @@ Windows에서는 시작할 때 레지스트리의 Machine, User 환경 변수를
 
 모든 모듈은 기존처럼 기본 로드 컨텍스트를 공유합니다. 같은 이름의 라이브러리는 호환 가능한 버전으로 맞춰 배포해야 하며, 여러 후보가 있으면 모듈 루트의 후보를 먼저 확인합니다. DLL 추가·교체 및 로딩 설정 변경은 프로세스 재시작 후 반영합니다. 의존 DLL의 누락이나 버전 문제는 해당 기능을 처음 호출할 때 드러날 수 있으므로 배포 검증에는 `/checkip`와 함께 사용하는 모듈 API 및 동적 C# 함수 실행을 포함합니다.
 
-이 로딩 방식은 `ack`에 적용됩니다. `rdy`의 정적 모듈 결합과 추가 모듈 로더는 별도로 유지합니다.
+`--modules` 또는 `AppSettings:LoadModules`로 요청한 모듈이 하나라도 로드되지 않으면(모듈 폴더나 `module.json` 없음, 이름 오타, `<ModuleID>.dll` 없음, `ModuleID`와 어셈블리 이름 불일치) 시작을 중단합니다. 로드하지 못한 모듈마다 `LoadModule: <이름> 요청했지만 로드되지 않았습니다` 오류를 남기고, 종료 코드는 `-1`, 표준 오류에는 `로드하지 못한 모듈: <이름 목록>`이 출력됩니다. 일부 모듈 없이 띄우려면 `--modules`에 필요한 모듈만 지정하세요. `build.ps1`·`build.bat`·`build.sh`는 모두 `forwarder`를 빌드하므로 기본 `LoadModules` 10개가 설치됩니다.
+
+`LoadModules` 항목은 `모듈명|설정URI` 형식도 지원합니다. `|` 앞이 모듈 폴더 이름이고 뒤가 `module.json` 대신 읽을 http(s) 주소 또는 파일 경로입니다. http(s) 응답은 3초 안에 와야 하며 `Key`, `Value`, `IsEncryption`을 가진 JSON이고, `IsEncryption`이 `Y`이면 `Key`로 `Value`를 복호화합니다. 조회에 실패하면 위 모듈 로드 실패로 처리합니다. 받은 설정은 `LoadPassAssemblyPath`를 포함해 그대로 신뢰하므로 신뢰할 수 있는 HTTPS 주소만 쓰세요.
+
+이 로딩 방식은 `ack`에 적용됩니다. `rdy`의 정적 모듈 결합과 추가 모듈 로더는 별도로 유지하며, `rdy`도 요청한 모듈이 로드되지 않으면 같은 방식으로 시작을 중단합니다(정적으로 결합한 모듈은 DLL 존재를 확인하지 않습니다).
 
 사용자 정의 모듈에서 `AppDomain.CurrentDomain.GetAssemblies()`나 `Reflector.GetTypeFromName()`으로 참조되지 않은 DLL의 타입을 찾는 경우, 먼저 `Assembly.Load("어셈블리이름")`으로 해당 DLL을 명시적으로 로드합니다. 파일을 모듈 폴더에 배치하는 것만으로 선행 로드되지는 않습니다.
 
