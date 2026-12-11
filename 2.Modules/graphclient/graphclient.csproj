@@ -31,6 +31,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="GraphClient.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Mediator.Abstractions" Version="3.0.2" />
         <PackageReference Include="Neo4j.Driver" Version="6.5.1" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />

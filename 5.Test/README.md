@@ -1,13 +1,13 @@
 # HandStack 테스트
 
-솔루션과 실제 디스크의 `5.Test` 아래를 `1.WebHost`, `2.Modules`로 동일하게 분류합니다. 테스트 프로젝트 이름에는 `HandStack.` 접두어를 사용하지 않습니다. 인증·경로 이탈 거부·SQL 값 바인딩처럼 보안 경계를 지키는 규칙만 회귀 테스트로 유지하며, 호스트 2개와 모듈 3개에 대응하는 .NET 10/xUnit 테스트 프로젝트 5개가 있습니다.
+솔루션과 실제 디스크의 `5.Test` 아래를 `1.WebHost`, `2.Modules`로 동일하게 분류합니다. 테스트 프로젝트 이름에는 `HandStack.` 접두어를 사용하지 않습니다. 인증·경로 이탈 거부·SQL 값 바인딩처럼 보안 경계를 지키는 규칙만 회귀 테스트로 유지하며, 호스트 2개와 모듈 4개에 대응하는 .NET 10/xUnit 테스트 프로젝트 6개가 있습니다.
 
 현재 실행 결과는 [VALIDATION.md](VALIDATION.md)에 기록합니다.
 
 ```text
 5.Test/
 ├─ 1.WebHost/          # Agent.Tests, Deploy.Tests
-├─ 2.Modules/         # DbClient.Tests, Forwarder.Tests, Logger.Tests
+├─ 2.Modules/         # DbClient.Tests, Forwarder.Tests, GraphClient.Tests, Logger.Tests
 ├─ Directory.Build.props
 ├─ Test.ps1
 ├─ README.md

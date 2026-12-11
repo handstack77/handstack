@@ -296,7 +296,7 @@ namespace graphclient.Extensions
             }
         }
 
-        private static List<GraphStatementMap> LoadStatementMapsFromFile(string filePath, ILogger logger)
+        internal static List<GraphStatementMap> LoadStatementMapsFromFile(string filePath, ILogger logger)
         {
             var fileInfo = new FileInfo(filePath);
             var document = XDocument.Parse(ReplaceCData(File.ReadAllText(filePath)));
@@ -386,6 +386,12 @@ namespace graphclient.Extensions
                 }
 
                 statementMap.OutputMetas = ReadOutputMetas(statementElement);
+
+                var ignoredElementNames = GetIgnoredElementNames(statementElement);
+                if (ignoredElementNames.Count > 0)
+                {
+                    logger.Warning("[{LogCategory}] " + $"{filePath} {statementMap.StatementID} statement의 알 수 없는 노드는 Cypher 본문에서 제외: {string.Join(", ", ignoredElementNames)}", "GraphMapper/LoadStatementMapsFromFile");
+                }
 
                 statementMaps.Add(statementMap);
             }
@@ -492,19 +498,20 @@ namespace graphclient.Extensions
             return transactionID;
         }
 
-        private static string GetStatementBody(XElement statementElement)
+        internal static string GetStatementBody(XElement statementElement)
         {
-            var value = string.Concat(statementElement.Nodes().Select(node =>
-            {
-                if (node is XElement element && element.Name.LocalName == "param")
-                {
-                    return string.Empty;
-                }
-
-                return node.ToString();
-            }));
+            var value = string.Concat(statementElement.Nodes().OfType<XText>().Select(node => node.Value));
 
             return value.Trim();
+        }
+
+        private static List<string> GetIgnoredElementNames(XElement statementElement)
+        {
+            return statementElement.Elements()
+                .Select(item => item.Name.LocalName)
+                .Where(name => name != "param" && name != "outputmeta")
+                .Distinct()
+                .ToList();
         }
 
         private static string GetElementValue(XElement? element, string localName)
