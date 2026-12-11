@@ -599,9 +599,9 @@ namespace graphclient.DataClient
             }
         }
 
-        private static int GetStatementTimeout(GraphStatementMap statementMap)
+        internal static int GetStatementTimeout(GraphStatementMap statementMap)
         {
-            var timeout = statementMap.Timeout <= 0 ? ModuleConfiguration.DefaultCommandTimeout : statementMap.Timeout;
+            var timeout = statementMap.Timeout < 0 ? ModuleConfiguration.DefaultCommandTimeout : statementMap.Timeout == 0 ? ModuleConfiguration.MaxCommandTimeout : statementMap.Timeout;
             return Math.Clamp(timeout, 1, ModuleConfiguration.MaxCommandTimeout);
         }
 

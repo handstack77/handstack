@@ -351,7 +351,7 @@ namespace graphclient.Extensions
                     StatementID = id + seq.ToString().PadLeft(2, '0'),
                     Seq = seq,
                     Description = GetAttributeValue(statementElement, "desc"),
-                    Timeout = GetAttributeValue(statementElement, "timeout").ParseInt(ModuleConfiguration.DefaultCommandTimeout),
+                    Timeout = GetAttributeValue(statementElement, "timeout").ParseInt(-1),
                     TransactionLog = GetAttributeValue(statementElement, "transactionlog").ToBoolean(),
                     Cypher = GetStatementBody(statementElement),
                     ModifiedAt = fileInfo.LastWriteTime,

@@ -79,7 +79,7 @@ namespace dbclient.Entity
             NativeDataClient = false;
             SQL = "";
             TransactionLog = false;
-            Timeout = 0;
+            Timeout = -1;
             BeforeTransactionCommand = "";
             AfterTransactionCommand = "";
             FallbackTransactionCommand = "";

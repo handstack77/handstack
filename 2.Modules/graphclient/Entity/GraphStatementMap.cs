@@ -30,7 +30,7 @@ namespace graphclient.Entity
         public string Description { get; set; } = string.Empty;
 
         [JsonProperty]
-        public int Timeout { get; set; }
+        public int Timeout { get; set; } = -1;
 
         [JsonProperty]
         public bool TransactionLog { get; set; }

@@ -234,7 +234,7 @@ Native 실행은 테스트 계약 statement의 `native="true"` 설정을 적용�
 ## 설정 포인트
 - `ContractBasePath`: XML 계약 루트 목록
 - `DataSource`: 공급자/연결 문자열/암호화 여부 정의
-- `DefaultCommandTimeout`: 기본 SQL 타임아웃
+- `DefaultCommandTimeout`: statement에 `timeout`이 없거나 음수일 때 쓰는 기본 SQL 타임아웃(초). `timeout="0"`을 명시하면 제한 없이 실행합니다.
 - `IsContractFileWatching`: 계약 hot reload 여부
 - `IsTransactionLogging`, `IsProfileLogging`: 거래 로그와 프로파일 로그 분리 여부
 - `LogServerUrl`, `ModuleLogFilePath`, `ProfileLogFilePath`: 로그 위치와 수집 서버

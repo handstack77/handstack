@@ -286,7 +286,7 @@ namespace dbclient.Extensions
                                         statementMap.Seq = GetAttributeValue(item, "seq").ParseInt(0);
                                         statementMap.Description = GetAttributeValue(item, "desc");
                                         statementMap.NativeDataClient = GetAttributeValue(item, "native").ParseBool();
-                                        statementMap.Timeout = GetAttributeValue(item, "timeout").ParseInt(0);
+                                        statementMap.Timeout = GetAttributeValue(item, "timeout").ParseInt(-1);
                                         statementMap.SQL = item.InnerHtml;
 
                                         var beforetransaction = item.Attributes["before"]?.Value;
@@ -907,7 +907,7 @@ namespace dbclient.Extensions
                                         statementMap.Seq = GetAttributeValue(item, "seq").ParseInt(0);
                                         statementMap.Description = GetAttributeValue(item, "desc");
                                         statementMap.NativeDataClient = GetAttributeValue(item, "native").ParseBool();
-                                        statementMap.Timeout = GetAttributeValue(item, "timeout").ParseInt(0);
+                                        statementMap.Timeout = GetAttributeValue(item, "timeout").ParseInt(-1);
                                         statementMap.SQL = item.InnerHtml;
 
                                         var beforetransaction = item.Attributes["before"]?.Value;
