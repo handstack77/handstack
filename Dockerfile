@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/aspnet:8.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 
 # CLI 도구 설치
 RUN apt-get update && \
@@ -16,14 +16,15 @@ ENV LANGUAGE=ko_KR:ko
 ENV LC_ALL=ko_KR.UTF-8
 ENV HANDSTACK_HOME=/opt/handstack
 ENV DOTNET_RUNNING_IN_CONTAINER=true
-ENV PATH="/opt/handstack/tools:${PATH}"
+ENV ASPNETCORE_URLS=http://0.0.0.0:8421
+ENV PATH="/opt/handstack/tools/handstack:${PATH}"
 
-# .NET Core SDK 8 설치
+# .NET SDK 10 설치
 # RUN wget https://packages.microsoft.com/config/ubuntu/22.04/packages-microsoft-prod.deb -O packages-microsoft-prod.deb && \
 #     dpkg -i packages-microsoft-prod.deb && \
 #     rm packages-microsoft-prod.deb && \
 #     apt-get update && \
-#     apt-get install -y dotnet-sdk-8.0
+#     apt-get install -y dotnet-sdk-10.0
 
 # Node.js LTS 설치
 RUN mkdir -p /etc/apt/keyrings && \
@@ -52,7 +53,8 @@ RUN npm install -g pm2 gulp-cli
 
 # Handstack 압축 파일 다운로드 및 배치
 # COPY ./linux-x64.zip handstack.zip
-RUN curl -L -o handstack.zip https://github.com/handstack77/handstack/releases/latest/download/linux-x64.zip
+ARG HANDSTACK_VERSION=v2026.12.2
+RUN curl -fsSL -o handstack.zip "https://github.com/handstack77/handstack/releases/download/${HANDSTACK_VERSION}/linux-x64.zip"
 RUN unzip handstack.zip -d /opt && \
      rm handstack.zip
 
@@ -63,25 +65,25 @@ RUN unzip handstack.zip -d /opt && \
 RUN tr -d '\r' < /opt/handstack/install.sh > /opt/handstack/install_fixed.sh && mv /opt/handstack/install_fixed.sh /opt/handstack/install.sh && \
     chmod +x /opt/handstack/install.sh && \
     chmod +x /opt/handstack/app/ack && \
-    chmod +x /opt/handstack/tools/handstack && \
-    chmod +x /opt/handstack/tools/edgeproxy && \
+    chmod +x /opt/handstack/tools/handstack/handstack && \
     cd /opt/handstack && /opt/handstack/install.sh
 
 # 서비스 및 디버깅 포트 노출
-EXPOSE 8080
+EXPOSE 8421
 EXPOSE 9229
 
 # 작업 디렉토리 설정
-WORKDIR /opt/handstack/tools
+WORKDIR /opt/handstack/app
 
 # 프로그램 시작
-ENTRYPOINT ["edgeproxy"]
+ENTRYPOINT ["/opt/handstack/app/ack"]
 
 # 컨테이너를 계속 실행 상태로 유지
 # CMD ["tail", "-f", "/dev/null"]
 
 # Docker 빌드 및 실행 명령
 # docker build -t myapp:1.0.0 -f Dockerfile .
+# docker build --build-arg HANDSTACK_VERSION=v2026.12.2 -t myapp:1.0.0 -f Dockerfile .
 # docker run -d --name myapp-1.0.0 -p 8421:8421 -v %cd%\contracts:/opt/handstack/contracts -v %cd%\log:/opt/handstack/log -v %cd%\modules:/opt/handstack/modules -v %cd%\sqlite:/opt/handstack/sqlite -v %cd%\storage:/opt/handstack/storage myapp:1.0.0
 # docker run -d --name myapp-1.0.0 -p 8421:8421 myapp:1.0.0
 # docker exec -it myapp-1.0.0 /bin/bash

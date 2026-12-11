@@ -9,6 +9,7 @@ ARG OPTIMIZE_FLAG=false
 ARG RID=linux-x64
 
 ENV HANDSTACK_HOME=/tmp/handstack-home
+ENV HANDSTACK_SRC=/src
 
 COPY ["1.WebHost/ack/", "1.WebHost/ack/"]
 COPY ["4.Tool/CLI/handstack/", "4.Tool/CLI/handstack/"]
@@ -26,11 +27,15 @@ RUN mkdir -p /opt/seed/handstack/app \
     && mkdir -p /opt/seed/handstack/tools \
     && mkdir -p /opt/seed/handstack/modules \
     && dotnet "$ACTION_MODE" -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" --arch "$ARCH_MODE" --os "$OS_MODE" "1.WebHost/ack/ack.csproj" --output /opt/seed/handstack/app \
-    && dotnet "$ACTION_MODE" -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" --arch "$ARCH_MODE" --os "$OS_MODE" "4.Tool/CLI/handstack/handstack.csproj" --output /opt/seed/handstack/tools \
+    && dotnet "$ACTION_MODE" -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" --arch "$ARCH_MODE" --os "$OS_MODE" "4.Tool/CLI/handstack/handstack.csproj" --output /opt/seed/handstack/tools/handstack \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/dbclient/dbclient.csproj" --output /opt/seed/handstack/modules/dbclient \
+    && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/graphclient/graphclient.csproj" --output /opt/seed/handstack/modules/graphclient \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/function/function.csproj" --output /opt/seed/handstack/modules/function \
+    && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/command/command.csproj" --output /opt/seed/handstack/modules/command \
+    && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/prompter/prompter.csproj" --output /opt/seed/handstack/modules/prompter \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/logger/logger.csproj" --output /opt/seed/handstack/modules/logger \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/repository/repository.csproj" --output /opt/seed/handstack/modules/repository \
+    && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/forwarder/forwarder.csproj" --output /opt/seed/handstack/modules/forwarder \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/transact/transact.csproj" --output /opt/seed/handstack/modules/transact \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/wwwroot/wwwroot.csproj" --output /opt/seed/handstack/modules/wwwroot
 
@@ -79,6 +84,7 @@ COPY ["1.WebHost/ack/docker-entrypoint.sh", "/usr/local/bin/docker-entrypoint.sh
 RUN set -eux; \
     HANDSTACK_HOME=/opt/seed/handstack; \
     APP_DIR="${HANDSTACK_HOME}/app"; \
+    CLI_DIR="${HANDSTACK_HOME}/tools/handstack"; \
     MODULE_WWWROOT_DIR="${HANDSTACK_HOME}/modules/wwwroot"; \
     MODULE_WWWROOT_LIB_DIR="${MODULE_WWWROOT_DIR}/wwwroot/lib"; \
     MODULE_WWWROOT_LIB_ZIP="${MODULE_WWWROOT_DIR}/wwwroot/lib.zip"; \
@@ -98,11 +104,16 @@ RUN set -eux; \
         cp -f "${HANDSTACK_HOME}/lib.zip" "${MODULE_WWWROOT_LIB_ZIP}"; \
       fi; \
       if [ -f "${MODULE_WWWROOT_LIB_ZIP}" ]; then \
-        if [ -f "${APP_DIR}/cli/handstack.dll" ]; then \
-          dotnet "${APP_DIR}/cli/handstack.dll" extract --file="${MODULE_WWWROOT_LIB_ZIP}" --directory="${MODULE_WWWROOT_LIB_DIR}"; \
-        elif [ -x "${APP_DIR}/cli/handstack" ]; then \
-          "${APP_DIR}/cli/handstack" extract --file="${MODULE_WWWROOT_LIB_ZIP}" --directory="${MODULE_WWWROOT_LIB_DIR}"; \
+        if [ -f "${CLI_DIR}/handstack.dll" ]; then \
+          dotnet "${CLI_DIR}/handstack.dll" extract --file="${MODULE_WWWROOT_LIB_ZIP}" --directory="${MODULE_WWWROOT_LIB_DIR}"; \
+        elif [ -x "${CLI_DIR}/handstack" ]; then \
+          "${CLI_DIR}/handstack" extract --file="${MODULE_WWWROOT_LIB_ZIP}" --directory="${MODULE_WWWROOT_LIB_DIR}"; \
+        else \
+          echo "handstack CLI를 ${CLI_DIR} 에서 찾지 못했습니다." >&2; exit 1; \
         fi; \
+        [ -d "${MODULE_WWWROOT_LIB_DIR}" ] && [ -n "$(ls -A "${MODULE_WWWROOT_LIB_DIR}")" ] || { echo "lib.zip 해제 결과가 비어 있습니다." >&2; exit 1; }; \
+      else \
+        echo "lib.zip 을 찾지 못했습니다." >&2; exit 1; \
       fi; \
     fi; \
     if [ -f "${MODULE_WWWROOT_DIR}/package.json" ] && [ ! -d "${MODULE_WWWROOT_DIR}/node_modules" ]; then \

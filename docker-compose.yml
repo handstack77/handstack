@@ -9,9 +9,9 @@ services:
     ports:
       - "8421:8421"
     volumes:
-      - ./contracts:/opt/handstack/contracts
+      # modules, contracts 는 이미지 기본값을 사용합니다. 교체하려면 먼저 docker cp 로 꺼내 둔 뒤 주석을 해제하세요.
+      # - ./contracts:/opt/handstack/contracts
       - ./log:/opt/handstack/log
-      - ./modules:/opt/handstack/modules
+      # - ./modules:/opt/handstack/modules
       - ./sqlite:/opt/handstack/sqlite
       - ./storage:/opt/handstack/storage
-    entrypoint: ["dotnet", "ack.dll"]
