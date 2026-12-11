@@ -5307,15 +5307,28 @@ TransactionException:
 
         private static void CommitTransactions(List<DatabaseTransactionObjects> databaseTransactionObjects)
         {
+            var committedCount = 0;
             foreach (var databaseTransactionObject in databaseTransactionObjects)
             {
                 try
                 {
                     databaseTransactionObject.ConnectionFactory?.CommitTransaction();
+                    if (databaseTransactionObject.ConnectionFactory != null)
+                    {
+                        committedCount++;
+                    }
                 }
                 catch (Exception exception)
                 {
                     Log.Error(exception, $"명령 커밋 중 오류: {exception.Message}");
+
+                    var message = $"커밋 실패 - {exception.Message}";
+                    if (committedCount > 0)
+                    {
+                        message += $" (데이터 원본 {committedCount}개는 이미 커밋됨)";
+                    }
+
+                    throw new InvalidOperationException(message, exception);
                 }
             }
         }
