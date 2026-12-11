@@ -66,8 +66,6 @@ public sealed class UpdateLaunchPlan
 
     public string? ErrorReportUri { get; set; }
 
-    public string? HealthCheckUri { get; set; }
-
     public bool Mandatory { get; set; }
 
     public bool MaintenanceMode { get; set; }

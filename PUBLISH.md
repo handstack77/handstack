@@ -515,8 +515,9 @@ Linux/macOS:
 
 현재 코드 기준 주의 사항:
 
-- manifest의 `mandatory` 값은 모델에는 들어오지만 실제 분기에는 사용되지 않는다.
-- `health-url`도 계산되지만 실제로 업데이트 후 헬스체크 호출을 수행하지 않는다.
+- manifest의 `mandatory`가 `true`이고 `--ack-process-id`가 있으면 적용 전에 해당 `ack`를 `Kill()`로 종료하고 30초까지 기다린다. 실패하면 파일을 바꾸지 않고 종료 코드 1로 끝난다.
+- 적용 중 오류가 나면 바꾼 파일을 `backup/<시각>/<버전>/`에서 복원하고 종료 코드 1로 끝난다. 마이그레이션 스크립트의 파일 밖 변경은 되돌리지 않는다.
+- `--health-url` 옵션은 제거됐다. 업데이트 후 헬스체크는 파이프라인 책임이다.
 
 ## 5. `ack`와의 연동
 
@@ -598,6 +599,6 @@ GET /manifest?launch=true&manifestUrl=http://localhost:8520/release/manifest.jso
 
 - `contracts/`는 publish 산출물에 존재하지만 표준 업데이트 ZIP에는 포함되지 않는다.
 - `DefaultChannel`, `DefaultPlatform`은 설정에 있으나 현재 배포 호스트 동작에는 반영되지 않는다.
-- `mandatory`는 manifest에 실리지만 updater의 실행 제어에는 아직 쓰이지 않는다.
-- `health-url`은 계산되지만 실제 probe 로직은 없다.
+- `mandatory`는 updater가 적용 전에 `--ack-process-id`의 `ack`를 종료할지 정하는 데 쓰인다.
+- 업데이트 후 헬스체크 probe는 없다(`--health-url` 옵션 제거).
 - 실행 중인 `ack`의 `/manifest?launch=true...`는 updater만 기동하며, 현재 프로세스 종료는 별도 `/stop` 또는 외부 프로세스 매니저가 맡아야 한다.

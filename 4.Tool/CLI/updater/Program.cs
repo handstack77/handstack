@@ -11,6 +11,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Microsoft.Extensions.Configuration;
@@ -32,6 +33,7 @@ internal static class Program
         .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: true, reloadOnChange: false)
         .Build();
     private static readonly object LogSyncRoot = new();
+    private static readonly TimeSpan AckExitTimeout = TimeSpan.FromSeconds(30);
     private static string? logFilePath;
     private static bool logFileConfigured;
 
@@ -64,11 +66,6 @@ internal static class Program
                 Description = "ack 실행 파일 경로입니다. 미지정 시 installRoot/app/ack(.exe)를 사용합니다."
             };
 
-            var healthUrlOption = new Option<string?>("--health-url")
-            {
-                Description = "업데이트 후 ack 헬스체크 주소입니다. 미지정 시 /checkip를 사용합니다."
-            };
-
             var initialVersionOption = new Option<string?>("--initial-version")
             {
                 Description = "version.json이 없을 때 기록할 초기 버전입니다.",
@@ -86,13 +83,12 @@ internal static class Program
                 errorUrlOption,
                 installRootOption,
                 ackPathOption,
-                healthUrlOption,
                 initialVersionOption,
                 ackProcessIdOption
             };
 
             rootCommand.TreatUnmatchedTokensAsErrors = false;
-            rootCommand.SetAction(async parseResult =>
+            rootCommand.SetAction(async (parseResult, cancellationToken) =>
             {
                 int exitCode;
                 try
@@ -102,7 +98,6 @@ internal static class Program
                         parseResult.GetValue(errorUrlOption),
                         parseResult.GetValue(installRootOption),
                         parseResult.GetValue(ackPathOption),
-                        parseResult.GetValue(healthUrlOption),
                         parseResult.GetValue(initialVersionOption),
                         parseResult.GetValue(ackProcessIdOption),
                         parseResult.UnmatchedTokens);
@@ -113,7 +108,7 @@ internal static class Program
                     exitCode = 1;
                 }
 
-                Environment.ExitCode = exitCode;
+                return exitCode;
             });
 
             var parse = rootCommand.Parse(args);
@@ -135,7 +130,7 @@ internal static class Program
         }
     }
 
-    private static async Task<int> RunAsync(string? manifestUrlOption, string? errorUrlOption, string? installRootOption, string? ackPathOption, string? healthUrlOption, string? initialVersionOption, int? ackProcessIdOption, IReadOnlyList<string> ackArguments)
+    private static async Task<int> RunAsync(string? manifestUrlOption, string? errorUrlOption, string? installRootOption, string? ackPathOption, string? initialVersionOption, int? ackProcessIdOption, IReadOnlyList<string> ackArguments)
     {
         var installRoot = string.IsNullOrWhiteSpace(installRootOption) == false ? Path.GetFullPath(installRootOption) : InstallLayout.ResolveInstallRootFromToolDirectory(AppContext.BaseDirectory);
         var logDirectoryPath = InstallLayout.ResolveUpdateLogDirectory(installRoot);
@@ -165,35 +160,6 @@ internal static class Program
         var ackExecutablePath = string.IsNullOrWhiteSpace(ackPathOption) == true ? InstallLayout.ResolveDefaultAckExecutablePath(installRoot) : (Path.IsPathRooted(ackPathOption) == true ? Path.GetFullPath(ackPathOption) : Path.GetFullPath(Path.Combine(installRoot, ackPathOption)));
         var versionFilePath = InstallLayout.ResolveVersionFilePath(ackExecutablePath);
         var currentVersion = VersionFileStore.Ensure(versionFilePath, initialVersionOption);
-        const int defaultPort = 8421;
-        var detectedPort = defaultPort;
-        for (int index = 0; index < ackArguments.Count; index++)
-        {
-            var argument = ackArguments[index];
-            if (string.Equals(argument, "--port", StringComparison.OrdinalIgnoreCase) == true && index + 1 < ackArguments.Count)
-            {
-                if (int.TryParse(ackArguments[index + 1], out var parsedPort) == true)
-                {
-                    detectedPort = parsedPort;
-                }
-
-                break;
-            }
-
-            if (argument.StartsWith("--port=", StringComparison.OrdinalIgnoreCase) == true
-                || argument.StartsWith("--port:", StringComparison.OrdinalIgnoreCase) == true)
-            {
-                var tokens = argument.Split(['=', ':'], 2, StringSplitOptions.RemoveEmptyEntries);
-                if (tokens.Length == 2 && int.TryParse(tokens[1], out var parsedPort) == true)
-                {
-                    detectedPort = parsedPort;
-                }
-
-                break;
-            }
-        }
-
-        var healthUrl = FirstNonEmpty(healthUrlOption, $"http://localhost:{detectedPort}/checkip");
         var ackProcessId = ackProcessIdOption ?? -1;
 
         Log.Information("[CLI/updater]" + "updater 시작. InstallRoot={0}, AckExecutablePath={1}, CurrentVersion={2}, AckArgumentCount={3}, AckProcessId={4}", installRoot, ackExecutablePath, currentVersion.Version, ackArguments.Count, ackProcessId);
@@ -259,7 +225,6 @@ internal static class Program
             CurrentVersion = currentVersion.Version,
             TargetVersion = manifest.Version,
             ErrorReportUri = errorUrl,
-            HealthCheckUri = healthUrl,
             Mandatory = manifest.Mandatory,
             MaintenanceMode = manifest.MaintenanceMode,
             AckProcessId = ackProcessId,
@@ -303,6 +268,8 @@ internal static class Program
         var downloadsRoot = Path.Combine(packageCacheRoot, "downloads");
         var extractedRoot = Path.Combine(packageCacheRoot, "extracted");
         var backupRoot = Path.Combine(InstallLayout.ResolveBackupDirectory(plan.InstallRoot), DateTimeOffset.UtcNow.ToString("yyyyMMddHHmmss"));
+        var appliedChanges = new List<AppliedFileChange>();
+        var migratedVersions = new List<string>();
 
         try
         {
@@ -343,8 +310,8 @@ internal static class Program
 
             foreach (var preparedPackage in preparedPackages)
             {
-                ApplyPackageFiles(plan.InstallRoot, preparedPackage.Package.Version, preparedPackage.ExtractedPath, preparedPackage.Entries, backupRoot);
-                await RunMigrationIfPresentAsync(plan.InstallRoot, preparedPackage.Package.Version);
+                ApplyPackageFiles(plan.InstallRoot, preparedPackage.Package.Version, preparedPackage.ExtractedPath, preparedPackage.Entries, backupRoot, appliedChanges);
+                await RunMigrationIfPresentAsync(plan.InstallRoot, preparedPackage.Package.Version, migratedVersions);
             }
 
             VersionFileStore.Save(plan.VersionFilePath, new InstalledVersionInfo
@@ -359,12 +326,14 @@ internal static class Program
         catch (Exception exception)
         {
             Log.Error(exception, "[CLI/updater]" + $"업데이트 실패: {exception.Message}");
+            var rollbackSummary = RollbackAppliedChanges(appliedChanges, migratedVersions);
+            var reportMessage = string.IsNullOrEmpty(rollbackSummary) == true ? exception.Message : $"{exception.Message} ({rollbackSummary})";
             if (string.IsNullOrWhiteSpace(plan.ErrorReportUri) == false)
             {
                 try
                 {
                     using var content = new MultipartFormDataContent();
-                    content.Add(new StringContent(exception.Message, Encoding.UTF8), "message");
+                    content.Add(new StringContent(reportMessage, Encoding.UTF8), "message");
                     content.Add(new StringContent("updater", Encoding.UTF8), "source");
                     content.Add(new StringContent(plan.TargetVersion, Encoding.UTF8), "version");
 
@@ -666,7 +635,7 @@ internal static class Program
         Log.Information("[CLI/updater]" + "패키지 SHA-256 검증이 완료되었습니다. Version={0}, Sha256={1}", package.Version, actualHash);
     }
 
-    private static void ApplyPackageFiles(string installRoot, string packageVersion, string extractedPath, IReadOnlyList<PackageManifestEntry> entries, string backupRoot)
+    private static void ApplyPackageFiles(string installRoot, string packageVersion, string extractedPath, IReadOnlyList<PackageManifestEntry> entries, string backupRoot, List<AppliedFileChange> appliedChanges)
     {
         var copyEntries = entries.Where(item => item.ShouldCopy == true).ToList();
         var deleteEntries = entries.Where(item => item.ShouldCopy == false).ToList();
@@ -684,7 +653,7 @@ internal static class Program
                 continue;
             }
 
-            BackupFileIfPresent(targetFilePath, backupRoot, packageVersion, entry.RelativePath);
+            var copyBackupFilePath = BackupFileIfPresent(targetFilePath, backupRoot, packageVersion, entry.RelativePath);
 
             var sourceFilePath = Path.Combine(extractedPath, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar));
             if (File.Exists(sourceFilePath) == false)
@@ -693,6 +662,7 @@ internal static class Program
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(targetFilePath) ?? installRoot);
+            appliedChanges.Add(new AppliedFileChange(installRoot, targetFilePath, copyBackupFilePath));
             File.Copy(sourceFilePath, targetFilePath, true);
             copiedCount++;
         }
@@ -706,10 +676,11 @@ internal static class Program
                 continue;
             }
 
-            BackupFileIfPresent(targetFilePath, backupRoot, packageVersion, entry.RelativePath);
+            var deleteBackupFilePath = BackupFileIfPresent(targetFilePath, backupRoot, packageVersion, entry.RelativePath);
 
             if (File.Exists(targetFilePath) == true)
             {
+                appliedChanges.Add(new AppliedFileChange(installRoot, targetFilePath, deleteBackupFilePath));
                 File.Delete(targetFilePath);
                 deletedCount++;
                 TryDeleteEmptyParentDirectories(targetFilePath, installRoot);
@@ -719,19 +690,68 @@ internal static class Program
         Log.Information("[CLI/updater]" + "패키지 파일 적용이 완료되었습니다. Version={0}, CopiedCount={1}, DeletedCount={2}, SkippedCount={3}", packageVersion, copiedCount, deletedCount, skippedCount);
     }
 
-    private static void BackupFileIfPresent(string targetFilePath, string backupRoot, string packageVersion, string relativePath)
+    private static string? BackupFileIfPresent(string targetFilePath, string backupRoot, string packageVersion, string relativePath)
     {
         if (File.Exists(targetFilePath) == false)
         {
-            return;
+            return null;
         }
 
         var backupFilePath = Path.Combine(backupRoot, SanitizeFileName(packageVersion), relativePath.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(backupFilePath) ?? backupRoot);
         File.Copy(targetFilePath, backupFilePath, true);
+        return backupFilePath;
     }
 
-    private static async Task RunMigrationIfPresentAsync(string installRoot, string packageVersion)
+    private static string RollbackAppliedChanges(IReadOnlyList<AppliedFileChange> appliedChanges, IReadOnlyList<string> migratedVersions)
+    {
+        if (appliedChanges.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        Log.Warning("[CLI/updater]" + "업데이트 실패로 적용된 파일을 백업에서 복원합니다. ChangeCount={0}", appliedChanges.Count);
+
+        var failedCount = 0;
+        for (var index = appliedChanges.Count - 1; index >= 0; index--)
+        {
+            var change = appliedChanges[index];
+            try
+            {
+                if (change.BackupFilePath is not null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(change.TargetFilePath) ?? change.InstallRoot);
+                    File.Copy(change.BackupFilePath, change.TargetFilePath, true);
+                }
+                else if (File.Exists(change.TargetFilePath) == true)
+                {
+                    File.Delete(change.TargetFilePath);
+                    TryDeleteEmptyParentDirectories(change.TargetFilePath, change.InstallRoot);
+                }
+            }
+            catch (Exception rollbackException)
+            {
+                failedCount++;
+                Log.Error(rollbackException, "[CLI/updater]" + $"파일 복원 실패: {change.TargetFilePath}, {rollbackException.Message}");
+            }
+        }
+
+        if (migratedVersions.Count > 0)
+        {
+            Log.Warning("[CLI/updater]" + "마이그레이션 스크립트 결과는 되돌리지 않습니다. 파일만 복원했습니다. Versions={0}", string.Join(",", migratedVersions));
+        }
+
+        if (failedCount > 0)
+        {
+            Log.Error("[CLI/updater]" + "롤백이 완료되지 않았습니다. 설치 폴더를 직접 확인하고 backup 폴더에서 복원해야 합니다. FailedCount={0}, ChangeCount={1}", failedCount, appliedChanges.Count);
+            return $"롤백 일부 실패 {failedCount}/{appliedChanges.Count}건";
+        }
+
+        Log.Information("[CLI/updater]" + "롤백이 완료되었습니다. ChangeCount={0}", appliedChanges.Count);
+        return $"롤백 완료 {appliedChanges.Count}건";
+    }
+
+    private static async Task RunMigrationIfPresentAsync(string installRoot, string packageVersion, List<string> migratedVersions)
     {
         var relativeCandidates = new List<string>();
         if (OperatingSystem.IsWindows() == true)
@@ -824,6 +844,7 @@ internal static class Program
             StartInfo = startInfo
         };
 
+        migratedVersions.Add(packageVersion);
         process.Start();
         var standardOutput = await process.StandardOutput.ReadToEndAsync();
         var standardError = await process.StandardError.ReadToEndAsync();
@@ -854,37 +875,66 @@ internal static class Program
             return;
         }
 
+        if (processId == Environment.ProcessId)
+        {
+            throw new InvalidOperationException($"updater 자신의 프로세스는 종료할 수 없습니다. pid={processId}");
+        }
+
+        Process process;
         try
         {
-            using var process = Process.GetProcessById(processId);
-            if (process.HasExited == true)
-            {
-                return;
-            }
-
-            Log.Information("[CLI/updater]" + "Mandatory 업데이트로 ack 프로세스를 강제 종료합니다. ProcessId={0}", processId);
-            process.Kill(true);
-            await process.WaitForExitAsync();
-            Log.Information("[CLI/updater]" + "ack 프로세스 종료가 완료되었습니다. ProcessId={0}", processId);
-        }
-        catch (InvalidOperationException)
-        {
-            await Task.CompletedTask;
-        }
-        catch (NotSupportedException)
-        {
-            using var process = Process.GetProcessById(processId);
-            process.Kill();
-            await process.WaitForExitAsync();
-            Log.Information("[CLI/updater]" + "ack 프로세스 종료가 완료되었습니다. ProcessId={0}", processId);
-        }
-        catch (Exception exception) when (exception is Win32Exception || exception is UnauthorizedAccessException)
-        {
-            throw new InvalidOperationException($"ack 프로세스 강제 종료 실패: pid={processId}", exception);
+            process = Process.GetProcessById(processId);
         }
         catch (ArgumentException)
         {
-            await Task.CompletedTask;
+            Log.Information("[CLI/updater]" + "ack 프로세스가 이미 종료되어 있습니다. ProcessId={0}", processId);
+            return;
+        }
+
+        using (process)
+        {
+            try
+            {
+                if (process.HasExited == true)
+                {
+                    return;
+                }
+
+                Log.Information("[CLI/updater]" + "Mandatory 업데이트로 ack 프로세스를 강제 종료합니다. ProcessId={0}", processId);
+                process.Kill();
+            }
+            catch (InvalidOperationException) when (IsProcessExited(process) == true)
+            {
+                return;
+            }
+            catch (Exception exception) when (exception is Win32Exception || exception is UnauthorizedAccessException || exception is InvalidOperationException)
+            {
+                throw new InvalidOperationException($"ack 프로세스 강제 종료 실패: pid={processId}", exception);
+            }
+
+            using var exitTimeout = new CancellationTokenSource(AckExitTimeout);
+            try
+            {
+                await process.WaitForExitAsync(exitTimeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                throw new InvalidOperationException($"ack 프로세스가 {AckExitTimeout.TotalSeconds}초 내에 종료되지 않았습니다. pid={processId}");
+            }
+
+            Log.Information("[CLI/updater]" + "ack 프로세스 종료가 완료되었습니다. ProcessId={0}", processId);
+        }
+    }
+
+    private static bool IsProcessExited(Process process)
+    {
+        try
+        {
+            return process.HasExited;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 
@@ -916,6 +966,8 @@ internal static class Program
     {
         return values.FirstOrDefault(item => string.IsNullOrWhiteSpace(item) == false)?.Trim();
     }
+
+    private sealed record AppliedFileChange(string InstallRoot, string TargetFilePath, string? BackupFilePath);
 
     private sealed record PreparedPackageContext(UpdatePackageDescriptor Package, string ExtractedPath, IReadOnlyList<PackageManifestEntry> Entries);
 
