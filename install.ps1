@@ -2,7 +2,7 @@
 
 [CmdletBinding()]
 param(
-    # 필수 프로그램 확인·자동 설치만 수행하고 종료합니다. install.bat 이 이 모드로 호출합니다.
+    # 필수 프로그램 확인·자동 설치만 수행하고 종료합니다. install.bat --check-only 가 -CheckOnly 와 함께 이 모드로 호출합니다.
     [switch]$PrerequisitesOnly,
     # 누락된 필수 프로그램을 설치하지 않고 확인만 합니다. HANDSTACK_SKIP_PREREQUISITES=1 과 같습니다.
     [switch]$CheckOnly,

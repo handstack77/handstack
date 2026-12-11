@@ -10,7 +10,7 @@
     "Kestrel": {
         "Endpoints": {
             "Http": {
-                "Url": "http://*:8080"
+                "Url": "http://localhost:8080"
             }
         }
     },

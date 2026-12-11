@@ -32,7 +32,7 @@ public static partial class UpdateVersionComparer
 
     public static bool TryParse(string? value, out Version version)
     {
-        version = new Version(0, 0, 0);
+        version = new Version(0, 0, 0, 0);
         if (string.IsNullOrWhiteSpace(value) == true)
         {
             return false;
@@ -45,13 +45,24 @@ public static partial class UpdateVersionComparer
         }
 
         if (int.TryParse(match.Groups["major"].Value, out var major) == false ||
-            int.TryParse(match.Groups["minor"].Value, out var minor) == false ||
-            int.TryParse(match.Groups["build"].Value, out var build) == false)
+            int.TryParse(match.Groups["minor"].Value, out var minor) == false)
         {
             return false;
         }
 
-        version = new Version(major, minor, build);
+        var build = 0;
+        if (match.Groups["build"].Success == true && int.TryParse(match.Groups["build"].Value, out build) == false)
+        {
+            return false;
+        }
+
+        var revision = 0;
+        if (match.Groups["revision"].Success == true && int.TryParse(match.Groups["revision"].Value, out revision) == false)
+        {
+            return false;
+        }
+
+        version = new Version(major, minor, build, revision);
         return true;
     }
 
@@ -73,8 +84,8 @@ public static partial class UpdateVersionComparer
         return true;
     }
 
-    [GeneratedRegex(@"^(?<major>\d+)\.(?<minor>\d+)\.(?<build>\d+)$", RegexOptions.Compiled | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<major>\d+)\.(?<minor>\d+)(?:\.(?<build>\d+))?(?:\.(?<revision>\d+))?$", RegexOptions.Compiled | RegexOptions.CultureInvariant)]
     private static partial Regex MyRegex();
-    [GeneratedRegex(@"-(?<version>\d+\.\d+\.\d+)\.zip$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"-(?<version>\d+\.\d+(?:\.\d+){0,2})\.zip$", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant)]
     private static partial Regex MyRegex1();
 }

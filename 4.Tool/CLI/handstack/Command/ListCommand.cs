@@ -127,9 +127,9 @@ namespace handstack
             rootCommand.Add(subCommandList);
         }
 
-        [GeneratedRegex(@"TCP\s+(?<ip>\d+\.\d+\.\d+\.\d+|\[\:\:1\]):(?<port>\d+)\s+.*LISTENING\s+(?<pid>\d+)")]
+        [GeneratedRegex(@"TCP\s+(?<ip>\d+\.\d+\.\d+\.\d+|\[[0-9a-fA-F:%.]+\]):(?<port>\d+)\s+.*LISTENING\s+(?<pid>\d+)")]
         private static partial Regex MyRegex();
-        [GeneratedRegex(@"(\w+)\s+(?<pid>\d+)\s+\w+\s+\d+u\s+\w+\s+\w+\s+\d+t\d+\s+TCP\s+(?<ip>[\d\.]+|\[::1\]|\*):(?<port>\d+)\s+\(LISTEN\)")]
+        [GeneratedRegex(@"(\w+)\s+(?<pid>\d+)\s+\w+\s+\d+u\s+\w+\s+\w+\s+\d+t\d+\s+TCP\s+(?<ip>[\d\.]+|\[[0-9a-fA-F:%.]+\]|\*):(?<port>\d+)\s+\(LISTEN\)")]
         private static partial Regex MyRegex1();
     }
 }

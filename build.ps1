@@ -17,6 +17,7 @@ $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Push-Location $scriptRoot
 
 $projects = @(
+    "1.WebHost/ack/ack.csproj"
     "2.Modules/wwwroot/wwwroot.csproj"
     "2.Modules/dbclient/dbclient.csproj"
     "2.Modules/graphclient/graphclient.csproj"
@@ -27,7 +28,6 @@ $projects = @(
     "2.Modules/repository/repository.csproj"
     "2.Modules/forwarder/forwarder.csproj"
     "2.Modules/transact/transact.csproj"
-    "1.WebHost/ack/ack.csproj"
     "1.WebHost/agent/agent.csproj"
     "1.WebHost/deploy/deploy.csproj"
     "1.WebHost/forbes/forbes.csproj"

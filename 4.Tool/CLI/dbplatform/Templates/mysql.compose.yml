@@ -9,7 +9,7 @@ services:
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "${HOST_PORT}:3306"
+      - "${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT}:3306"
     volumes:
       - dbp_${TENANT_ID}_mysql_data:/var/lib/mysql
       - ./backups:/backups

@@ -19,7 +19,7 @@ namespace handstack
                 optionFile, optionFind, optionReplaceExpressions
             };
 
-            subCommandReplaceText.SetAction((parseResult) =>
+            subCommandReplaceText.SetAction((parseResult) => CommandExit.Run("replacetext", () =>
             {
                 var file = parseResult.GetValue(optionFile);
                 var find = parseResult.GetValue(optionFind).ToStringSafe();
@@ -39,16 +39,24 @@ namespace handstack
                         }
                         catch (Exception exception)
                         {
-                            Log.Information(exception.Message);
-                            Environment.Exit(-1);
+                            Log.Error(exception, "replacetext 오류");
+                            return CommandExit.Failure;
                         }
+                    }
+                    else
+                    {
+                        Log.Information("--find 와 --replace 또는 --replace find=replace 치환 규칙 확인이 필요합니다");
+                        return CommandExit.Failure;
                     }
                 }
                 else
                 {
                     Log.Information($"file:{file?.FullName.Replace("\\", "/")} 확인이 필요합니다");
+                    return CommandExit.Failure;
                 }
-            });
+
+                return CommandExit.Success;
+            }));
 
             rootCommand.Add(subCommandReplaceText);
         }

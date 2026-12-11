@@ -10,7 +10,7 @@ services:
       MARIADB_PASSWORD: ${DB_PASSWORD}
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "${HOST_PORT}:3306"
+      - "${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT}:3306"
     volumes:
       - dbp_${TENANT_ID}_mariadb_data:/var/lib/mysql
       - ./backups:/backups

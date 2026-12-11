@@ -8,7 +8,6 @@ using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -40,7 +39,8 @@ namespace handstack
                 entryBasePath = AppDomain.CurrentDomain.BaseDirectory;
             }
 
-            if (entryBasePath != Environment.CurrentDirectory)
+            var launchDirectoryPath = Environment.CurrentDirectory;
+            if (entryBasePath != launchDirectoryPath)
             {
                 Environment.CurrentDirectory = entryBasePath;
             }
@@ -58,6 +58,11 @@ namespace handstack
             Log.Logger = new LoggerConfiguration()
                 .ReadFrom.Configuration(configuration)
                 .CreateLogger();
+
+            if (Environment.CurrentDirectory != launchDirectoryPath)
+            {
+                Environment.CurrentDirectory = launchDirectoryPath;
+            }
 
             var optionDebug = new Option<bool?>("--debug") { Description = "프로그램 시작시 디버거에 프로세스가 연결 될 수 있도록 지연 후 시작됩니다.(기본값: 10초)" };
             var optionAckFile = new Option<FileInfo?>("--ack") { Description = "ack 프로그램 전체 파일 경로입니다" };
@@ -421,6 +426,24 @@ namespace handstack
             return result;
         }
 
+        private static int CountOccurrences(string text, string value)
+        {
+            if (string.IsNullOrEmpty(value) == true)
+            {
+                return 0;
+            }
+
+            var count = 0;
+            var index = 0;
+            while ((index = text.IndexOf(value, index, StringComparison.Ordinal)) >= 0)
+            {
+                count++;
+                index += value.Length;
+            }
+
+            return count;
+        }
+
         public static void ReplaceInFile(FileInfo fileInfo, string findText, string replaceText)
         {
             ArgumentNullException.ThrowIfNull(fileInfo);
@@ -428,7 +451,7 @@ namespace handstack
             if (fileInfo.Exists == true && fileInfo.IsBinary() == false)
             {
                 var fileText = File.ReadAllText(fileInfo.FullName.Replace("\\", "/"));
-                var count = Regex.Count(fileText, findText, RegexOptions.None);
+                var count = CountOccurrences(fileText, findText);
                 if (count > 0)
                 {
                     File.WriteAllText(fileInfo.FullName.Replace("\\", "/"), fileText.Replace(findText, replaceText));
@@ -492,7 +515,7 @@ namespace handstack
                 if (fileInfo.IsBinary() == false)
                 {
                     var fileText = File.ReadAllText(file);
-                    var count = Regex.Count(fileText, findText, RegexOptions.None);
+                    var count = CountOccurrences(fileText, findText);
                     if (count > 0)
                     {
                         File.WriteAllText(file, fileText.Replace(findText, replaceText));
@@ -518,7 +541,7 @@ namespace handstack
             foreach (var file in Directory.GetFiles(directoryPath))
             {
                 var fileInfo = new FileInfo(file);
-                var count = Regex.Count(fileInfo.Name, findText, RegexOptions.None);
+                var count = CountOccurrences(fileInfo.Name, findText);
                 if (count > 0)
                 {
                     var newFileName = fileInfo.Name.Replace(findText, replaceText);
@@ -556,7 +579,7 @@ namespace handstack
                 return;
             }
 
-            var count = Regex.Count(directoryInfo.Name, findText, RegexOptions.None);
+            var count = CountOccurrences(directoryInfo.Name, findText);
             var directoryInfoFullName = directoryInfo.FullName.Replace("\\", "/");
 
             if (count > 0)

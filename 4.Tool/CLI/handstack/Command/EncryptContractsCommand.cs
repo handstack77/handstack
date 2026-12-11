@@ -23,7 +23,7 @@ namespace handstack
                 optionFile, optionDirectory
             };
 
-            subCommandEncryptContracts.SetAction((parseResult) =>
+            subCommandEncryptContracts.SetAction((parseResult) => CommandExit.Run("encryptcontracts", () =>
             {
                 var ddlFile = parseResult.GetValue(optionFile);
                 var directory = parseResult.GetValue(optionDirectory);
@@ -35,7 +35,7 @@ namespace handstack
                     if (File.Exists(ddlFilePath) == false || Directory.Exists(contractPath) == false)
                     {
                         Log.Error($"관리형 DLL 파일 '{ddlFilePath}' 을 찾을 수 없거나 Contracts 디렉토리 경로 '{contractPath}'가 없습니다.");
-                        Environment.Exit(1);
+                        return CommandExit.Failure;
                     }
 
                     string assemblyKey = string.Empty;
@@ -49,7 +49,8 @@ namespace handstack
 
                         if (publicKey.Length == 0)
                         {
-                            Log.Information("지정한 어셈블리 파일에 강력한 이름 서명이 필요합니다.");
+                            Log.Error("지정한 어셈블리 파일에 강력한 이름 서명이 필요합니다.");
+                            return CommandExit.Failure;
                         }
                         else
                         {
@@ -78,19 +79,24 @@ namespace handstack
                             {
                                 Console.Error.WriteLine(exception.Message);
                                 Console.Error.WriteLine(exception.StackTrace);
+                                return CommandExit.Failure;
                             }
                         }
                     }
                     catch (Exception exception)
                     {
                         Log.Error(exception, $"예기치 않은 오류");
+                        return CommandExit.Failure;
                     }
                 }
                 else
                 {
                     Log.Information($"ddlFile:{ddlFile?.FullName.Replace("\\", "/")} 파일 확인 또는 contractPath:{directory?.FullName.Replace("\\", "/")} 디렉토리 확인이 필요합니다");
+                    return CommandExit.Failure;
                 }
-            });
+
+                return CommandExit.Success;
+            }));
 
             rootCommand.Add(subCommandEncryptContracts);
         }

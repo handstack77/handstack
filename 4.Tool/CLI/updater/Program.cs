@@ -11,6 +11,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -22,7 +23,7 @@ using updater.Updates;
 
 namespace updater;
 
-internal static class Program
+internal static partial class Program
 {
     private static readonly HttpClient HttpClient = new()
     {
@@ -33,6 +34,8 @@ internal static class Program
         .AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: true, reloadOnChange: false)
         .Build();
     private static readonly object LogSyncRoot = new();
+    private const int BackupRetentionCount = 3;
+    private const string ExtractedMarkerSuffix = ".extracted.json";
     private static readonly TimeSpan AckExitTimeout = TimeSpan.FromSeconds(30);
     private static string? logFilePath;
     private static bool logFileConfigured;
@@ -319,7 +322,9 @@ internal static class Program
                 Version = plan.TargetVersion,
                 UpdatedAt = DateTimeOffset.UtcNow
             });
-            
+
+            CleanupAfterSuccess(downloadsRoot, extractedRoot, InstallLayout.ResolveBackupDirectory(plan.InstallRoot), orderedPackages);
+
             Log.Information("[CLI/updater]" + "업데이트가 완료되었습니다. VersionFilePath={0}, Version={1}", plan.VersionFilePath, plan.TargetVersion);
             return 0;
         }
@@ -478,17 +483,25 @@ internal static class Program
     private static async Task<PreparedPackageContext> PreparePackageAsync(UpdateLaunchPlan plan, UpdatePackageDescriptor package, string downloadsRoot, string extractedRoot)
     {
         var packageExtractedPath = Path.Combine(extractedRoot, SanitizeFileName(package.Version));
+        var markerFilePath = packageExtractedPath + ExtractedMarkerSuffix;
         if (Directory.Exists(packageExtractedPath) == true)
         {
-            var cachedEntries = TryLoadPackageManifestEntries(packageExtractedPath, null);
+            var cachedEntries = IsExtractedCacheTrusted(markerFilePath, package, plan.MaintenanceMode) == true
+                ? TryLoadPackageManifestEntries(packageExtractedPath, null)
+                : null;
             if (cachedEntries != null)
             {
                 Log.Information("[CLI/updater]" + "기존 압축 해제 디렉토리를 사용합니다. Version={0}, ExtractedPath={1}", package.Version, packageExtractedPath);
                 return new PreparedPackageContext(package, packageExtractedPath, cachedEntries);
             }
 
-            Log.Warning("[CLI/updater]" + "기존 압축 해제 디렉토리에 manifest가 없어 재준비합니다. Version={0}, ExtractedPath={1}", package.Version, packageExtractedPath);
+            Log.Warning("[CLI/updater]" + "기존 압축 해제 디렉토리의 해제 완료 표식, 패키지 해시 또는 manifest가 일치하지 않아 재준비합니다. Version={0}, ExtractedPath={1}", package.Version, packageExtractedPath);
             Directory.Delete(packageExtractedPath, true);
+        }
+
+        if (File.Exists(markerFilePath) == true)
+        {
+            File.Delete(markerFilePath);
         }
 
         Log.Information("[CLI/updater]" + "패키지 준비를 시작합니다. Version={0}, PackageUri={1}", package.Version, package.PackageUri);
@@ -500,8 +513,108 @@ internal static class Program
         Log.Information("[CLI/updater]" + "패키지 압축 해제가 완료되었습니다. Version={0}, ExtractedPath={1}", package.Version, packageExtractedPath);
 
         var entries = TryLoadPackageManifestEntries(packageExtractedPath, packageFilePath) ?? throw new FileNotFoundException("패키지 manifest 파일을 찾을 수 없습니다.", packageExtractedPath);
+
+        using (var hashStream = File.OpenRead(packageFilePath))
+        {
+            var extractedMarker = new ExtractedPackageMarker(package.Version, Convert.ToHexString(SHA256.HashData(hashStream)).ToLowerInvariant(), new FileInfo(packageFilePath).Length);
+            File.WriteAllText(markerFilePath, JsonSerializer.Serialize(extractedMarker), Encoding.UTF8);
+        }
+
         return new PreparedPackageContext(package, packageExtractedPath, entries);
     }
+
+    private static bool IsExtractedCacheTrusted(string markerFilePath, UpdatePackageDescriptor package, bool maintenanceMode)
+    {
+        if (File.Exists(markerFilePath) == false)
+        {
+            return false;
+        }
+
+        ExtractedPackageMarker? marker;
+        try
+        {
+            marker = JsonSerializer.Deserialize<ExtractedPackageMarker>(File.ReadAllText(markerFilePath, Encoding.UTF8));
+        }
+        catch (Exception exception) when (exception is JsonException or IOException)
+        {
+            return false;
+        }
+
+        if (marker == null || string.IsNullOrWhiteSpace(marker.PackageSha256) == true)
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(package.PackageSha256) == false)
+        {
+            return string.Equals(marker.PackageSha256, package.PackageSha256, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return maintenanceMode == true;
+    }
+
+    private static void CleanupAfterSuccess(string downloadsRoot, string extractedRoot, string backupBaseRoot, IReadOnlyList<UpdatePackageDescriptor> appliedPackages)
+    {
+        foreach (var package in appliedPackages)
+        {
+            var packageKey = SanitizeFileName(package.Version);
+            TryDelete(() => DeleteDirectoryIfExists(Path.Combine(extractedRoot, packageKey)), "extracted", package.Version);
+            TryDelete(() => DeleteFileIfExists(Path.Combine(extractedRoot, packageKey + ExtractedMarkerSuffix)), "extracted marker", package.Version);
+            TryDelete(() => DeleteDirectoryIfExists(Path.Combine(downloadsRoot, packageKey)), "downloads", package.Version);
+        }
+
+        TryDelete(() =>
+        {
+            if (Directory.Exists(backupBaseRoot) == false)
+            {
+                return;
+            }
+
+            var staleBackups = Directory.GetDirectories(backupBaseRoot)
+                .Where(path => BackupDirectoryNameRegex().IsMatch(Path.GetFileName(path)) == true)
+                .OrderByDescending(path => Path.GetFileName(path), StringComparer.Ordinal)
+                .Skip(BackupRetentionCount)
+                .ToList();
+            foreach (var staleBackup in staleBackups)
+            {
+                Directory.Delete(staleBackup, true);
+                Log.Information("[CLI/updater]" + "오래된 backup 디렉토리를 삭제했습니다. BackupPath={0}", staleBackup);
+            }
+        }, "backup", "retention");
+
+        static void TryDelete(Action action, string target, string version)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                Log.Warning(exception, "[CLI/updater]" + "정리에 실패했습니다. Target={0}, Version={1}", target, version);
+            }
+        }
+
+        static void DeleteDirectoryIfExists(string path)
+        {
+            if (Directory.Exists(path) == true)
+            {
+                Directory.Delete(path, true);
+            }
+        }
+
+        static void DeleteFileIfExists(string path)
+        {
+            if (File.Exists(path) == true)
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [GeneratedRegex(@"^\d{14}$")]
+    private static partial Regex BackupDirectoryNameRegex();
+
+    private sealed record ExtractedPackageMarker(string Version, string PackageSha256, long PackageSize);
 
     private static IReadOnlyList<PackageManifestEntry>? TryLoadPackageManifestEntries(string packageExtractedPath, string? packageFilePath)
     {

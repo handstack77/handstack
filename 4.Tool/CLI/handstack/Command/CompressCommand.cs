@@ -20,7 +20,7 @@ namespace handstack
                 optionDirectory, optionFile, optionKey
             };
 
-            subCommandCompress.SetAction((parseResult) =>
+            subCommandCompress.SetAction((parseResult) => CommandExit.Run("compress", () =>
             {
                 var directory = parseResult.GetValue(optionDirectory);
                 var file = parseResult.GetValue(optionFile);
@@ -55,13 +55,17 @@ namespace handstack
                     else
                     {
                         Log.Information($"directory:{directory?.FullName.Replace("\\", "/")}, file:{file?.FullName.Replace("\\", "/")} 확인이 필요합니다");
+                        return CommandExit.Failure;
                     }
                 }
                 catch (Exception exception)
                 {
                     Log.Error(exception, $"compress 오류");
+                    return CommandExit.Failure;
                 }
-            });
+
+                return CommandExit.Success;
+            }));
 
             rootCommand.Add(subCommandCompress);
         }

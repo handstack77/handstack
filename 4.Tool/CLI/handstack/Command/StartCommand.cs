@@ -21,7 +21,7 @@ namespace handstack
                 optionAckFile, optionArguments, optionAppSettingFile
             };
 
-            subCommandStart.SetAction((parseResult) =>
+            subCommandStart.SetAction((parseResult) => CommandExit.Run("start", () =>
             {
                 var ackFile = parseResult.GetValue(optionAckFile);
                 var arguments = parseResult.GetValue(optionArguments);
@@ -41,6 +41,7 @@ namespace handstack
                         catch (Exception exception)
                         {
                             Log.Error(exception, $"settingFilePath: {settingFilePath} 확인 필요");
+                            return CommandExit.Failure;
                         }
                     }
 
@@ -62,8 +63,11 @@ namespace handstack
                 else
                 {
                     Log.Information($"ackFile:{ackFile?.FullName.Replace("\\", "/")} 파일 확인이 필요합니다");
+                    return CommandExit.Failure;
                 }
-            });
+
+                return CommandExit.Success;
+            }));
 
             rootCommand.Add(subCommandStart);
         }

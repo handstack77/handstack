@@ -17,7 +17,7 @@ namespace handstack
                 optionFile, optionValue
             };
 
-            subCommandPublicKey.SetAction((parseResult) =>
+            subCommandPublicKey.SetAction((parseResult) => CommandExit.Run("publickey", () =>
             {
                 var ddlFile = parseResult.GetValue(optionFile);
 
@@ -25,6 +25,7 @@ namespace handstack
                 if (string.IsNullOrWhiteSpace(ddlFilePath) == true || File.Exists(ddlFilePath) == false)
                 {
                     Console.Error.WriteLine($"관리형 DLL 파일을 찾을 수 없습니다: {ddlFilePath}");
+                    return CommandExit.Failure;
                 }
 
                 try
@@ -64,16 +65,21 @@ namespace handstack
                 catch (BadImageFormatException)
                 {
                     Console.Error.WriteLine(".NET 어셈블리가 아닙니다(네이티브 DLL 또는 손상된 파일).");
+                    return CommandExit.Failure;
                 }
                 catch (FileLoadException ex)
                 {
                     Console.Error.WriteLine("어셈블리 메타데이터를 읽을 수 없습니다: " + ex.Message);
+                    return CommandExit.Failure;
                 }
                 catch (Exception ex)
                 {
                     Console.Error.WriteLine("예기치 않은 오류: " + ex.Message);
+                    return CommandExit.Failure;
                 }
-            });
+
+                return CommandExit.Success;
+            }));
 
             rootCommand.Add(subCommandPublicKey);
         }

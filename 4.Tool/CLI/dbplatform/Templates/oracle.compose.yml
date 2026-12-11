@@ -6,7 +6,7 @@ services:
     environment:
       ORACLE_PWD: ${DB_PASSWORD}
     ports:
-      - "${HOST_PORT}:1521"
+      - "${BIND_ADDRESS:-127.0.0.1}:${HOST_PORT}:1521"
     volumes:
       - dbp_${TENANT_ID}_oracle_data:/opt/oracle/oradata
       - ./backups:/backups

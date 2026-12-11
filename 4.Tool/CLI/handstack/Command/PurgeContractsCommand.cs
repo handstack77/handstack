@@ -21,7 +21,7 @@ namespace handstack
                 optionAckFile, optionDirectory
             };
 
-            subCommandPurgeContracts.SetAction((parseResult) =>
+            subCommandPurgeContracts.SetAction((parseResult) => CommandExit.Run("purgecontracts", () =>
             {
                 var ackFile = parseResult.GetValue(optionAckFile);
                 var directory = parseResult.GetValue(optionDirectory);
@@ -56,13 +56,17 @@ namespace handstack
                     catch (Exception exception)
                     {
                         Log.Error(exception, $"purgecontracts 오류");
+                        return CommandExit.Failure;
                     }
                 }
                 else
                 {
                     Log.Information($"ackFile:{ackFile?.FullName.Replace("\\", "/")} 파일 확인 또는 settings:{directory?.FullName.Replace("\\", "/")} 파일 확인이 필요합니다");
+                    return CommandExit.Failure;
                 }
-            });
+
+                return CommandExit.Success;
+            }));
 
             rootCommand.Add(subCommandPurgeContracts);
         }

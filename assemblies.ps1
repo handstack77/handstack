@@ -16,7 +16,15 @@
 # 사용법:
 #   Windows: ./assemblies.ps1 또는 pwsh ./assemblies.ps1
 #   macOS/Linux: ./assemblies.ps1 또는 pwsh ./assemblies.ps1
+#   서명 키(.snk)가 없는 환경에서 서명 없이 만들려면: ./assemblies.ps1 -AllowUnsigned
+#
+# 동작:
+#   임시 폴더에 Debug/Release를 모두 빌드하고 전부 성공했을 때만
+#   3.Infrastructure/Assemblies를 교체합니다. 실패하면 기존 DLL을 그대로 둡니다.
 
+param(
+    [switch]$AllowUnsigned
+)
 
 $ErrorActionPreference = "Stop"
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -46,9 +54,12 @@ Push-Location $scriptRoot
 # Assemblies 출력 루트 디렉터리
 $assembliesDir = [System.IO.Path]::Combine("3.Infrastructure", "Assemblies")
 
+# 빌드 중간 결과를 모으는 임시 디렉터리 (전부 성공하면 Assemblies로 교체)
+$stagingDir = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "handstack-assemblies-" + [System.Guid]::NewGuid().ToString("N"))
+
 # Debug/Release 출력 디렉터리
-$debugOutputDir = [System.IO.Path]::Combine($assembliesDir, "Debug")
-$releaseOutputDir = [System.IO.Path]::Combine($assembliesDir, "Release")
+$debugOutputDir = [System.IO.Path]::Combine($stagingDir, "Debug")
+$releaseOutputDir = [System.IO.Path]::Combine($stagingDir, "Release")
 
 # 빌드 대상 프로젝트
 $projectNames = @(
@@ -68,16 +79,14 @@ try {
         throw "dotnet 명령을 찾을 수 없습니다."
     }
 
-    # 기존 Assemblies 디렉터리 삭제
-    if (Test-Path $assembliesDir) {
-        Write-Host "[assemblies] 기존 Assemblies 디렉터리 삭제 중: $assembliesDir"
-        Remove-Item -Path $assembliesDir -Recurse -Force
-    }
-
-    # 어셈블리 서명 활성화
+    # 어셈블리 서명 활성화 (실패해도 finally에서 원복하도록 먼저 표시)
     Write-Host "[assemblies] 어셈블리 서명 활성화 중..."
-    Invoke-ExternalCommand -Command "node" -Arguments @("signassembly.js", "true") -ErrorMessage "어셈블리 서명 활성화 실패"
     $signingEnabled = $true
+    $signArguments = @("signassembly.js", "true")
+    if ($AllowUnsigned) {
+        $signArguments += "--allow-unsigned"
+    }
+    Invoke-ExternalCommand -Command "node" -Arguments $signArguments -ErrorMessage "어셈블리 서명 활성화 실패 (서명 키가 없으면 -AllowUnsigned 로 서명 없이 진행할 수 있습니다)"
 
     # Debug 구성 빌드
     Write-Host "[assemblies] Debug 구성 빌드 시작..."
@@ -97,6 +106,13 @@ try {
     }
     Write-Host "[assemblies] Release 구성 빌드 완료"
 
+    # 모든 빌드가 성공했으므로 기존 Assemblies를 교체
+    if (Test-Path $assembliesDir) {
+        Write-Host "[assemblies] 기존 Assemblies 디렉터리 교체 중: $assembliesDir"
+        Remove-Item -Path $assembliesDir -Recurse -Force
+    }
+    Move-Item -Path $stagingDir -Destination $assembliesDir
+
     Write-Host "[assemblies] 모든 어셈블리 빌드가 완료되었습니다."
 }
 catch {
@@ -107,6 +123,13 @@ finally {
     if ($signingEnabled) {
         Write-Host "[assemblies] 어셈블리 서명 비활성화 중..."
         & node signassembly.js false | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning "[assemblies] 서명 원복에 실패했습니다. git status 로 3.Infrastructure/*/*.csproj 의 SignAssembly 값을 확인하세요."
+        }
+    }
+
+    if (Test-Path $stagingDir) {
+        Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     Pop-Location

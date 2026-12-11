@@ -3,9 +3,9 @@
         {
             "key": "copy",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/dbclient",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/dbclient",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/dbclient/task.bat copy"
+                "${HANDSTACK_SRC}/2.Modules/dbclient/task.bat copy"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -15,9 +15,9 @@
         {
             "key": "run",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/dbclient",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/dbclient",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/dbclient/task.bat run"
+                "${HANDSTACK_SRC}/2.Modules/dbclient/task.bat run"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -29,9 +29,9 @@
         {
             "key": "copy",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/function",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/function",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/function/task.bat copy"
+                "${HANDSTACK_SRC}/2.Modules/function/task.bat copy"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -41,9 +41,9 @@
         {
             "key": "run",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/function",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/function",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/function/task.bat run"
+                "${HANDSTACK_SRC}/2.Modules/function/task.bat run"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -55,9 +55,9 @@
         {
             "key": "copy",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/logger",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/logger",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/logger/task.bat copy"
+                "${HANDSTACK_SRC}/2.Modules/logger/task.bat copy"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -67,9 +67,9 @@
         {
             "key": "run",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/logger",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/logger",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/logger/task.bat run"
+                "${HANDSTACK_SRC}/2.Modules/logger/task.bat run"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -81,9 +81,9 @@
         {
             "key": "copy",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/openapi",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/openapi",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/openapi/task.bat copy"
+                "${HANDSTACK_SRC}/2.Modules/openapi/task.bat copy"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -93,9 +93,9 @@
         {
             "key": "run",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/openapi",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/openapi",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/openapi/task.bat run"
+                "${HANDSTACK_SRC}/2.Modules/openapi/task.bat run"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -107,9 +107,9 @@
         {
             "key": "copy",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/repository",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/repository",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/repository/task.bat copy"
+                "${HANDSTACK_SRC}/2.Modules/repository/task.bat copy"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -119,9 +119,9 @@
         {
             "key": "run",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/repository",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/repository",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/repository/task.bat run"
+                "${HANDSTACK_SRC}/2.Modules/repository/task.bat run"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -133,9 +133,9 @@
         {
             "key": "copy",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/transact",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/transact",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/transact/task.bat copy"
+                "${HANDSTACK_SRC}/2.Modules/transact/task.bat copy"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -145,9 +145,9 @@
         {
             "key": "run",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/transact",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/transact",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/transact/task.bat run"
+                "${HANDSTACK_SRC}/2.Modules/transact/task.bat run"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -159,9 +159,9 @@
         {
             "key": "copy",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/wwwroot",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/wwwroot",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/wwwroot/task.bat copy"
+                "${HANDSTACK_SRC}/2.Modules/wwwroot/task.bat copy"
             ],
             "environments": {
                 "TASK_SETTING": "development",
@@ -171,9 +171,9 @@
         {
             "key": "run",
             "os": "windows",
-            "basepath": "C:/projects/handstack77/handstack/2.Modules/wwwroot",
+            "basepath": "${HANDSTACK_SRC}/2.Modules/wwwroot",
             "commands": [
-                "C:/projects/handstack77/handstack/2.Modules/wwwroot/task.bat run"
+                "${HANDSTACK_SRC}/2.Modules/wwwroot/task.bat run"
             ],
             "environments": {
                 "TASK_SETTING": "development",

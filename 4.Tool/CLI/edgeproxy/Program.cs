@@ -17,6 +17,7 @@ namespace edgeproxy
     public class Program
     {
         private static Process? ackProcess;
+        private static bool isAckStartedByEdgeProxy;
 
         public static void Main(string[] args)
         {
@@ -71,11 +72,13 @@ namespace edgeproxy
                     };
 
                     ackProcess = Process.Start(processInfo);
+                    isAckStartedByEdgeProxy = ackProcess != null;
                 }
             }
             else
             {
                 ackProcess = processes.FirstOrDefault();
+                isAckStartedByEdgeProxy = false;
             }
 
             var ackProcessExit = args.FirstOrDefault(arg => arg.StartsWith("--ackexit="))?.Split('=')[1];
@@ -84,7 +87,7 @@ namespace edgeproxy
                 isAckProcessExit = true;
             }
 
-            if (isAckProcessExit == true)
+            if (isAckProcessExit == true && isAckStartedByEdgeProxy == true)
             {
                 AppDomain.CurrentDomain.ProcessExit += (s, e) =>
                 {

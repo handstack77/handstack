@@ -19,7 +19,7 @@ namespace handstack
                 optionFile, optionDirectory, optionOptions
             };
 
-            subCommandExtract.SetAction((parseResult) =>
+            subCommandExtract.SetAction((parseResult) => CommandExit.Run("extract", () =>
             {
                 var file = parseResult.GetValue(optionFile);
                 var directory = parseResult.GetValue(optionDirectory);
@@ -39,13 +39,17 @@ namespace handstack
                     else
                     {
                         Log.Information($"directory:{directory?.FullName.Replace("\\", "/")}, file:{file?.FullName.Replace("\\", "/")} 확인이 필요합니다");
+                        return CommandExit.Failure;
                     }
                 }
                 catch (Exception exception)
                 {
                     Log.Error(exception, $"extract 오류");
+                    return CommandExit.Failure;
                 }
-            });
+
+                return CommandExit.Success;
+            }));
 
             rootCommand.Add(subCommandExtract);
         }

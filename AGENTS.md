@@ -59,9 +59,9 @@
 7. `build.*`, `publish.*`, `4.Tool/CLI/handstack/Command/HandstackCommandRegistry.cs`
 
 ## 실행 명령
-- 전제 도구: Node.js `20.12.2+`, `gulp-cli`, `curl`, .NET SDK `10.0.x`(배포본은 ASP.NET Core Runtime 10), `install.sh` 개발 모드는 `rsync`. `install.*`는 구성 전에 없는 도구를 자동 설치하고(`install.bat`은 `install.ps1 -PrerequisitesOnly`에 위임, Windows는 UAC 1회), 기존 Node.js가 24 미만이면 영향을 안내한 뒤 24 LTS 최신 패치 설치를 시도하고 실행 버전을 확인한다(nvm/nvm-windows가 관리하면 nvm으로 설치·전환). `--check-only`/`-CheckOnly`/`HANDSTACK_SKIP_PREREQUISITES=1`은 자동 설치를 끈다. `Microsoft.Web.LibraryManager.Cli` 설치 실패는 경고만 남긴다.
+- 전제 도구: Node.js `20.12.2+`, `gulp-cli`, `curl`, .NET SDK `10.0.x`(배포본은 ASP.NET Core Runtime 10), `install.sh` 개발 모드는 `rsync`. `install.*`는 구성 전에 없는 도구를 자동 설치하고(`install.bat`은 전체를 `install.ps1`에 위임하고 `--check-only`만 `-PrerequisitesOnly -CheckOnly`로 전달, Windows는 UAC 1회), 기존 Node.js가 24 미만이면 영향을 안내한 뒤 24 LTS 최신 패치 설치를 시도하고 실행 버전을 확인한다(nvm/nvm-windows가 관리하면 nvm으로 설치·전환). `--check-only`/`-CheckOnly`/`HANDSTACK_SKIP_PREREQUISITES=1`은 자동 설치를 끈다. `Microsoft.Web.LibraryManager.Cli` 설치 실패는 경고만 남긴다.
 - 환경 설정/설치: `./env.ps1`, `./install.ps1` (`.bat`, `.sh` 대응). 기본값은 `HANDSTACK_SRC=<저장소>`, `HANDSTACK_HOME=../build/handstack`다.
-- 공통 인프라 DLL 재생성: `./assemblies.ps1`. `HandStack.Core`, `Data`, `Web`을 Debug/Release로 다시 만들고 `3.Infrastructure/Assemblies`를 교체하므로 인프라 변경 시에만 실행하고 diff를 확인한다.
+- 공통 인프라 DLL 재생성: `./assemblies.ps1`(`.bat`은 이 스크립트에 위임). `HandStack.Core`, `Data`, `Web`을 임시 폴더에 Debug/Release로 만들고 전부 성공했을 때만 `3.Infrastructure/Assemblies`를 교체하므로 인프라 변경 시에만 실행하고 diff를 확인한다. 서명 키(`../secrets/*.snk`)가 없으면 실패하며 `-AllowUnsigned`(`.bat/.sh`는 `--allow-unsigned`)를 주면 서명 없이 만든다.
 - PowerShell 기본 빌드: `./build.ps1`. 솔루션 전체 restore/clean 후 명시된 프로젝트를 Debug로 빌드한다.
 - `ack` 로컬 실행: `dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,graphclient,function,command,prompter`
 - 기타 호스트: `dotnet run --project 1.WebHost/agent/agent.csproj`, `dotnet run --project 1.WebHost/deploy/deploy.csproj`, `dotnet run --project 1.WebHost/forbes/forbes.csproj`
@@ -72,7 +72,7 @@
 - 배포 후 제어: `handstack start --ack=%HANDSTACK_HOME%/app/ack.exe --arguments="--port=8421"`, `handstack stop --port=8421`
 
 ## 빌드·배포 스크립트의 현재 범위
-- `build.ps1`은 10개 모듈(`forwarder` 포함), `ack/agent/deploy/forbes`, 9개 CLI를 빌드한다. `rdy`, `excludedportrange`, `node-cli`는 별도 검증이 필요하다.
+- `build.ps1`은 `ack`를 가장 먼저 빌드한 뒤 10개 모듈(`forwarder` 포함), `agent/deploy/forbes`, 9개 CLI를 빌드한다(모듈 PostBuild가 `HANDSTACK_HOME/app`의 DLL과 겹치는 파일을 지우므로 `ack`가 먼저여야 빈 HOME의 첫 빌드부터 같은 산출물이 나온다). `rdy`, `excludedportrange`, `node-cli`는 별도 검증이 필요하다.
 - OS별 스크립트 목록은 현재 완전히 같지 않다. `build.sh`와 `build.bat`은 `forwarder`를 포함하지만 `publish-package`를 제외한다. `ack`는 요청한 모듈이 로드되지 않으면 시작하지 않으므로 기본 `LoadModules`의 모듈은 모두 빌드되어야 한다. 스크립트를 수정할 때 `.ps1/.bat/.sh`의 의도된 동등성을 함께 검토한다.
 - `publish.ps1`은 `ack`, 10개 모듈 전체, `bundling/dotnet-installer/edgeproxy/dbplatform/handsonapp/updater/handstack/ports/publish-package`를 패키징한다. `agent`, `deploy`, `forbes` 구문은 주석 상태이며 `rdy`, `excludedportrange`, `node-cli`도 포함하지 않는다.
 - `publish.bat`/`publish.sh`는 현재 `publish-package`를 포함하지 않는다. 배포 검증은 실제 대상 OS의 스크립트를 기준으로 하고, 다른 변형과 차이가 의도된 것인지 기록한다.
@@ -85,7 +85,7 @@
 - `rdy`, `forwarder`, `excludedportrange`, `node-cli` 또는 스크립트 기본 목록에서 빠진 프로젝트를 수정하면 해당 프로젝트/도구를 직접 빌드하거나 실행한다.
 - `ack`, `module.json`, `ModuleInitializer`, 계약, 라우팅 변경은 `ack`를 필요한 모듈로 기동하고 `/checkip` 및 대상 API를 확인한다. 거래 변경은 가능하면 `/transact/api/transaction/execute`에서 실제 실행 모듈까지 확인한다.
 - `agent`는 기본 8422 포트의 상태/대상 API, `deploy`는 8520의 `/release/manifest.json`, `forbes`는 8420의 정적 파일/동기화 경로를 스모크 테스트한다.
-- CLI 변경은 `dotnet run --project <cli.csproj> -- <args>` 또는 빌드된 실행 파일로 해당 명령을 검증한다. `handstack stop`을 인자 없이 실행하면 여러 프로세스를 종료할 수 있으므로 테스트에서 사용하지 않는다.
+- CLI 변경은 `dotnet run --project <cli.csproj> -- <args>` 또는 빌드된 실행 파일로 해당 명령을 검증한다. `handstack stop`은 `--pid`, `--port`, `--all` 중 하나가 필수이고 대상은 `ack` 프로세스(`ack`, `dotnet ack.dll`)로 한정된다. `--all`은 이 PC의 모든 ack를 종료하므로 테스트에서는 `--port`/`--pid`를 사용한다.
 - 정적 자산이나 Gulp 작업 변경은 해당 `npm`/`gulp` 빌드를 실행하고 산출물을 확인한다. 배포/업데이트 변경은 실제 대상 OS의 `publish.*`와 필요 시 `publish-package`/`updater` 흐름까지 확인한다.
 
 ## 핵심 위치

@@ -8,9 +8,40 @@ namespace dbplatform.Services;
 
 internal sealed partial class TenantService(DockerRunner dockerRunner)
 {
-    private static readonly string AppRoot = Path.Combine(AppContext.BaseDirectory, "dbp");
+    private const string DataRootEnvironmentVariable = "HANDSTACK_HOME";
+
+    private static string AppRoot = string.Empty;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+
+    public static void ConfigureRoot(string? rootOption)
+    {
+        string root;
+        if (!string.IsNullOrWhiteSpace(rootOption))
+        {
+            root = rootOption;
+        }
+        else
+        {
+            var handstackHome = Environment.GetEnvironmentVariable(DataRootEnvironmentVariable);
+            if (string.IsNullOrWhiteSpace(handstackHome))
+            {
+                throw new CliException($"{DataRootEnvironmentVariable} 환경 변수가 설정되지 않았습니다. 환경 변수를 설정하거나 --root 옵션으로 데이터 경로를 지정하세요.");
+            }
+
+            root = Path.Combine(handstackHome, "data", "dbp");
+        }
+
+        AppRoot = Path.GetFullPath(root);
+
+        var legacyTenantsRoot = Path.Combine(AppContext.BaseDirectory, "dbp", "tenants");
+        if (Directory.Exists(legacyTenantsRoot)
+            && !string.Equals(Path.GetFullPath(Path.Combine(AppRoot, "tenants")), Path.GetFullPath(legacyTenantsRoot), StringComparison.OrdinalIgnoreCase)
+            && Directory.EnumerateDirectories(legacyTenantsRoot).Any())
+        {
+            Console.Error.WriteLine($"안내: 이전 위치({legacyTenantsRoot})에 기존 사업자 데이터가 있습니다. 새 위치({AppRoot})로 옮기거나 --root=\"{Path.GetDirectoryName(legacyTenantsRoot)}\" 옵션으로 계속 사용하세요.");
+        }
+    }
 
     public async Task<int> CreateAsync(
         string tenant,
@@ -19,9 +50,12 @@ internal sealed partial class TenantService(DockerRunner dockerRunner)
         string userValue,
         string password,
         string? portValue,
+        string? bindValue,
         CancellationToken cancellationToken)
     {
         tenant = ValidateTenant(tenant);
+        ValidatePassword(password);
+        var bindAddress = ValidateBindAddress(bindValue);
         var engine = DbEngine.Parse(engineValue);
         var database = ValidateName(databaseValue, "데이터베이스 이름");
         var user = ValidateName(userValue, "사용자 이름");
@@ -39,39 +73,81 @@ internal sealed partial class TenantService(DockerRunner dockerRunner)
         }
 
         Directory.CreateDirectory(tenantDir);
-        Directory.CreateDirectory(Path.Combine(tenantDir, "backups"));
 
-        var containerName = $"dbp_{tenant}_{engine.Id}";
-        var metadata = new TenantMetadata(tenant, engine.Id, database, user, port, containerName, DateTimeOffset.UtcNow);
-        await File.WriteAllTextAsync(Path.Combine(tenantDir, ".env"), BuildEnv(engine, metadata, password), Encoding.UTF8, cancellationToken);
-        await File.WriteAllTextAsync(Path.Combine(tenantDir, "compose.yml"), BuildCompose(engine, metadata), Encoding.UTF8, cancellationToken);
-        await File.WriteAllTextAsync(
-            Path.Combine(tenantDir, "metadata.json"),
-            JsonSerializer.Serialize(metadata, JsonOptions),
-            Encoding.UTF8,
-            cancellationToken);
+        var projectName = ProjectName(tenant, engine.Id);
+        int code;
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(tenantDir, "backups"));
 
-        Console.WriteLine($"사업자 '{tenant}' 서비스를 생성했습니다. 경로: {tenantDir}");
-        var code = await dockerRunner.ComposeAsync(tenantDir, ProjectName(tenant, engine.Id), "up", "-d");
+            var containerName = $"dbp_{tenant}_{engine.Id}";
+            var metadata = new TenantMetadata(tenant, engine.Id, database, user, port, containerName, DateTimeOffset.UtcNow);
+            await File.WriteAllTextAsync(Path.Combine(tenantDir, ".env"), BuildEnv(engine, metadata, password, bindAddress), Encoding.UTF8, cancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(tenantDir, "compose.yml"), BuildCompose(engine, metadata), Encoding.UTF8, cancellationToken);
+            await File.WriteAllTextAsync(
+                Path.Combine(tenantDir, "metadata.json"),
+                JsonSerializer.Serialize(metadata, JsonOptions),
+                Encoding.UTF8,
+                cancellationToken);
+
+            Console.WriteLine($"사업자 '{tenant}' 서비스를 생성했습니다. 경로: {tenantDir}");
+            code = await dockerRunner.ComposeAsync(tenantDir, projectName, "up", "-d");
+            if (code == 0)
+            {
+                if (engine.Id == "sqlserver")
+                {
+                    await InitializeSqlServerAsync(metadata, password, cancellationToken);
+                }
+                else if (engine.Id == "oracle")
+                {
+                    await InitializeOracleAsync(metadata, password, cancellationToken);
+                }
+                else
+                {
+                    await WaitUntilReadyAsync(metadata, cancellationToken);
+                }
+            }
+        }
+        catch
+        {
+            await RollbackCreateAsync(tenantDir, projectName);
+            throw;
+        }
+
         if (code != 0)
         {
-            return code;
+            await RollbackCreateAsync(tenantDir, projectName);
         }
 
-        if (engine.Id == "sqlserver")
+        return code;
+    }
+
+    private async Task RollbackCreateAsync(string tenantDir, string projectName)
+    {
+        try
         {
-            await InitializeSqlServerAsync(metadata, password, cancellationToken);
+            if (File.Exists(Path.Combine(tenantDir, "compose.yml")) && File.Exists(Path.Combine(tenantDir, ".env")))
+            {
+                await dockerRunner.ComposeAsync(tenantDir, projectName, "down", "-v");
+            }
         }
-        else if (engine.Id == "oracle")
+        catch (Exception exception)
         {
-            await InitializeOracleAsync(metadata, password, cancellationToken);
-        }
-        else
-        {
-            await WaitUntilReadyAsync(metadata, cancellationToken);
+            Console.Error.WriteLine($"경고: 생성 실패 후 Docker 리소스를 정리하지 못했습니다. {exception.Message}");
         }
 
-        return 0;
+        try
+        {
+            if (Directory.Exists(tenantDir))
+            {
+                Directory.Delete(tenantDir, recursive: true);
+                Console.Error.WriteLine($"생성에 실패하여 관리 파일을 정리했습니다: {tenantDir}");
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine($"경고: 생성 실패 후 관리 파일을 정리하지 못했습니다. 수동으로 삭제한 뒤 다시 시도하세요: {tenantDir} ({exception.Message})");
+        }
     }
 
     public Task<int> StartAsync(string tenant, CancellationToken cancellationToken) => ComposeAsync(tenant, cancellationToken, "up", "-d");
@@ -84,7 +160,7 @@ internal sealed partial class TenantService(DockerRunner dockerRunner)
 
     public Task<int> ListAsync(CancellationToken cancellationToken)
     {
-        if (!Directory.Exists(AppRoot))
+        if (!Directory.Exists(Path.Combine(AppRoot, "tenants")))
         {
             Console.WriteLine("등록된 사업자가 없습니다.");
             return Task.FromResult(0);
@@ -340,12 +416,13 @@ internal sealed partial class TenantService(DockerRunner dockerRunner)
         throw new CliException("Oracle XE가 300초 안에 준비되지 않았습니다.");
     }
 
-    private static string BuildEnv(DbEngine engine, TenantMetadata metadata, string password)
+    private static string BuildEnv(DbEngine engine, TenantMetadata metadata, string password, string bindAddress)
     {
         var lines = new List<string>
         {
             $"TENANT_ID={metadata.Tenant}",
             $"CONTAINER_NAME={metadata.ContainerName}",
+            $"BIND_ADDRESS={bindAddress}",
             $"HOST_PORT={metadata.Port}",
             $"DB_NAME={metadata.Database}",
             $"DB_USER={metadata.User}",
@@ -536,6 +613,29 @@ internal sealed partial class TenantService(DockerRunner dockerRunner)
         }
 
         return value;
+    }
+
+    private static void ValidatePassword(string password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Contains('\r') || password.Contains('\n'))
+        {
+            throw new CliException("비밀번호는 비어 있거나 줄바꿈을 포함할 수 없습니다.");
+        }
+    }
+
+    private static string ValidateBindAddress(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "127.0.0.1";
+        }
+
+        if (!System.Net.IPAddress.TryParse(value, out var address) || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+        {
+            throw new CliException($"--bind 값은 IPv4 주소여야 합니다: '{value}'. 같은 PC에서만 접근하려면 127.0.0.1, 모든 인터페이스에 공개하려면 0.0.0.0을 사용하세요.");
+        }
+
+        return address.ToString();
     }
 
     private static string ValidateName(string value, string label)

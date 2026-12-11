@@ -6,6 +6,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 PROJECTS=(
+  "1.WebHost/ack/ack.csproj"
   "2.Modules/command/command.csproj"
   "2.Modules/prompter/prompter.csproj"
   "2.Modules/dbclient/dbclient.csproj"
@@ -16,7 +17,6 @@ PROJECTS=(
   "2.Modules/repository/repository.csproj"
   "2.Modules/transact/transact.csproj"
   "2.Modules/wwwroot/wwwroot.csproj"
-  "1.WebHost/ack/ack.csproj"
   "1.WebHost/agent/agent.csproj"
   "1.WebHost/deploy/deploy.csproj"
   "1.WebHost/forbes/forbes.csproj"
