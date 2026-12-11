@@ -238,6 +238,12 @@ namespace transact.Areas.transact.Controllers
                     return LoggingAndReturn(response, transactionWorkID, "N", null);
                 }
 
+                if (ModuleConfiguration.IsServerEnvironment(request.Environment) == false)
+                {
+                    response.ExceptionText = $"입력 전문 '{request.Environment}' 환경정보 구분코드가 서버 실행 환경 '{GlobalConfiguration.RunningEnvironment}'과 다름";
+                    return LoggingAndReturn(response, transactionWorkID, "N", null);
+                }
+
                 var isAllowWorkflowRequestTransaction = false;
                 if (ModuleConfiguration.AllowRequestTransactions.ContainsKey("*") == true)
                 {
@@ -1560,7 +1566,7 @@ namespace transact.Areas.transact.Controllers
                                         }
 
                                         var outputContracts = step.ServiceOutputs.Count > 0 ? step.ServiceOutputs : targetInfo.Outputs;
-                                        var applicationResponse = await transactClient.RequestDataTransactionAsync(stepRequestForRoute, targetInfo, transactionObject, inputContracts, outputContracts);
+                                        var applicationResponse = await transactClient.RequestDataTransactionAsync(stepRequestForRoute, targetInfo, transactionObject, inputContracts, outputContracts, HttpContext.RequestAborted);
                                         if (!string.IsNullOrWhiteSpace(applicationResponse.ExceptionText))
                                         {
                                             stepResult.ExceptionText = applicationResponse.ExceptionText;

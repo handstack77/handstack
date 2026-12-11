@@ -55,7 +55,8 @@
 - `ModuleLogFilePath`: `IsLogServer=false`일 때 거래 로그를 남기는 파일 경로(기본값 `transaction.log`, 일 단위 롤링). `IsLogServer=true`이면 사용하지 않습니다.
 - `IsTransactAggregateRolling`: 주간별 집계 SQLite 롤오버 사용 여부
 - `TransactAggregateDeleteOldCronTime`: 비-롤링 모드에서 moved 집계 데이터 삭제 주기(cron)
-- `PublicTransactions`, `AvailableEnvironment`: 외부 공개/환경 허용 범위. `AvailableEnvironment`는 배열(`["D", "S"]`) 또는 쉼표로 구분한 문자열(`"D,S"`)을 받습니다.
+- `PublicTransactions`, `AvailableEnvironment`: 외부 공개/환경 허용 범위. `AvailableEnvironment`는 배열(`["D", "S"]`) 또는 쉼표로 구분한 문자열(`"D,S"`)을 받습니다. 환경 코드는 `P`(운영), `D`(개발), `S`(스테이징), `T`(테스트)이며 기본 `module.json`은 네 코드를 모두 허용하고 `RoutingCommandUri`에 `P`, `D`, `S`, `T`별 키를 둡니다.
+- `EnforceServerEnvironment`: 기본 `false`. `true`이면 요청 `environment`가 서버 실행 환경(`GlobalConfiguration.RunningEnvironment`)과 다른 거래를 `환경정보 구분코드가 서버 실행 환경과 다름` 오류로 거부합니다. 시작할 때 `AvailableEnvironment`에는 있지만 `RoutingCommandUri` 키(`앱|프로젝트|CommandType|환경`)가 없는 환경, 또는 그 반대는 경고 로그로 알립니다.
 
 ## 보안 하드닝 (SecurityHardening)
 `TransactionController.Execute`, `WorkflowController.Execute`는 모든 클라이언트 요청의 진입점입니다. 기존 인증/인가/재시도 방지 위에, 자동화된 대량·지능형 공격(엔드포인트 열거, 요청 포맷 역공학, 차분 오라클, 자원 고갈)에 대응하는 서버측 하드닝을 `module.json`의 `ModuleConfig.SecurityHardening`으로 제공합니다.
@@ -77,7 +78,7 @@
 | `MaxDecompressedBytes` | `0` | 입력 복호화/압축 해제 후 크기 상한(0=무제한, 압축 폭탄 방어). 문자 길이 기준 근사치. |
 | `SanitizeErrorText` | `false` | `true`면 상세 오류를 서버 로그에만 남기고 클라이언트 응답 `exceptionText`에는 참조 ID를 포함한 일반 메시지만 반환합니다(차분 오라클 제거). |
 | `RegexTimeoutMilliseconds` | `0` | 권한 검사 정규식 매칭 타임아웃(ms, 0=무제한, ReDoS 방어). |
-| `MaxConcurrentPushTasks` | `0` | `action: "PSH"`의 fire-and-forget 동시 실행 태스크 상한(0=무제한). |
+| `MaxConcurrentPushTasks` | `0` | `action: "PSH"`의 fire-and-forget 동시 실행 태스크 상한(0=무제한). `PSH`는 요청·응답 사본과 새 DI 스코프로 백그라운드에서 실행하며, 실행 오류는 `PushTaskRunner/TryStart` 오류 로그로 남습니다. |
 | `EnforceWorkflowContractGuard` | `false` | `true`면 `X-Workflow-Contract`(1회성 동적 Workflow) 역직렬화 이전에 토큰 없는 호출을 거부하고, `MaxDecompressedBytes>0`이면 계약 헤더 크기 상한도 적용합니다. |
 
 ```jsonc
@@ -112,7 +113,7 @@
 ### 실행 조건
 - 요청의 `action`, `kind`, `system`, `transaction`, `payLoad`, `interface`가 필요합니다.
 - `transaction.dataFormat`이 비어 있으면 `J`로 처리합니다. `J`와 `T`만 허용합니다.
-- `environment`는 `module.json`의 `AvailableEnvironment`에 포함되어야 합니다.
+- `environment`는 `module.json`의 `AvailableEnvironment`에 포함되어야 하며, `EnforceServerEnvironment`가 `true`이면 서버 실행 환경과도 같아야 합니다.
 - `AllowRequestTransactions`, `PublicTransactions`, `AccessScreenID` 규칙을 통과해야 합니다.
 - 계약의 `Services`에서 `transaction.functionID`와 같은 `ServiceID`를 찾을 수 있어야 합니다. `X-Workflow-Contract` 헤더가 없으면 해당 서비스에 `WorkflowSteps`가 있어야 합니다.
 - 요청 헤더 `X-Workflow-Contract`에 `TransactionInfo` 형식의 JSON을 전달하면 해당 요청에서만 실행할 Workflow 정의로 사용합니다. 기존 계약의 허용 거래, 화면 접근, 권한 검증은 그대로 통과해야 합니다.

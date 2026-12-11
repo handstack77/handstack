@@ -46,7 +46,7 @@ namespace transact.Areas.transact.Controllers
     [Route("[area]/api/[controller]")]
     [ApiController]
     [EnableCors]
-    public class TransactionController(IDistributedCache distributedCache, IMemoryCache memoryCache, Serilog.ILogger logger, TransactLoggerClient loggerClient, TransactClient transactClient, IMediator mediator) : BaseController
+    public class TransactionController(IDistributedCache distributedCache, IMemoryCache memoryCache, Serilog.ILogger logger, TransactLoggerClient loggerClient, TransactClient transactClient, IMediator mediator, IServiceScopeFactory serviceScopeFactory) : BaseController
     {
         private TransactLoggerClient loggerClient { get; } = loggerClient;
 
@@ -58,11 +58,12 @@ namespace transact.Areas.transact.Controllers
 
         private readonly IMediator mediator = mediator;
 
+        private readonly IServiceScopeFactory serviceScopeFactory = serviceScopeFactory;
+
         private Serilog.ILogger logger { get; } = logger;
 
         private int transactionRouteCount = 0;
 
-        private static int currentPushTaskCount = 0;
 
         [HttpGet("[action]")]
         public ActionResult Test()
@@ -583,6 +584,12 @@ namespace transact.Areas.transact.Controllers
                     if (ModuleConfiguration.AvailableEnvironment.Count == 0 || ModuleConfiguration.AvailableEnvironment.Contains(request.Environment) == false)
                     {
                         response.ExceptionText = $"'{request.Environment}' 환경정보 구분코드 허용 안됨";
+                        return LoggingAndReturn(response, transactionWorkID, "Y", null);
+                    }
+
+                    if (ModuleConfiguration.IsServerEnvironment(request.Environment) == false)
+                    {
+                        response.ExceptionText = $"'{request.Environment}' 환경정보 구분코드가 서버 실행 환경 '{GlobalConfiguration.RunningEnvironment}'과 다름";
                         return LoggingAndReturn(response, transactionWorkID, "Y", null);
                     }
                 }
@@ -1133,7 +1140,7 @@ namespace transact.Areas.transact.Controllers
 
                     try
                     {
-                        var routeResponse = await transactClient.TransactionRoute(transactionInfo, request);
+                        var routeResponse = await transactClient.TransactionRoute(transactionInfo, request, HttpContext.RequestAborted);
                         transactionResponse = routeResponse.transactionResponse;
                         transactionContent = routeResponse.content;
                         applicationResponse.Acknowledge = transactionResponse.Message.ResponseStatus == "N" ? AcknowledgeType.Success : AcknowledgeType.Failure;
@@ -1264,6 +1271,7 @@ namespace transact.Areas.transact.Controllers
 
                     var inputOffset = 0;
                     var requestInputItems = new Dictionary<string, List<List<DataMapItem>>>();
+                    var requestInputContractIndexes = new List<int>();
                     for (var i = 0; i < inputContracts.Count; i++)
                     {
                         var inputContract = inputContracts[i];
@@ -1341,7 +1349,7 @@ namespace transact.Areas.transact.Controllers
                                 fieldIndex++;
                             }
 
-                            requestInputs.Add(requestInput);
+                            requestInputs.Insert(Math.Min(inputOffset, requestInputs.Count), requestInput);
                         }
                         else
                         {
@@ -1367,6 +1375,7 @@ namespace transact.Areas.transact.Controllers
                         }
 
                         requestInputItems.Add(inputContract.ModelID + i.ToString(), requestInputs.Skip(inputOffset).Take(inputCount).ToList());
+                        requestInputContractIndexes.Add(i);
                         inputOffset += inputCount;
                     }
 
@@ -1377,7 +1386,7 @@ namespace transact.Areas.transact.Controllers
                     {
                         var inputItems = requestInputItem.Value;
 
-                        var inputContract = inputContracts[index];
+                        var inputContract = inputContracts[requestInputContractIndexes[index]];
                         var model = businessModels.GetBusinessModel(inputContract.ModelID);
 
                         if (model == null && inputContract.ModelID != "Unknown" && inputContract.ModelID != "Dynamic")
@@ -1596,33 +1605,15 @@ namespace transact.Areas.transact.Controllers
 
                 if (request.Action == "PSH")
                 {
-                    var maxConcurrentPushTasks = ModuleConfiguration.SecurityHardening.MaxConcurrentPushTasks;
-                    if (maxConcurrentPushTasks > 0 && Interlocked.Increment(ref currentPushTaskCount) > maxConcurrentPushTasks)
+                    if (PushTaskRunner.TryStart(serviceScopeFactory, logger, request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts) == false)
                     {
-                        Interlocked.Decrement(ref currentPushTaskCount);
-                        logger.Warning("[{LogCategory}] [{GlobalID}] " + $"PSH 동시 처리 한도 초과({maxConcurrentPushTasks})", "Transaction/Execute", response.Transaction.GlobalID);
                         response.ExceptionText = "PSH 동시 처리 한도 초과";
-                        return LoggingAndReturn(response, transactionWorkID, "Y", transactionInfo);
                     }
 
-                    _ = Task.Run(async () =>
-                    {
-                        try
-                        {
-                            applicationResponse = await transactClient.ApplicationRequest(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts, applicationResponse);
-                        }
-                        finally
-                        {
-                            if (maxConcurrentPushTasks > 0)
-                            {
-                                Interlocked.Decrement(ref currentPushTaskCount);
-                            }
-                        }
-                    });
                     return LoggingAndReturn(response, transactionWorkID, "Y", transactionInfo);
                 }
 
-                applicationResponse = await transactClient.ApplicationRequest(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts, applicationResponse);
+                applicationResponse = await transactClient.ApplicationRequest(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts, applicationResponse, HttpContext.RequestAborted);
 
                 if (!string.IsNullOrWhiteSpace(applicationResponse.ExceptionText))
                 {

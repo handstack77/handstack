@@ -73,6 +73,8 @@ namespace transact.Entity
         [JsonConverter(typeof(AvailableEnvironmentConverter))]
         public List<string> AvailableEnvironment { get; set; }
 
+        public bool EnforceServerEnvironment { get; set; }
+
         public string LogServerUrl { get; set; }
 
         public bool IsCodeDataCache { get; set; }

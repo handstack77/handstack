@@ -142,11 +142,11 @@ namespace transact.Events
                             foreach (var basePath in ModuleConfiguration.ContractBasePath)
                             {
                                 var itemPath = PathExtensions.Join(basePath, filePath);
-                                if (System.IO.File.Exists(itemPath) == true)
+                                if (TransactionMapper.Remove(itemPath) == true)
                                 {
                                     logger.Information("[{LogCategory}] " + $"Delete Contract FilePath: {itemPath}", "Transaction/Refresh");
 
-                                    actionResult = TransactionMapper.Remove(itemPath);
+                                    actionResult = true;
                                     break;
                                 }
                             }

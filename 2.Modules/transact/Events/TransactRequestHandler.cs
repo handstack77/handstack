@@ -22,6 +22,7 @@ using Mediator;
 
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -36,7 +37,7 @@ namespace transact.Events
         public object? Request { get; set; } = request;
     }
 
-    public class TransactRequestHandler(IDistributedCache distributedCache, IMemoryCache memoryCache, Serilog.ILogger logger, TransactLoggerClient loggerClient, TransactClient transactClient) : IRequestHandler<TransactRequest, object?>
+    public class TransactRequestHandler(IDistributedCache distributedCache, IMemoryCache memoryCache, Serilog.ILogger logger, TransactLoggerClient loggerClient, TransactClient transactClient, IServiceScopeFactory serviceScopeFactory) : IRequestHandler<TransactRequest, object?>
     {
         private TransactClient transactClient { get; } = transactClient;
 
@@ -47,6 +48,8 @@ namespace transact.Events
         private readonly IMemoryCache memoryCache = memoryCache;
 
         private readonly IDistributedCache distributedCache = distributedCache;
+
+        private readonly IServiceScopeFactory serviceScopeFactory = serviceScopeFactory;
 
         private int transactionRouteCount = 0;
 
@@ -257,6 +260,12 @@ namespace transact.Events
                     if (ModuleConfiguration.AvailableEnvironment.Count == 0 || ModuleConfiguration.AvailableEnvironment.Contains(request.Environment) == false)
                     {
                         response.ExceptionText = $"'{request.Environment}' 환경정보 구분코드가 허용 안됨";
+                        return LoggingAndReturn(response, transactionWorkID, "Y", null);
+                    }
+
+                    if (ModuleConfiguration.IsServerEnvironment(request.Environment) == false)
+                    {
+                        response.ExceptionText = $"'{request.Environment}' 환경정보 구분코드가 서버 실행 환경 '{GlobalConfiguration.RunningEnvironment}'과 다름";
                         return LoggingAndReturn(response, transactionWorkID, "Y", null);
                     }
                 }
@@ -608,6 +617,7 @@ namespace transact.Events
 
                 var inputOffset = 0;
                 var requestInputItems = new Dictionary<string, List<List<DataMapItem>>>();
+                var requestInputContractIndexes = new List<int>();
                 for (var i = 0; i < inputContracts.Count; i++)
                 {
                     var inputContract = inputContracts[i];
@@ -685,7 +695,7 @@ namespace transact.Events
                             fieldIndex++;
                         }
 
-                        requestInputs.Add(requestInput);
+                        requestInputs.Insert(Math.Min(inputOffset, requestInputs.Count), requestInput);
                     }
                     else
                     {
@@ -711,6 +721,7 @@ namespace transact.Events
                     }
 
                     requestInputItems.Add(inputContract.ModelID + i.ToString(), requestInputs.Skip(inputOffset).Take(inputCount).ToList());
+                    requestInputContractIndexes.Add(i);
                     inputOffset += inputCount;
                 }
 
@@ -721,7 +732,7 @@ namespace transact.Events
                 {
                     var inputItems = requestInputItem.Value;
 
-                    var inputContract = inputContracts[index];
+                    var inputContract = inputContracts[requestInputContractIndexes[index]];
                     var model = businessModels.GetBusinessModel(inputContract.ModelID);
 
                     if (model == null && inputContract.ModelID != "Unknown" && inputContract.ModelID != "Dynamic")
@@ -906,14 +917,15 @@ namespace transact.Events
 
                 if (request.Action == "PSH")
                 {
-                    _ = Task.Run(async () =>
+                    if (PushTaskRunner.TryStart(serviceScopeFactory, logger, request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts) == false)
                     {
-                        applicationResponse = await transactClient.ApplicationRequest(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts, applicationResponse);
-                    });
+                        response.ExceptionText = "PSH 동시 처리 한도 초과";
+                    }
+
                     return LoggingAndReturn(response, transactionWorkID, "Y", transactionInfo);
                 }
 
-                applicationResponse = await transactClient.ApplicationRequest(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts, applicationResponse);
+                applicationResponse = await transactClient.ApplicationRequest(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts, applicationResponse, cancellationToken);
 
                 if (!string.IsNullOrWhiteSpace(applicationResponse.ExceptionText))
                 {

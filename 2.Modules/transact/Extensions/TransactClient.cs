@@ -8,6 +8,7 @@ using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 
 using HandStack.Core.ExtensionMethod;
@@ -42,7 +43,7 @@ namespace transact.Extensions
 
         private readonly RestClient restClient = restClient;
 
-        public async Task<(TransactionResponse transactionResponse, string content)> TransactionRoute(TransactionInfo transactionInfo, TransactionRequest transactionRequest)
+        public async Task<(TransactionResponse transactionResponse, string content)> TransactionRoute(TransactionInfo transactionInfo, TransactionRequest transactionRequest, CancellationToken cancellationToken = default)
         {
             (TransactionResponse transactionResponse, string content) result;
             var transactionContent = "";
@@ -72,7 +73,7 @@ namespace transact.Extensions
                 restRequest.AddHeader("cache-control", "no-cache");
                 restRequest.AddHeader("ClientTag", TransactionConfig.ClientTag);
 
-                var restResponse = await restClient.ExecuteAsync(restRequest);
+                var restResponse = await restClient.ExecuteAsync(restRequest, cancellationToken);
                 if (restResponse != null && restResponse.StatusCode != HttpStatusCode.NotFound && restResponse.ResponseStatus == ResponseStatus.Completed)
                 {
                     switch (transactionInfo.ReturnType)
@@ -115,7 +116,7 @@ namespace transact.Extensions
             return result;
         }
 
-        public async Task<ApplicationResponse> ApplicationRequest(TransactionRequest request, TransactionResponse response, TransactionInfo? transactionInfo, TransactionObject transactionObject, List<Model> businessModels, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts, ApplicationResponse applicationResponse)
+        public async Task<ApplicationResponse> ApplicationRequest(TransactionRequest request, TransactionResponse response, TransactionInfo? transactionInfo, TransactionObject transactionObject, List<Model> businessModels, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts, ApplicationResponse applicationResponse, CancellationToken cancellationToken = default)
         {
             if (transactionInfo != null)
             {
@@ -126,10 +127,10 @@ namespace transact.Extensions
                     case "F":
                     case "G":
                     case "P":
-                        applicationResponse = await DataTransactionAsync(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts);
+                        applicationResponse = await DataTransactionAsync(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts, cancellationToken);
                         break;
                     case "S":
-                        applicationResponse = await SequentialDataTransactionAsync(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts);
+                        applicationResponse = await SequentialDataTransactionAsync(request, response, transactionInfo, transactionObject, businessModels, inputContracts, outputContracts, cancellationToken);
                         if (string.IsNullOrWhiteSpace(applicationResponse.ExceptionText))
                         {
                             applicationResponse = await SequentialResultContractValidation(applicationResponse, request, response, transactionInfo, transactionObject, businessModels, outputContracts);
@@ -477,7 +478,7 @@ namespace transact.Extensions
             return (isValidate: true, value: applicationResponse);
         }
 
-        public async Task<ApplicationResponse> SequentialDataTransactionAsync(TransactionRequest request, TransactionResponse response, TransactionInfo transactionInfo, TransactionObject transactionObject, List<Model> businessModels, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts)
+        public async Task<ApplicationResponse> SequentialDataTransactionAsync(TransactionRequest request, TransactionResponse response, TransactionInfo transactionInfo, TransactionObject transactionObject, List<Model> businessModels, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(request);
 
@@ -503,7 +504,7 @@ namespace transact.Extensions
                     sequentialOutputContracts.Add(modelOutputContract);
                 }
 
-                applicationResponse = await SequentialRequestDataTransactionAsync(request, transactionObject, sequentialOption, sequentialinputContracts, sequentialOutputContracts);
+                applicationResponse = await SequentialRequestDataTransactionAsync(request, transactionObject, sequentialOption, sequentialinputContracts, sequentialOutputContracts, cancellationToken);
 
                 if (!string.IsNullOrWhiteSpace(applicationResponse.ExceptionText))
                 {
@@ -1075,7 +1076,7 @@ namespace transact.Extensions
             return applicationResponse;
         }
 
-        public async Task<ApplicationResponse> DataTransactionAsync(TransactionRequest request, TransactionResponse response, TransactionInfo transactionInfo, TransactionObject transactionObject, List<Model> businessModels, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts)
+        public async Task<ApplicationResponse> DataTransactionAsync(TransactionRequest request, TransactionResponse response, TransactionInfo transactionInfo, TransactionObject transactionObject, List<Model> businessModels, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(request);
 
@@ -1083,7 +1084,7 @@ namespace transact.Extensions
 
             ArgumentNullException.ThrowIfNull(outputContracts);
 
-            var applicationResponse = await RequestDataTransactionAsync(request, transactionInfo, transactionObject, inputContracts, outputContracts);
+            var applicationResponse = await RequestDataTransactionAsync(request, transactionInfo, transactionObject, inputContracts, outputContracts, cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(applicationResponse.ExceptionText))
             {
@@ -1457,7 +1458,7 @@ namespace transact.Extensions
             {
                 inputCount = transactionObject.InputsItemCount[i];
 
-                if (i <= modelInputIndex)
+                if (i >= modelInputIndex)
                 {
                     break;
                 }
@@ -1546,7 +1547,7 @@ namespace transact.Extensions
             }
         }
 
-        public async Task<ApplicationResponse> SequentialRequestDataTransactionAsync(TransactionRequest request, TransactionObject transactionObject, SequentialOption sequentialOption, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts)
+        public async Task<ApplicationResponse> SequentialRequestDataTransactionAsync(TransactionRequest request, TransactionObject transactionObject, SequentialOption sequentialOption, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(request);
 
@@ -1725,7 +1726,6 @@ namespace transact.Extensions
                 dynamicRequest.DynamicObjects = dynamicObjects;
                 dynamicRequest.ClientTag = transactionObject.ClientTag;
 
-                var restClient = new RestClient();
                 var restRequest = new RestRequest(messageServerUrl, Method.Post);
 
                 restRequest.AddHeader("Content-Type", "application/json");
@@ -1734,7 +1734,7 @@ namespace transact.Extensions
                 restRequest.AddParameter("application/json", json, ParameterType.RequestBody);
 
                 DynamicResponse? response;
-                var restResponse = await restClient.ExecuteAsync(restRequest);
+                var restResponse = await restClient.ExecuteAsync(restRequest, cancellationToken);
 
                 if (restResponse.StatusCode == HttpStatusCode.OK)
                 {
@@ -1821,7 +1821,7 @@ namespace transact.Extensions
             return responseObject;
         }
 
-        public async Task<ApplicationResponse> RequestDataTransactionAsync(TransactionRequest request, TransactionInfo transactionInfo, TransactionObject transactionObject, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts)
+        public async Task<ApplicationResponse> RequestDataTransactionAsync(TransactionRequest request, TransactionInfo transactionInfo, TransactionObject transactionObject, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(request);
 
@@ -2036,7 +2036,6 @@ namespace transact.Extensions
                 }
                 else
                 {
-                    var restClient = new RestClient(messageServerUrl);
                     var restRequest = new RestRequest(messageServerUrl, Method.Post);
 
                     restRequest.AddHeader("Content-Type", "application/json");
@@ -2044,7 +2043,7 @@ namespace transact.Extensions
                     var json = JsonConvert.SerializeObject(dynamicRequest);
                     restRequest.AddParameter("application/json", json, ParameterType.RequestBody);
 
-                    var restResponse = await restClient.ExecuteAsync(restRequest);
+                    var restResponse = await restClient.ExecuteAsync(restRequest, cancellationToken);
 
                     if (restResponse.StatusCode == HttpStatusCode.OK)
                     {

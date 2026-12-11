@@ -163,6 +163,12 @@ namespace transact
                             availableEnvironment.Add("D");
                         }
                         ModuleConfiguration.AvailableEnvironment = availableEnvironment.ToFrozenSet();
+                        ModuleConfiguration.EnforceServerEnvironment = moduleConfig.EnforceServerEnvironment;
+
+                        foreach (var mismatch in ModuleConfiguration.FindEnvironmentRoutingMismatches(ModuleConfiguration.AvailableEnvironment, ModuleConfiguration.RoutingCommandUri.Keys))
+                        {
+                            Log.Warning("[{LogCategory}] " + mismatch, "transact ModuleInitializer/ConfigureServices");
+                        }
 
                         var allowClientIP = (moduleConfig.AllowClientIP ?? ["*"])
                             .Where(p => string.IsNullOrWhiteSpace(p) == false)

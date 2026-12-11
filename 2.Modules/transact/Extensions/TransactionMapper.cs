@@ -180,15 +180,18 @@ namespace transact.Extensions
             {
                 try
                 {
-                    if (BusinessMappings.ContainsKey(filePath) == true)
+                    var normalizedPath = PathExtensions.Combine(filePath);
+                    var comparison = OperatingSystem.IsWindows() == true ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+                    var existingKeys = BusinessMappings.Keys.Where(key => string.Equals(key, normalizedPath, comparison) == true).ToList();
+                    foreach (var existingKey in existingKeys)
                     {
-                        BusinessMappings.TryRemove(filePath, out _);
-                        RefreshIndex();
+                        BusinessMappings.TryRemove(existingKey, out _);
                         result = true;
                     }
-                    else
+
+                    if (result == true)
                     {
-                        result = false;
+                        RefreshIndex();
                     }
                 }
                 catch (Exception exception)
@@ -236,6 +239,8 @@ namespace transact.Extensions
                     ModuleConfiguration.ContractBasePath.Add(GlobalConfiguration.GetBaseDirectoryPath($"../contracts/{ModuleConfiguration.ModuleID}"));
                 }
 
+                var loadedContracts = new Dictionary<string, BusinessContract>(StringComparer.Ordinal);
+                var hasScannedBasePath = false;
                 foreach (var basePath in ModuleConfiguration.ContractBasePath)
                 {
                     if (Directory.Exists(basePath) == false)
@@ -243,91 +248,110 @@ namespace transact.Extensions
                         continue;
                     }
 
+                    hasScannedBasePath = true;
                     var businessFiles = ModuleConfiguration.ContractFileExtensions
                         .SelectMany(extension => Directory.GetFiles(basePath, "*" + extension, SearchOption.AllDirectories));
-                    lock (BusinessMappings)
+                    foreach (var businessFile in businessFiles)
                     {
-                        foreach (var businessFile in businessFiles)
+                        try
                         {
-                            try
+                            var fileInfo = new FileInfo(businessFile);
+                            var configData = File.ReadAllText(businessFile);
+
+                            JsonNode? root = JsonNode.Parse(configData, documentOptions: new JsonDocumentOptions
                             {
-                                var fileInfo = new FileInfo(businessFile);
-                                var configData = File.ReadAllText(businessFile);
-
-                                JsonNode? root = JsonNode.Parse(configData, documentOptions: new JsonDocumentOptions
+                                CommentHandling = JsonCommentHandling.Skip,
+                                AllowTrailingCommas = true
+                            });
+                            if (root is JsonObject rootNode)
+                            {
+                                var hasSignatureKey = rootNode.TryGetPropertyValue("SignatureKey", out var signatureKeyNode) && signatureKeyNode is JsonValue;
+                                var hasEncrypt = rootNode.TryGetPropertyValue("EncryptServices", out var encryptNode) && encryptNode is JsonValue;
+                                if (hasSignatureKey == true && hasEncrypt == true)
                                 {
-                                    CommentHandling = JsonCommentHandling.Skip,
-                                    AllowTrailingCommas = true
-                                });
-                                if (root is JsonObject rootNode)
-                                {
-                                    var hasSignatureKey = rootNode.TryGetPropertyValue("SignatureKey", out var signatureKeyNode) && signatureKeyNode is JsonValue;
-                                    var hasEncrypt = rootNode.TryGetPropertyValue("EncryptServices", out var encryptNode) && encryptNode is JsonValue;
-                                    if (hasSignatureKey == true && hasEncrypt == true)
+                                    var signatureKey = signatureKeyNode!.GetValue<string>();
+                                    var licenseItem = GlobalConfiguration.LoadModuleLicenses.Values.FirstOrDefault(li => li.AssemblyToken == signatureKey);
+                                    if (licenseItem == null)
                                     {
-                                        var signatureKey = signatureKeyNode!.GetValue<string>();
-                                        var licenseItem = GlobalConfiguration.LoadModuleLicenses.Values.FirstOrDefault(li => li.AssemblyToken == signatureKey);
-                                        if (licenseItem == null)
-                                        {
-                                            logger.Error("[{LogCategory}] " + $"{businessFile} 업무 계약 파일 오류 - 서명 키 불일치", "TransactionMapper/LoadContract");
-                                            continue;
-                                        }
-
-                                        var cipher = encryptNode!.GetValue<string>();
-                                        var plain = LZStringHelper.DecompressFromUint8Array(cipher.DecryptAESBytes(licenseItem.AssemblyKey.NormalizeKey())) ?? string.Empty;
-
-                                        JsonNode? restored;
-                                        try
-                                        {
-                                            restored = JsonNode.Parse(plain);
-
-                                            if (restored is not JsonArray restoredArr)
-                                            {
-                                                logger.Error("[{LogCategory}] " + $"Decrypted Services는 {businessFile} 내의 JSON 배열이 아닙니다.", "TransactionMapper/LoadContract");
-                                                continue;
-                                            }
-
-                                            rootNode["Services"] = restoredArr;
-                                        }
-                                        catch (Exception exception)
-                                        {
-                                            logger.Error(exception, "[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {businessFile}", "TransactionMapper/LoadContract");
-                                            continue;
-                                        }
-
-                                        rootNode.Remove("SignatureKey");
-                                        rootNode.Remove("EncryptServices");
-
-                                        configData = rootNode.ToJsonString();
+                                        logger.Error("[{LogCategory}] " + $"{businessFile} 업무 계약 파일 오류 - 서명 키 불일치", "TransactionMapper/LoadContract");
+                                        continue;
                                     }
-                                }
 
-                                var businessContract = BusinessContract.FromJson(configData);
-                                if (businessContract == null)
+                                    var cipher = encryptNode!.GetValue<string>();
+                                    var plain = LZStringHelper.DecompressFromUint8Array(cipher.DecryptAESBytes(licenseItem.AssemblyKey.NormalizeKey())) ?? string.Empty;
+
+                                    JsonNode? restored;
+                                    try
+                                    {
+                                        restored = JsonNode.Parse(plain);
+
+                                        if (restored is not JsonArray restoredArr)
+                                        {
+                                            logger.Error("[{LogCategory}] " + $"Decrypted Services는 {businessFile} 내의 JSON 배열이 아닙니다.", "TransactionMapper/LoadContract");
+                                            continue;
+                                        }
+
+                                        rootNode["Services"] = restoredArr;
+                                    }
+                                    catch (Exception exception)
+                                    {
+                                        logger.Error(exception, "[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {businessFile}", "TransactionMapper/LoadContract");
+                                        continue;
+                                    }
+
+                                    rootNode.Remove("SignatureKey");
+                                    rootNode.Remove("EncryptServices");
+
+                                    configData = rootNode.ToJsonString();
+                                }
+                            }
+
+                            var businessContract = BusinessContract.FromJson(configData);
+                            if (businessContract == null)
+                            {
+                                logger.Error("[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {businessFile}", "TransactionMapper/LoadContract");
+                            }
+                            else
+                            {
+                                businessContract.ApplicationID = string.IsNullOrWhiteSpace(businessContract.ApplicationID) ? (fileInfo.Directory?.Parent?.Name).ToStringSafe() : businessContract.ApplicationID;
+                                businessContract.ProjectID = string.IsNullOrWhiteSpace(businessContract.ProjectID) ? (fileInfo.Directory?.Name).ToStringSafe() : businessContract.ProjectID;
+                                businessContract.TransactionID = string.IsNullOrWhiteSpace(businessContract.TransactionID) ? fileInfo.Name.Replace(fileInfo.Extension, "") : businessContract.TransactionID;
+                                businessContract.TransactionProjectID = string.IsNullOrWhiteSpace(businessContract.TransactionProjectID) ? businessContract.ProjectID : businessContract.TransactionProjectID;
+
+                                var contractFileKey = PathExtensions.Combine(businessFile);
+                                var isDuplicateContract = loadedContracts.ContainsKey(contractFileKey) == true
+                                    || loadedContracts.Values.Any(item => item.ApplicationID == businessContract.ApplicationID && item.ProjectID == businessContract.ProjectID && item.TransactionID == businessContract.TransactionID) == true
+                                    || DynamicMappings.Values.Any(item => item.ApplicationID == businessContract.ApplicationID && item.ProjectID == businessContract.ProjectID && item.TransactionID == businessContract.TransactionID) == true;
+                                if (isDuplicateContract == false)
                                 {
-                                    logger.Error("[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {businessFile}", "TransactionMapper/LoadContract");
+                                    loadedContracts[contractFileKey] = businessContract;
                                 }
                                 else
                                 {
-                                    businessContract.ApplicationID = string.IsNullOrWhiteSpace(businessContract.ApplicationID) ? (fileInfo.Directory?.Parent?.Name).ToStringSafe() : businessContract.ApplicationID;
-                                    businessContract.ProjectID = string.IsNullOrWhiteSpace(businessContract.ProjectID) ? (fileInfo.Directory?.Name).ToStringSafe() : businessContract.ProjectID;
-                                    businessContract.TransactionID = string.IsNullOrWhiteSpace(businessContract.TransactionID) ? fileInfo.Name.Replace(fileInfo.Extension, "") : businessContract.TransactionID;
-                                    businessContract.TransactionProjectID = string.IsNullOrWhiteSpace(businessContract.TransactionProjectID) ? businessContract.ProjectID : businessContract.TransactionProjectID;
-
-                                    if (BusinessMappings.ContainsKey(businessFile) == false && HasCount(businessContract.ApplicationID, businessContract.ProjectID, businessContract.TransactionID) == 0)
-                                    {
-                                        BusinessMappings[PathExtensions.Combine(businessFile)] = businessContract;
-                                    }
-                                    else
-                                    {
-                                        logger.Warning("[{LogCategory}] " + $"업무 계약 파일 또는 거래 정보 중복 오류 - {businessFile}, ProjectID - {businessContract.ApplicationID}, BusinessID - {businessContract.ProjectID}, TransactionID - {businessContract.TransactionID}", "TransactionMapper/LoadContract");
-                                    }
+                                    logger.Warning("[{LogCategory}] " + $"업무 계약 파일 또는 거래 정보 중복 오류 - {businessFile}, ProjectID - {businessContract.ApplicationID}, BusinessID - {businessContract.ProjectID}, TransactionID - {businessContract.TransactionID}", "TransactionMapper/LoadContract");
                                 }
                             }
-                            catch (Exception exception)
-                            {
-                                logger.Error("[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {businessFile}, {exception.ToMessage()}", "TransactionMapper/LoadContract");
-                            }
+                        }
+                        catch (Exception exception)
+                        {
+                            logger.Error("[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {businessFile}, {exception.ToMessage()}", "TransactionMapper/LoadContract");
+                        }
+                    }
+                }
+
+                if (hasScannedBasePath == true)
+                {
+                    lock (BusinessMappings)
+                    {
+                        var staleKeys = BusinessMappings.Keys.Where(key => loadedContracts.ContainsKey(key) == false).ToList();
+                        foreach (var staleKey in staleKeys)
+                        {
+                            BusinessMappings.TryRemove(staleKey, out _);
+                        }
+
+                        foreach (var loadedContract in loadedContracts)
+                        {
+                            BusinessMappings[loadedContract.Key] = loadedContract.Value;
                         }
 
                         RefreshIndex();

@@ -2,6 +2,8 @@
 using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Linq;
+using HandStack.Web;
 using HandStack.Web.Extensions;
 using transact.Extensions;
 
@@ -48,6 +50,7 @@ namespace transact.Entity
         public static FrozenSet<string> BypassAuthorizeIP = FrozenSet<string>.Empty;
         public static string SystemID = "";
         public static FrozenSet<string> AvailableEnvironment = new List<string> { "D" }.ToFrozenSet();
+        public static bool EnforceServerEnvironment = false;
         public static bool IsCodeDataCache = false;
         public static int CodeDataCacheTimeout = 20;
         public static FrozenDictionary<string, FrozenSet<string>> AllowRequestTransactions = FrozenDictionary<string, FrozenSet<string>>.Empty;
@@ -61,6 +64,38 @@ namespace transact.Entity
         public static bool IsContractFileExtension(string extension)
         {
             return Array.Exists(ContractFileExtensions, item => item.Equals(extension, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public static bool IsServerEnvironment(string? environment)
+        {
+            return EnforceServerEnvironment == false || string.Equals(environment, GlobalConfiguration.RunningEnvironment, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static List<string> FindEnvironmentRoutingMismatches(IEnumerable<string> availableEnvironments, IEnumerable<string> routingKeys)
+        {
+            var result = new List<string>();
+            var routingEnvironments = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var routingKey in routingKeys)
+            {
+                var segments = routingKey.Split('|');
+                if (segments.Length == 4)
+                {
+                    routingEnvironments.Add(segments[3]);
+                }
+            }
+
+            var allowedEnvironments = new HashSet<string>(availableEnvironments, StringComparer.OrdinalIgnoreCase);
+            foreach (var environment in allowedEnvironments.Where(item => routingEnvironments.Contains(item) == false).OrderBy(item => item, StringComparer.OrdinalIgnoreCase))
+            {
+                result.Add($"AvailableEnvironment '{environment}'에 해당하는 RoutingCommandUri 키가 없어 이 환경의 거래는 실행 모듈로 라우팅되지 않습니다");
+            }
+
+            foreach (var environment in routingEnvironments.Where(item => allowedEnvironments.Contains(item) == false).OrderBy(item => item, StringComparer.OrdinalIgnoreCase))
+            {
+                result.Add($"RoutingCommandUri 키의 환경 '{environment}'이 AvailableEnvironment에 없어 도달하지 않습니다");
+            }
+
+            return result;
         }
     }
 }
