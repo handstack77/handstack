@@ -255,7 +255,7 @@ namespace agent.Controllers
         private async Task<RuntimeApplyResult> TryApplyGlobalSettingsAsync(TargetContext context, Dictionary<string, JsonNode> changedValues, CancellationToken cancellationToken)
         {
             var result = new RuntimeApplyResult();
-            var hostAccessId = context.Target.HostAccessID;
+            var hostAccessId = HostAccessKey.Resolve(context.Target.HostAccessID);
             if (string.IsNullOrWhiteSpace(hostAccessId) == true)
             {
                 result.Errors.Add("Runtime apply skipped: AppSettings:HostAccessID가 비어 있습니다.");
@@ -329,7 +329,7 @@ namespace agent.Controllers
                 return result;
             }
 
-            var hostAccessId = context.Target.HostAccessID;
+            var hostAccessId = HostAccessKey.Resolve(context.Target.HostAccessID);
             if (string.IsNullOrWhiteSpace(hostAccessId) == true)
             {
                 result.Message = "AppSettings:HostAccessID가 비어 있습니다.";

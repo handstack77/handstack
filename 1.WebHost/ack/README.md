@@ -90,7 +90,7 @@ curl "http://localhost:8421/stop?hostAccessID=<HOST_ACCESS_ID_HASH>"
 
 주요 설정 항목:
 
-- `AppSettings:HostAccessID`: 관리 API 인증 키 원본 값
+- `AppSettings:HostAccessID`: 관리 API 인증 키 원본 값. 설치별 값을 설정하세요. 기본값(`HANDSTACK_HOSTACCESSID`)이나 빈 값이면 이 호스트의 머신 ID에서 키를 유도하며 시작 시 경고를 남깁니다([관리 API 키](#관리-api-키-hostaccessid-해시))
 - `AppSettings:LoadModules`: 초기 로드 모듈
 - `AppSettings:LoadModuleBasePath`: 모듈 기본 경로
 - `AppSettings:ContractRequestPath`: 계약 파일 요청 경로
@@ -272,10 +272,22 @@ curl "http://localhost:8421/moduleconfiguration/mediatr?hostAccessID=<HOST_ACCES
 curl -X POST "http://localhost:8421/moduleconfiguration/mediatr/wwwroot/apply?hostAccessID=<HOST_ACCESS_ID_HASH>" -H "Content-Type: application/json" -d "{\"eventActions\":[],\"subscribeActions\":[]}"
 ```
 
-`HOST_ACCESS_ID_HASH` 생성 예시 (PowerShell):
+#### 관리 API 키 (HostAccessID 해시)
+
+`HOST_ACCESS_ID_HASH`는 SHA-256 소문자 16진 문자열이며 `AppSettings:HostAccessID`의 평문이 아니라 이 해시를 관리 API에 전달합니다. 해시를 만드는 입력은 설정에 따라 다릅니다. Docker 컨테이너도 같은 규칙입니다.
+
+| `AppSettings:HostAccessID` | 해시의 입력 |
+|---|---|
+| 설치별 값 | 그 값(평문) |
+| `HANDSTACK_HOSTACCESSID`(기본값) 또는 빈 값 | 이 호스트의 머신 ID. 읽지 못하거나 비어 있으면 `HOSTNAME`, 컴퓨터 이름. 시작할 때 경고 로그를 남깁니다 |
+
+머신 ID는 Windows는 `HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid`, Linux는 `/etc/machine-id`(없으면 `/var/lib/dbus/machine-id`), macOS는 `IOPlatformUUID`입니다. 머신 ID와 호스트명을 모두 읽지 못하면 시작할 때마다 임시 난수 키를 만들며 경고를 남기므로 이때는 `AppSettings:HostAccessID`를 설정해야 관리 API를 쓸 수 있습니다. 이 키는 토큰 키 재료로도 쓰이므로 기본값 설치는 서버마다 키가 달라집니다. 여러 노드가 같은 토큰을 받아야 하면 모든 노드에 같은 `HostAccessID`를 설정하세요. 컨테이너는 호스트명이 컨테이너를 다시 만들 때마다 바뀔 수 있으므로 운영에서는 설치별 값을 설정하세요.
+
+해시 생성 예시 (PowerShell, 두 `$plain` 줄 중 해당하는 한 줄만 사용합니다. 첫 줄은 설치별 값, 둘째 줄은 기본값·빈 값일 때의 Windows 머신 ID입니다):
 
 ```powershell
-$plain = 'HANDSTACK_HOSTACCESSID'
+$plain = '<설치별 HostAccessID>'
+$plain = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Cryptography').MachineGuid
 $bytes = [System.Text.Encoding]::UTF8.GetBytes($plain)
 $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
 (-join ($hash | ForEach-Object { $_.ToString('x2') }))
@@ -283,8 +295,8 @@ $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
 
 주의:
 
-- `AppSettings:HostAccessID`의 평문이 아니라, SHA-256 해시 문자열을 관리 API에 전달해야 합니다.
-- Docker 컨테이너에서도 동일하게 해시 문자열 기준으로 검증됩니다.
+- 이전 기본값의 해시(`HANDSTACK_HOSTACCESSID`의 SHA-256, 저장소에 공개돼 있던 값)는 더 이상 관리 API에서 통하지 않습니다. 기본 설정으로 운영하던 설치는 위 머신 ID 해시로 바꾸거나 설치별 값을 설정하세요. 키가 바뀌므로 이전 키로 발급한 BearerToken도 다시 발급해야 합니다.
+- `agent`는 `Targets[*].HostAccessID`가 비어 있으면 같은 방식으로 머신 ID에서 해시를 유도합니다.
 
 ## 7) 로그 확인
 
@@ -410,7 +422,7 @@ dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8521
 ### 9.3 관리 API 401 오류
 
 1. 전달한 `hostAccessID`가 SHA-256 해시 문자열인지 확인.
-2. `AppSettings:HostAccessID` 원본 변경 여부 확인.
+2. `AppSettings:HostAccessID` 원본 변경 여부 확인. 기본값이거나 비어 있으면 이전 기본값의 해시(공개 상수)가 아니라 이 호스트의 머신 ID 해시를 써야 합니다.
 3. 컨테이너 재기동 후 재시도:
 
 ```powershell

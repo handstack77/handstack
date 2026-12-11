@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using agent.Entity;
 using agent.Options;
+using agent.Security;
 using HandStack.Core.Helpers;
 using Microsoft.Extensions.Options;
 using Serilog;
@@ -1011,13 +1012,14 @@ namespace agent.Services
 
         private async Task RequestGracefulStopAsync(TargetProcessOptions target, Process process, TimeSpan timeout, CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(target.HostAccessID) == true || IsRunning(process) == false)
+            var hostAccessId = HostAccessKey.Resolve(target.HostAccessID);
+            if (string.IsNullOrWhiteSpace(hostAccessId) == true || IsRunning(process) == false)
             {
                 return;
             }
 
             var port = ResolveAckPort(target);
-            var stopUrl = $"http://127.0.0.1:{port}/stop?hostAccessID={Uri.EscapeDataString(target.HostAccessID)}";
+            var stopUrl = $"http://127.0.0.1:{port}/stop?hostAccessID={Uri.EscapeDataString(hostAccessId)}";
             try
             {
                 var client = httpClientFactory.CreateClient("ack-runtime");

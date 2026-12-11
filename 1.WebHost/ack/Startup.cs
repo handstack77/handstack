@@ -15,6 +15,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using ack.Extensions;
+using ack.Security;
 using ack.Services;
 using ack.Updates;
 
@@ -2375,57 +2376,45 @@ namespace ack
 
         protected string GetHostAccessID(string hostAccessID)
         {
-            var result = "HANDSTACK_HOSTACCESSID";
-
-            var isRunningInDocker = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
-            if (isRunningInDocker == true)
+            var hostAccessKey = HostAccessKey.Derive(hostAccessID, ReadMachineID, ReadHostName);
+            if (string.IsNullOrEmpty(hostAccessKey) == true)
             {
-                result = hostAccessID;
-            }
-            else
-            {
-                if (hostAccessID == result)
-                {
-                    string? hostID = string.Empty;
-                    try
-                    {
-                        if (OperatingSystem.IsWindows())
-                        {
-                            result = GetWindowsHardwareID();
-                        }
-                        else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) == true)
-                        {
-                            result = GetLinuxHardwareID();
-                        }
-                        else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX) == true)
-                        {
-                            result = GetMacHardwareID();
-                        }
-                    }
-                    catch
-                    {
-                        if (string.IsNullOrWhiteSpace(hostID))
-                        {
-                            hostID = Environment.GetEnvironmentVariable("HOSTNAME");
-                        }
-
-                        if (string.IsNullOrWhiteSpace(hostID))
-                        {
-                            hostID = Environment.MachineName;
-                        }
-
-                        Log.Logger.Information("[{LogCategory}] " + $"HardwareID 확인 폴백", $"Startup/GetHostAccessID");
-                    }
-
-                    result = string.IsNullOrWhiteSpace(hostID) == false ? hostID : GlobalConfiguration.HostAccessID;
-                }
-                else
-                {
-                    result = hostAccessID;
-                }
+                Log.Warning("[{LogCategory}] HostAccessID가 기본값이고 호스트 식별자를 읽지 못해 임시 관리 키를 사용합니다. AppSettings:HostAccessID를 설정하세요.", "Startup/GetHostAccessID");
+                return HostAccessKey.CreateRandom();
             }
 
-            return result.ToSHA256();
+            if (HostAccessKey.IsPlaceholder(hostAccessID) == true)
+            {
+                Log.Warning("[{LogCategory}] HostAccessID가 기본값이라 이 호스트의 식별자에서 관리 키를 유도합니다. 운영 환경에서는 설치별 값을 설정하세요.", "Startup/GetHostAccessID");
+            }
+
+            return hostAccessKey;
+        }
+
+        protected string? ReadMachineID()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                return GetWindowsHardwareID();
+            }
+
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) == true)
+            {
+                return GetLinuxHardwareID();
+            }
+
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX) == true)
+            {
+                return GetMacHardwareID();
+            }
+
+            return null;
+        }
+
+        protected static string? ReadHostName()
+        {
+            var hostName = Environment.GetEnvironmentVariable("HOSTNAME");
+            return string.IsNullOrWhiteSpace(hostName) == true ? Environment.MachineName : hostName;
         }
 
         protected string GetHardwareID()

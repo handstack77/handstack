@@ -60,7 +60,7 @@ handsonapp [options]
 - `--contractFileSync <true|false>`: 파일 복사 동기화 사용
 - `--contractUrlSync <true|false>`: HTTP 업로드 동기화 사용
 - `--handstackUrl <url>`: 업로드 엔드포인트
-- `--hostAccessID <string>`: 업로드 요청 헤더(`hostAccessID`)
+- `--hostAccessID <string>`: 업로드 요청 헤더(`hostAccessID`). 평문이 아니라 ack의 `HostAccessID` SHA-256 해시를 넣습니다([관리 API 키](../../../1.WebHost/ack/README.md#관리-api-키-hostaccessid-해시))
 - `--workingDirectory <path>`: 실행 기준 디렉터리
 
 ## 실행 예시
@@ -68,7 +68,7 @@ handsonapp [options]
 ```powershell
 handsonapp --workingDirectory C:/projects/mymodule --moduleID wwwroot --port 8090
 handsonapp --moduleID wwwroot --contractFileSync true --handstackPath C:/build/handstack
-handsonapp --moduleID wwwroot --contractUrlSync true --handstackUrl http://localhost:8421/contractsync --hostAccessID HANDSTACK_HOSTACCESSID
+handsonapp --moduleID wwwroot --contractUrlSync true --handstackUrl http://localhost:8421/contractsync --hostAccessID <HOST_ACCESS_ID_HASH>
 ```
 
 ## 동기화 대상 파일 패턴

@@ -57,7 +57,7 @@ HandStack 솔루션은 단순한 ASP.NET Core 단일 웹앱이 아니라, 호스
   node-cli
 
 5.Test
-  1.WebHost        : Agent.Tests, Deploy.Tests
+  1.WebHost        : Ack.Tests, Agent.Tests, Deploy.Tests
   2.Modules        : DbClient.Tests, Forwarder.Tests, Logger.Tests
   솔루션 폴더와 실제 디스크 구조가 동일하며 테스트 프로젝트는 HandStack. 접두어를 생략
   실행: ./5.Test/Test.ps1

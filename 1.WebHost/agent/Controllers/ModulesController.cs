@@ -194,7 +194,7 @@ namespace agent.Controllers
             CancellationToken cancellationToken)
         {
             var result = new RuntimeApplyResult();
-            var hostAccessId = context.Target.HostAccessID;
+            var hostAccessId = HostAccessKey.Resolve(context.Target.HostAccessID);
             if (string.IsNullOrWhiteSpace(hostAccessId) == true)
             {
                 result.Errors.Add("Runtime apply skipped: AppSettings:HostAccessID가 비어 있습니다.");

@@ -24,7 +24,7 @@
 | `GET` | `/targets/{targetAckId}/status` | 대상 프로세스의 현재 상태를 반환합니다. |
 | `GET` | `/targets/{targetAckId}/manifest` | 대상의 `PackageMakeCommand`를 실행해 생성된 `deploy-filelist.txt`를 다운로드합니다. |
 | `POST` | `/targets/{targetAckId}/start` | 대상 프로세스를 시작합니다. |
-| `POST` | `/targets/{targetAckId}/stop` | 대상 프로세스를 중지합니다. `HostAccessID`가 있으면 ack의 `/stop`을 먼저 호출해 정상 종료를 기다린 뒤, `StopTimeoutSeconds` 안에 끝나지 않을 때만 강제 종료합니다. |
+| `POST` | `/targets/{targetAckId}/stop` | 대상 프로세스를 중지합니다. ack의 `/stop`을 먼저 호출해 정상 종료를 기다린 뒤, `StopTimeoutSeconds` 안에 끝나지 않을 때만 강제 종료합니다. |
 | `POST` | `/targets/{targetAckId}/restart` | 대상 프로세스를 재시작합니다. |
 | `GET` | `/settings/{targetAckId}/diagnostics` | 대상 `ack` 런타임 진단 정보를 조회합니다. 프로세스가 실행 중이어야 합니다. |
 | `GET` | `/settings/{targetAckId}` | 대상의 `appsettings.json` 전체 내용을 조회합니다. |
@@ -60,7 +60,7 @@
 - `ManagementKey`: 중앙 서버에서 호출할 인증 키
 - `Targets`: 제어 대상 `ack` 프로세스 목록
 - `Targets[*].PackageMakeCommand`: `/targets/{targetAckId}/manifest`에서 실행할 publish-package make 명령. 다운로드 파일 이름은 `{targetAckId}-manifest-yyyyMMddHHmmss.txt`입니다.
-- `Targets[*].HostAccessID`, `Targets[*].StopTimeoutSeconds`: stop/restart의 정상 종료 요청과 대기 시간. ack 주소는 `Arguments`의 `--port` → `StatusProbeUrl` 포트 → 8421 순서로 정하며 `http://127.0.0.1:{port}/stop?hostAccessID=`를 호출합니다. `HostAccessID`가 비어 있으면 정상 종료 요청 없이 기존처럼 종료합니다.
+- `Targets[*].HostAccessID`, `Targets[*].StopTimeoutSeconds`: stop/restart의 정상 종료 요청과 대기 시간. ack 주소는 `Arguments`의 `--port` → `StatusProbeUrl` 포트 → 8421 순서로 정하며 `http://127.0.0.1:{port}/stop?hostAccessID=`를 호출합니다. `HostAccessID`가 비어 있거나 기본값(`HANDSTACK_HOSTACCESSID`, 그 SHA-256 해시)이면 ack와 같은 규칙으로 이 호스트의 머신 ID에서 해시를 유도해 보냅니다(ack도 기본값이어야 일치). ack에 설치별 `HostAccessID`를 설정했다면 그 값의 SHA-256 해시를 여기에 적으세요. 키가 맞지 않아 정상 종료 요청이 거부되면 기존처럼 강제 종료합니다.
 - `HostBridge`: `/bridge/targets/*` API 활성화 여부, 브리지 헤더명, 브리지 키 설정
 - `AuditLog`: `/targets` API 요청 감사 로그(`logger/api/log/insert`) 설정
 
