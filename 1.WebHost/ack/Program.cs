@@ -32,6 +32,7 @@ namespace ack
     public class Program
     {
         private static volatile bool isLogFlushed;
+        private static readonly List<PosixSignalRegistration> posixSignalRegistrations = new();
         private static System.Timers.Timer? startupAwaitTimer;
         private static readonly CancellationTokenSource cancellationTokenSource = new();
 
@@ -238,23 +239,24 @@ namespace ack
                     {
                         eventArgs.Cancel = true;
                         applicationManager.Stop();
-                        Environment.Exit(0);
                     };
 
                     AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler(HandleException);
-                    AppDomain.CurrentDomain.ProcessExit += FlushLog();
+                    AppDomain.CurrentDomain.ProcessExit += (_, _) => FlushLog();
                     if (!OperatingSystem.IsWindows())
                     {
-                        PosixSignalRegistration.Create(PosixSignal.SIGTERM, _ =>
+                        posixSignalRegistrations.Add(PosixSignalRegistration.Create(PosixSignal.SIGTERM, signalContext =>
                         {
+                            signalContext.Cancel = true;
                             Log.Information("SIGTERM 수신, 프로그램 종료");
-                            FlushLog();
-                        });
-                        PosixSignalRegistration.Create(PosixSignal.SIGINT, _ =>
+                            applicationManager.Stop();
+                        }));
+                        posixSignalRegistrations.Add(PosixSignalRegistration.Create(PosixSignal.SIGINT, signalContext =>
                         {
+                            signalContext.Cancel = true;
                             Log.Information("SIGINT 수신, 프로그램 종료");
-                            FlushLog();
-                        });
+                            applicationManager.Stop();
+                        }));
                     }
 
                     Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -263,6 +265,12 @@ namespace ack
                     Console.InputEncoding = Encoding.UTF8;
 
                     await applicationManager.StartAsync(listenPort, args, configuration);
+                    FlushLog();
+                    return 0;
+                }
+                catch (OperationCanceledException) when (ApplicationManager.Load().IsStopRequested == true)
+                {
+                    FlushLog();
                     return 0;
                 }
                 catch (Exception exception)
@@ -321,17 +329,15 @@ namespace ack
             }
         }
 
-        private static EventHandler FlushLog()
+        private static void FlushLog()
         {
-            return (_, _) =>
+            if (isLogFlushed == true)
             {
-                if (isLogFlushed == true)
-                {
-                    return;
-                }
-                isLogFlushed = true;
-                Log.CloseAndFlush();
-            };
+                return;
+            }
+
+            isLogFlushed = true;
+            Log.CloseAndFlush();
         }
 
         static async Task<string> GetExternalIPAddress()

@@ -24,7 +24,15 @@ namespace logger.Services
                 logger.Verbose("[{LogCategory}] 거래 로그 삭제 시작", "LogDeleteService/ExecuteAsync");
 
                 await loggerClient.Delete();
-                await Task.Delay(TimeSpan.FromSeconds(ModuleConfiguration.LogDeleteRepeatSecond));
+
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(ModuleConfiguration.LogDeleteRepeatSecond), stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
     }

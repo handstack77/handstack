@@ -27,17 +27,19 @@ namespace ack
         private static ApplicationManager? applicationManager;
         private CancellationTokenSource? cancellationTokenSource;
         private IHost? host;
-        private bool isServiceRunning;
-        private readonly bool isRestart;
+        private const int GracefulShutdownSeconds = 25;
+        private const int ForceKillSeconds = 30;
 
-        public bool IsRestarting => isRestart;
+        private bool isServiceRunning;
+        private int isStopRequested;
 
         public bool IsServiceRunning => isServiceRunning;
+
+        public bool IsStopRequested => Volatile.Read(ref isStopRequested) == 1;
 
         public ApplicationManager()
         {
             isServiceRunning = false;
-            isRestart = false;
         }
 
         public static string PortInUseHintCommand(int port)
@@ -76,6 +78,11 @@ namespace ack
             }
 
             cancellationTokenSource = new CancellationTokenSource();
+            if (IsStopRequested == true)
+            {
+                return;
+            }
+
             cancellationTokenSource.Token.ThrowIfCancellationRequested();
             isServiceRunning = true;
 
@@ -150,13 +157,31 @@ namespace ack
 
         public void Stop()
         {
-            cancellationTokenSource?.Cancel();
+            if (Interlocked.Exchange(ref isStopRequested, 1) == 1)
+            {
+                return;
+            }
+
             isServiceRunning = false;
             Log.Information($"ack Stop...");
-            Log.CloseAndFlush();
+            StartForceKillWatchdog();
+            cancellationTokenSource?.Cancel();
+        }
 
-            var currentProcess = Process.GetCurrentProcess();
-            currentProcess.Kill();
+        private static void StartForceKillWatchdog()
+        {
+            var watchdog = new Thread(() =>
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(ForceKillSeconds));
+                Log.Warning($"정상 종료가 {ForceKillSeconds}초 안에 끝나지 않아 프로세스를 강제 종료합니다");
+                Log.CloseAndFlush();
+                Process.GetCurrentProcess().Kill();
+            })
+            {
+                IsBackground = true,
+                Name = "ForceKillWatchdog"
+            };
+            watchdog.Start();
         }
 
         /// <summary>
@@ -211,6 +236,7 @@ namespace ack
                 {
                     var kestrelSection = context.Configuration.GetSection("Kestrel");
                     services.Configure<KestrelServerOptions>(kestrelSection);
+                    services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(GracefulShutdownSeconds));
                 })
                 .ConfigureWebHostDefaults(webBuilder =>
                 {

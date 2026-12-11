@@ -48,6 +48,8 @@ handstack stop --port=8421
 curl "http://localhost:8421/stop?hostAccessID=<HOST_ACCESS_ID_HASH>"
 ```
 
+`/stop`은 응답(`stop`)을 보낸 뒤 정상 종료를 시작합니다. 진행 중인 요청이 끝나기를 최대 25초 기다리며 로그를 플러시하고 종료 코드 `0`으로 끝납니다. 30초 안에 프로세스가 끝나지 않으면 강제 종료합니다. Ctrl+C, `SIGTERM`, `SIGINT`도 같은 경로입니다. `handstack stop`은 프로세스를 바로 종료하므로 로그 플러시와 진행 중 요청 완료를 보장하지 않습니다.
+
 ## 4) 주요 런타임 옵션
 
 - `--port`: 수신 포트 (기본값 `8421`)

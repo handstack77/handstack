@@ -1301,8 +1301,9 @@ namespace ack
                         if (IsValidHostAccessRequest(context, out var hostAccessID) == true)
                         {
                             var applicationManager = ApplicationManager.Load();
-                            applicationManager.Stop();
                             await context.Response.WriteAsync("stop");
+                            await context.Response.CompleteAsync();
+                            applicationManager.Stop();
                         }
                         else
                         {
@@ -2517,28 +2518,6 @@ namespace ack
         protected string GetMacHardwareID()
         {
             return ExecuteBashCommand("ioreg -rd1 -c IOPlatformExpertDevice | grep IOPlatformUUID | awk '{print $3}' | sed 's/\\\"//g'");
-        }
-
-        protected string ExecuteWindowsCommand(string command)
-        {
-            var result = "HANDSTACK_HOSTACCESSID";
-            var psi = new ProcessStartInfo("cmd.exe", "/c " + command)
-            {
-                RedirectStandardOutput = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            using (var process = Process.Start(psi))
-            {
-                if (process != null)
-                {
-                    string output = process.StandardOutput.ReadToEnd();
-                    process.WaitForExit();
-                    result = output.Trim();
-                }
-            }
-            return result;
         }
 
         protected string ExecuteBashCommand(string command)
