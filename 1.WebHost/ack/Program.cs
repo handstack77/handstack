@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Diagnostics;
@@ -75,22 +76,7 @@ namespace ack
 
             if (OperatingSystem.IsWindows() == true)
             {
-                await Task.Run(() =>
-                {
-                    var userVariables = Environment.GetEnvironmentVariables(EnvironmentVariableTarget.User);
-                    var machineVariables = Environment.GetEnvironmentVariables(EnvironmentVariableTarget.Machine);
-
-                    Parallel.ForEach(userVariables.Cast<DictionaryEntry>().Concat(machineVariables.Cast<DictionaryEntry>()), entry =>
-                    {
-                        try
-                        {
-                            Environment.SetEnvironmentVariable(entry.Key.ToStringSafe(), entry.Value.ToStringSafe(), EnvironmentVariableTarget.Process);
-                        }
-                        catch
-                        {
-                        }
-                    });
-                });
+                ApplyWindowsEnvironmentVariables();
             }
 
             Console.WriteLine($"EntryBasePath: {GlobalConfiguration.EntryBasePath}");
@@ -302,6 +288,37 @@ namespace ack
             }
 
             return exitCode;
+        }
+
+        private static void ApplyWindowsEnvironmentVariables()
+        {
+            var variables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var target in new[] { EnvironmentVariableTarget.Machine, EnvironmentVariableTarget.User })
+            {
+                foreach (var entry in Environment.GetEnvironmentVariables(target).Cast<DictionaryEntry>())
+                {
+                    var name = entry.Key.ToStringSafe();
+                    var value = entry.Value.ToStringSafe();
+                    if (string.Equals(name, "Path", StringComparison.OrdinalIgnoreCase) == true && variables.TryGetValue(name, out var machinePath) == true)
+                    {
+                        value = $"{machinePath.TrimEnd(';')};{value}";
+                    }
+
+                    variables[name] = value;
+                }
+            }
+
+            foreach (var variable in variables)
+            {
+                try
+                {
+                    Environment.SetEnvironmentVariable(variable.Key, variable.Value, EnvironmentVariableTarget.Process);
+                }
+                catch (Exception exception)
+                {
+                    Console.Error.WriteLine($"환경 변수 {variable.Key} 를 프로세스에 반영하지 못했습니다: {exception.Message}");
+                }
+            }
         }
 
         private static EventHandler FlushLog()

@@ -109,6 +109,8 @@ $env:AppSettings__HostAccessID='CHANGE-ME'
 $env:AppSettings__RunningEnvironment='P'
 ```
 
+Windows에서는 시작할 때 레지스트리의 Machine, User 환경 변수를 프로세스 환경 변수에 덮어씁니다. 같은 이름이면 User 값이 우선하고 `Path`는 `Machine;User`로 합칩니다. 프로세스에 직접 준 값이나 `.env` 값도 레지스트리에 같은 이름이 있으면 레지스트리 값으로 바뀌므로, 프로세스 값을 쓰려면 레지스트리에 같은 이름을 두지 마세요. 반영하지 못한 변수는 표준 오류에 경고를 출력합니다.
+
 경로 값의 환경 변수 치환:
 
 - `appsettings.json`의 `LoadModuleBasePath`, `WebHostRootPath`와 `module.json`의 계약·로그·저장소 경로(예: `ContractBasePath`, `ModuleBasePath`, `ModuleLogFilePath`)는 `GlobalConfiguration.GetBaseDirectoryPath`/`GetBaseFilePath`에서 `%NAME%`, `$NAME`, `${NAME}` 표기를 환경 변수 값으로 치환합니다. 예: `%HANDSTACK_SRC%/modules/academy/Contracts/repository`
