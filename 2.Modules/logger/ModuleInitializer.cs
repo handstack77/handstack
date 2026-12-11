@@ -19,7 +19,6 @@ using Mediator;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
@@ -64,6 +63,8 @@ namespace logger
                         ModuleConfiguration.BusinessServerUrl = moduleConfig.BusinessServerUrl;
                         ModuleConfiguration.LogDeleteRepeatSecond = moduleConfig.LogDeleteRepeatSecond;
                         ModuleConfiguration.CircuitBreakResetSecond = moduleConfig.CircuitBreakResetSecond;
+                        ModuleConfiguration.CircuitBreakFailureThreshold = moduleConfig.CircuitBreakFailureThreshold > 0 ? moduleConfig.CircuitBreakFailureThreshold : 5;
+                        ModuleConfiguration.FallbackLogPath = string.IsNullOrWhiteSpace(moduleConfig.FallbackLogPath) == true ? "../log/logger/fallback" : moduleConfig.FallbackLogPath;
 
                         ModuleConfiguration.DataSource.Clear();
                         if (moduleConfig.DataSource != null && moduleConfig.DataSource.Count > 0)
@@ -96,19 +97,15 @@ namespace logger
                                 var applicationCircuitBreakerPolicy = new ApplicationCircuitBreakerPolicy
                                 {
                                     ApplicationCircuitBreaker = Policy
-                                        .Handle<SqlException>()
-                                        .Or<Exception>()
-                                        .CircuitBreaker(1, TimeSpan.FromSeconds(ModuleConfiguration.CircuitBreakResetSecond), onBreak: (exception, timespan, context) =>
+                                        .Handle<Exception>(exception => exception is not DynamicLogValidationException)
+                                        .CircuitBreakerAsync(ModuleConfiguration.CircuitBreakFailureThreshold, TimeSpan.FromSeconds(ModuleConfiguration.CircuitBreakResetSecond), onBreak: (exception, timespan, context) =>
                                         {
-                                            Log.Error(exception, $"CircuitBreaker Reason: {exception.Message}");
+                                            Log.Error(exception, $"[{{LogCategory}}] CircuitBreaker 차단 ApplicationID: {item.ApplicationID}, {timespan.TotalSeconds:0}초 동안 로그를 대체 파일에 기록합니다. Reason: {exception.Message}", "ModuleInitializer/ConfigureServices");
                                         },
                                         onReset: (context) =>
                                         {
-                                            Log.Information($"CircuitBreaker 복구, DateTime={DateTime.Now}");
-                                        }),
-
-                                    ApplicationCircuitState = CircuitState.Closed,
-                                    BreakDateTime = null
+                                            Log.Information($"[{{LogCategory}}] CircuitBreaker 복구 ApplicationID: {item.ApplicationID}, DateTime={DateTime.Now}", "ModuleInitializer/ConfigureServices");
+                                        })
                                 };
 
                                 ModuleConfiguration.ApplicationIDCircuitBreakers.TryAdd(item.ApplicationID, applicationCircuitBreakerPolicy);

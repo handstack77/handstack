@@ -52,7 +52,7 @@ namespace prompter.DataClient
 
         private DataProviders dataProvider { get; }
 
-        public async Task ExecuteDynamicPromptMap(DynamicRequest request, DynamicResponse response)
+        public async Task ExecuteDynamicPromptMap(DynamicRequest request, DynamicResponse response, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(response);
 
@@ -446,7 +446,7 @@ namespace prompter.DataClient
                             var tools = promptToolExecutor.BuildTools(promptMap, dynamicObject, logger);
 
                             var llmRequest = CreateLLMChatRequest(transactionDynamicObject.Value, promptMap, dynamicObject, promptMessages, tools);
-                            assistantMessage = await ExecuteLLMChatAsync(llmRequest, promptMap.Tools.MaxRounds, tools);
+                            assistantMessage = await ExecuteLLMChatAsync(llmRequest, promptMap.Tools.MaxRounds, tools, ResolveLLMTimeoutSeconds(promptMap.Timeout), cancellationToken);
 
                             chatHistory.Add(new LLMChatMessage("user", userMessage));
                             chatHistory.Add(new LLMChatMessage("assistant", assistantMessage));
@@ -813,13 +813,41 @@ TransactionException:
                 : ModuleConfiguration.DefaultPromptResultFieldID.Trim();
         }
 
-        private async Task<string> ExecuteLLMChatAsync(LLMChatRequest llmRequest, int maxRounds, IReadOnlyList<LLMToolDefinition> tools)
+        private static int ResolveLLMTimeoutSeconds(int contractTimeout)
+        {
+            return contractTimeout > 0 ? contractTimeout : ModuleConfiguration.DefaultLLMTimeout;
+        }
+
+        private static CancellationTokenSource CreateTimeoutTokenSource(int timeoutSeconds, CancellationToken cancellationToken)
+        {
+            var timeoutTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            if (timeoutSeconds > 0)
+            {
+                timeoutTokenSource.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+            }
+
+            return timeoutTokenSource;
+        }
+
+        private async Task<string> ExecuteLLMChatAsync(LLMChatRequest llmRequest, int maxRounds, IReadOnlyList<LLMToolDefinition> tools, int timeoutSeconds, CancellationToken cancellationToken)
         {
             var client = llmChatClientFactory.Create(llmRequest.Provider);
             var rounds = maxRounds <= 0 ? 10 : maxRounds;
             for (var round = 0; round <= rounds; round++)
             {
-                var llmResponse = await client.ChatAsync(llmRequest, CancellationToken.None);
+                LLMChatResponse llmResponse;
+                using (var chatTokenSource = CreateTimeoutTokenSource(timeoutSeconds, cancellationToken))
+                {
+                    try
+                    {
+                        llmResponse = await client.ChatAsync(llmRequest, chatTokenSource.Token);
+                    }
+                    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested == false)
+                    {
+                        throw new TimeoutException($"LLM 호출 시간 초과: timeout={timeoutSeconds}s, provider={llmRequest.Provider}");
+                    }
+                }
+
                 if (llmResponse.ToolCalls.Count == 0)
                 {
                     return llmResponse.Content;
@@ -838,7 +866,7 @@ TransactionException:
 
                 foreach (var toolCall in llmResponse.ToolCalls)
                 {
-                    var toolResult = await promptToolExecutor.ExecuteAsync(toolCall, tools, logger, CancellationToken.None);
+                    var toolResult = await promptToolExecutor.ExecuteAsync(toolCall, tools, logger, cancellationToken);
                     llmRequest.ChatHistory.Add(new LLMChatMessage("tool", toolResult)
                     {
                         Name = toolCall.FunctionName,

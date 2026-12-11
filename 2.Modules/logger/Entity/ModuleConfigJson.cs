@@ -26,6 +26,10 @@ namespace logger.Entity
 
         public int CircuitBreakResetSecond { get; set; }
 
+        public int CircuitBreakFailureThreshold { get; set; }
+
+        public string FallbackLogPath { get; set; }
+
         public List<DataSource> DataSource { get; set; }
 
         public ModuleConfig()
@@ -35,6 +39,8 @@ namespace logger.Entity
             BusinessServerUrl = "";
             LogDeleteRepeatSecond = 43200;
             CircuitBreakResetSecond = 30;
+            CircuitBreakFailureThreshold = 5;
+            FallbackLogPath = "../log/logger/fallback";
             DataSource = [];
         }
     }

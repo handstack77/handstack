@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -259,16 +260,12 @@ namespace repository.Controllers
                     return BadRequest(jsonContentResult.Message);
                 }
 
-                var customPath1 = item.CustomPath1;
-                var customPath2 = item.CustomPath2;
-                var customPath3 = item.CustomPath3;
-
                 var repositoryManager = new RepositoryManager();
-                repositoryManager.PersistenceDirectoryPath = repositoryManager.GetPhysicalPath(repository, customPath1, customPath2, customPath3);
-                var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, customPath1, customPath2, customPath3);
+                repositoryManager.PersistenceDirectoryPath = repositoryManager.GetRepositoryItemPath(repository, item);
+                var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, item);
                 var relativeDirectoryUrlPath = string.IsNullOrWhiteSpace(relativeDirectoryPath) ? "" : relativeDirectoryPath;
                 relativeDirectoryUrlPath = relativeDirectoryUrlPath.Length <= 1 ? "" : relativeDirectoryUrlPath.SubstringSafe(relativeDirectoryUrlPath.Length - 1) == "/" ? relativeDirectoryUrlPath : relativeDirectoryUrlPath + "/";
-                var storageProvider = storageProviderFactory.Create(repository, item.CustomPath1, item.CustomPath2, item.CustomPath3);
+                var storageProvider = storageProviderFactory.Create(repository, item);
                 if (storageProvider == null)
                 {
                     var errorText = $"ApplicationID: {repository.ApplicationID}, RepositoryID: {repository.RepositoryID}, StorageType: {repository.StorageType} 확인 필요";
@@ -556,6 +553,7 @@ namespace repository.Controllers
                 return Content(JsonConvert.SerializeObject(result), "application/json");
             }
 
+            var policyTime = DateTime.Now;
             RepositoryItems? repositoryItem = null;
             if (Request.HasFormContentType == true)
             {
@@ -576,12 +574,12 @@ namespace repository.Controllers
                         }
 
                         var repositoryManager = new RepositoryManager();
-                        repositoryManager.PersistenceDirectoryPath = repositoryManager.GetPhysicalPath(repository, customPath1, customPath2, customPath3);
-                        var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, customPath1, customPath2, customPath3);
+                        repositoryManager.PersistenceDirectoryPath = repositoryManager.GetPhysicalPath(repository, customPath1, customPath2, customPath3, policyTime);
+                        var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, customPath1, customPath2, customPath3, policyTime);
                         var relativeDirectoryUrlPath = string.IsNullOrWhiteSpace(relativeDirectoryPath) ? "" : relativeDirectoryPath;
                         relativeDirectoryUrlPath = relativeDirectoryUrlPath.Length <= 1 ? "" : relativeDirectoryUrlPath.SubstringSafe(relativeDirectoryUrlPath.Length - 1) == "/" ? relativeDirectoryUrlPath : relativeDirectoryUrlPath + "/";
 
-                        var storageProvider = storageProviderFactory.Create(repository, customPath1, customPath2, customPath3);
+                        var storageProvider = storageProviderFactory.Create(repository, customPath1, customPath2, customPath3, policyTime);
                         if (storageProvider == null)
                         {
                             var errorText = $"ApplicationID: {repository.ApplicationID}, RepositoryID: {repository.RepositoryID}, StorageType: {repository.StorageType} 확인 필요";
@@ -616,7 +614,7 @@ namespace repository.Controllers
 
                                 if (items != null && items.Count > 0)
                                 {
-                                    if (items.Count > repository.UploadCount)
+                                    if (items.Count >= repository.UploadCount)
                                     {
                                         result.Message = $"{repository.UploadCount} 건 이상 파일 업로드 할 수 없습니다";
                                         return Content(JsonConvert.SerializeObject(result), "application/json");
@@ -664,7 +662,7 @@ namespace repository.Controllers
                                             deleteFileName = item.FileName;
                                         }
 
-                                        await storageProvider.DeleteAsync(deleteFileName);
+                                        await (storageProviderFactory.Create(repository, item) ?? storageProvider).DeleteAsync(deleteFileName);
 
                                         if (repository.IsLocalDbFileManaged == true)
                                         {
@@ -687,7 +685,7 @@ namespace repository.Controllers
 
                         var absolutePath = "";
                         var relativePath = "";
-                        var policyPath = repositoryManager.GetPolicyPath(repository);
+                        var policyPath = repositoryManager.GetPolicyPath(repository, policyTime);
                         var fileName = string.IsNullOrWhiteSpace(saveFileName) ? file.FileName : saveFileName;
                         var extension = Path.GetExtension(fileName);
                         if (string.IsNullOrWhiteSpace(extension))
@@ -716,12 +714,20 @@ namespace repository.Controllers
                             CreatedAt = DateTime.Now
                         };
 
-                        Stream fileStream = file.OpenReadStream();
-                        fileStream.CopyTo(streamToUpload);
+                        await using (var fileStream = file.OpenReadStream())
+                        {
+                            await fileStream.CopyToAsync(streamToUpload);
+                        }
 
                         if (repository.UploadTypeID == "Profile" && !string.IsNullOrWhiteSpace(repository.UploadOptions))
                         {
                             var uploadOptions = ParseUploadOptions(repository.UploadOptions);
+                            if (IsImagePixelLimitExceeded(streamToUpload) == true)
+                            {
+                                result.Message = string.Format("이미지 해상도가 허용 범위({0:N0} 픽셀)를 초과했습니다", ModuleConfiguration.MaxImagePixels);
+                                return Content(JsonConvert.SerializeObject(result), "application/json");
+                            }
+
                             bool hasThumbnailX = uploadOptions.TryGetValue("ThumbnailX", out int thumbnailX);
                             bool hasThumbnailY = uploadOptions.TryGetValue("ThumbnailY", out int thumbnailY);
                             if (hasThumbnailX == true || hasThumbnailY == true)
@@ -730,9 +736,7 @@ namespace repository.Controllers
                                 thumbnailY = thumbnailY > 0 ? thumbnailY : int.MaxValue;
 
                                 streamToUpload.Position = 0;
-                                var memoryStream = new MemoryStream();
-                                streamToUpload.CopyTo(memoryStream);
-                                using var thumbnailStream = ResizeImage(memoryStream, thumbnailX, thumbnailY);
+                                using var thumbnailStream = ResizeImage(streamToUpload, thumbnailX, thumbnailY);
 
                                 if (thumbnailStream != null)
                                 {
@@ -760,7 +764,7 @@ namespace repository.Controllers
                             streamToUpload.Position = 0;
                         }
 
-                        switch (repository.StorageType)
+                        switch (StorageTypes.Normalize(repository.StorageType))
                         {
                             case "AzureBlob":
                             case "AwsS3":
@@ -818,7 +822,7 @@ namespace repository.Controllers
                                     repositoryItem.FileName = renewFileName;
                                 }
 
-                                using (var saveFileStream = new FileStream(itemPhysicalPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                                using (var saveFileStream = new FileStream(itemPhysicalPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
                                 {
                                     streamToUpload.Position = 0;
                                     await streamToUpload.CopyToAsync(saveFileStream);
@@ -827,7 +831,7 @@ namespace repository.Controllers
                                 if (repository.IsKeepFileExtension == true)
                                 {
                                     itemPhysicalPath += extension;
-                                    using var keepFileStream = new FileStream(itemPhysicalPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                                    using var keepFileStream = new FileStream(itemPhysicalPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
                                     streamToUpload.Position = 0;
                                     await streamToUpload.CopyToAsync(keepFileStream);
                                 }
@@ -928,13 +932,26 @@ namespace repository.Controllers
                             return Content(JsonConvert.SerializeObject(result), "application/json");
                         }
 
+                        var receivedLength = await CopyRequestBodyAsync(streamToUpload, repository.UploadSizeLimit);
+                        if (receivedLength < 0)
+                        {
+                            result.Message = repository.UploadSizeLimit.ToByteSize() + " 이상 업로드 할 수 없습니다";
+                            return Content(JsonConvert.SerializeObject(result), "application/json");
+                        }
+
+                        if (receivedLength == 0 && fileLength > 0)
+                        {
+                            result.Message = "업로드 본문이 비어 있습니다";
+                            return Content(JsonConvert.SerializeObject(result), "application/json");
+                        }
+
                         var repositoryManager = new RepositoryManager();
-                        repositoryManager.PersistenceDirectoryPath = repositoryManager.GetPhysicalPath(repository, customPath1, customPath2, customPath3);
-                        var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, customPath1, customPath2, customPath3);
+                        repositoryManager.PersistenceDirectoryPath = repositoryManager.GetPhysicalPath(repository, customPath1, customPath2, customPath3, policyTime);
+                        var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, customPath1, customPath2, customPath3, policyTime);
                         var relativeDirectoryUrlPath = string.IsNullOrWhiteSpace(relativeDirectoryPath) ? "" : relativeDirectoryPath;
                         relativeDirectoryUrlPath = relativeDirectoryUrlPath.Length <= 1 ? "" : relativeDirectoryUrlPath.SubstringSafe(relativeDirectoryUrlPath.Length - 1) == "/" ? relativeDirectoryUrlPath : relativeDirectoryUrlPath + "/";
 
-                        var storageProvider = storageProviderFactory.Create(repository, customPath1, customPath2, customPath3);
+                        var storageProvider = storageProviderFactory.Create(repository, customPath1, customPath2, customPath3, policyTime);
                         if (storageProvider == null)
                         {
                             var errorText = $"ApplicationID: {repository.ApplicationID}, RepositoryID: {repository.RepositoryID}, StorageType: {repository.StorageType} 확인 필요";
@@ -963,7 +980,7 @@ namespace repository.Controllers
 
                             if (items != null && items.Count > 0)
                             {
-                                if (items.Count > repository.UploadCount)
+                                if (items.Count >= repository.UploadCount)
                                 {
                                     result.Message = $"{repository.UploadCount} 건 이상 파일 업로드 할 수 없습니다";
                                     return Content(JsonConvert.SerializeObject(result), "application/json");
@@ -1005,7 +1022,7 @@ namespace repository.Controllers
                                     }
 
 
-                                    await storageProvider.DeleteAsync(deleteFileName);
+                                    await (storageProviderFactory.Create(repository, item) ?? storageProvider).DeleteAsync(deleteFileName);
 
                                     if (repository.IsLocalDbFileManaged == true)
                                     {
@@ -1027,7 +1044,7 @@ namespace repository.Controllers
 
                         var absolutePath = "";
                         var relativePath = "";
-                        var policyPath = repositoryManager.GetPolicyPath(repository);
+                        var policyPath = repositoryManager.GetPolicyPath(repository, policyTime);
                         var extension = Path.GetExtension(fileName);
                         if (string.IsNullOrWhiteSpace(extension))
                         {
@@ -1044,7 +1061,7 @@ namespace repository.Controllers
                             FileName = fileName,
                             Extension = extension,
                             MimeType = GetMimeType(xFileName),
-                            Size = fileLength,
+                            Size = streamToUpload.Length,
                             RepositoryID = repositoryID,
                             DependencyID = dependencyID,
                             CustomPath1 = customPath1,
@@ -1055,13 +1072,14 @@ namespace repository.Controllers
                             CreatedAt = DateTime.Now
                         };
 
-                        var fileStream = new MemoryStream();
-                        await Request.BodyReader.CopyToAsync(fileStream);
-                        fileStream.CopyTo(streamToUpload);
-
                         if (repository.UploadTypeID == "Profile" && !string.IsNullOrWhiteSpace(repository.UploadOptions))
                         {
                             var uploadOptions = ParseUploadOptions(repository.UploadOptions);
+                            if (IsImagePixelLimitExceeded(streamToUpload) == true)
+                            {
+                                result.Message = string.Format("이미지 해상도가 허용 범위({0:N0} 픽셀)를 초과했습니다", ModuleConfiguration.MaxImagePixels);
+                                return Content(JsonConvert.SerializeObject(result), "application/json");
+                            }
 
                             bool hasThumbnailX = uploadOptions.TryGetValue("ThumbnailX", out int thumbnailX);
                             bool hasThumbnailY = uploadOptions.TryGetValue("ThumbnailY", out int thumbnailY);
@@ -1071,9 +1089,7 @@ namespace repository.Controllers
                                 thumbnailY = thumbnailY > 0 ? thumbnailY : int.MaxValue;
 
                                 streamToUpload.Position = 0;
-                                var memoryStream = new MemoryStream();
-                                streamToUpload.CopyTo(memoryStream);
-                                using var thumbnailStream = ResizeImage(memoryStream, thumbnailX, thumbnailY);
+                                using var thumbnailStream = ResizeImage(streamToUpload, thumbnailX, thumbnailY);
                                 if (thumbnailStream != null)
                                 {
                                     var thumbnailFileName = $"{repositoryItem.ItemID}_thumbnail";
@@ -1100,7 +1116,7 @@ namespace repository.Controllers
                             streamToUpload.Position = 0;
                         }
 
-                        switch (repository.StorageType)
+                        switch (StorageTypes.Normalize(repository.StorageType))
                         {
                             case "AzureBlob":
                             case "AwsS3":
@@ -1158,7 +1174,7 @@ namespace repository.Controllers
                                     repositoryItem.FileName = renewFileName;
                                 }
 
-                                using (var saveFileStream = new FileStream(itemPhysicalPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                                using (var saveFileStream = new FileStream(itemPhysicalPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
                                 {
                                     streamToUpload.Position = 0;
                                     await streamToUpload.CopyToAsync(saveFileStream);
@@ -1167,7 +1183,7 @@ namespace repository.Controllers
                                 if (repository.IsKeepFileExtension == true)
                                 {
                                     itemPhysicalPath += extension;
-                                    using var keepFileStream = new FileStream(itemPhysicalPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                                    using var keepFileStream = new FileStream(itemPhysicalPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
                                     streamToUpload.Position = 0;
                                     await streamToUpload.CopyToAsync(keepFileStream);
                                 }
@@ -1315,6 +1331,7 @@ namespace repository.Controllers
                 return Content(JsonConvert.SerializeObject(result), "application/json");
             }
 
+            var policyTime = DateTime.Now;
             if (Request.HasFormContentType == true)
             {
                 ArgumentNullException.ThrowIfNull(files);
@@ -1343,13 +1360,13 @@ namespace repository.Controllers
                 }
 
                 var repositoryManager = new RepositoryManager();
-                repositoryManager.PersistenceDirectoryPath = repositoryManager.GetPhysicalPath(repository, customPath1, customPath2, customPath3);
-                var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, customPath1, customPath2, customPath3);
+                repositoryManager.PersistenceDirectoryPath = repositoryManager.GetPhysicalPath(repository, customPath1, customPath2, customPath3, policyTime);
+                var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, customPath1, customPath2, customPath3, policyTime);
                 var relativeDirectoryUrlPath = string.IsNullOrWhiteSpace(relativeDirectoryPath) ? "" : relativeDirectoryPath;
                 relativeDirectoryUrlPath = relativeDirectoryUrlPath.Length <= 1 ? "" : relativeDirectoryUrlPath.SubstringSafe(relativeDirectoryUrlPath.Length - 1) == "/" ? relativeDirectoryUrlPath : relativeDirectoryUrlPath + "/";
-                var policyPath = repositoryManager.GetPolicyPath(repository);
+                var policyPath = repositoryManager.GetPolicyPath(repository, policyTime);
 
-                var storageProvider = storageProviderFactory.Create(repository, customPath1, customPath2, customPath3);
+                var storageProvider = storageProviderFactory.Create(repository, customPath1, customPath2, customPath3, policyTime);
 
                 if (storageProvider == null)
                 {
@@ -1382,16 +1399,13 @@ namespace repository.Controllers
                             items = await moduleApiClient.GetRepositoryItems(applicationID, repositoryID, dependencyID, businessID);
                         }
 
-                        if (items != null && items.Count > 0)
+                        if ((items?.Count ?? 0) + files.Count > repository.UploadCount)
                         {
-                            if (result.RemainingCount <= 0 || (items.Count + files.Count) > repository.UploadCount)
-                            {
-                                stringBuilder.AppendLine(scriptStart);
-                                stringBuilder.AppendLine("alert('" + $"{repository.UploadCount} 건 이상 파일 업로드 할 수 없습니다');");
-                                stringBuilder.AppendLine("history.go(-1);");
-                                stringBuilder.AppendLine(scriptEnd);
-                                return Content(stringBuilder.ToString(), "text/html", Encoding.UTF8);
-                            }
+                            stringBuilder.AppendLine(scriptStart);
+                            stringBuilder.AppendLine("alert('" + $"{repository.UploadCount} 건 이상 파일 업로드 할 수 없습니다');");
+                            stringBuilder.AppendLine("history.go(-1);");
+                            stringBuilder.AppendLine(scriptEnd);
+                            return Content(stringBuilder.ToString(), "text/html", Encoding.UTF8);
                         }
 
                         result.RemainingCount = repository.UploadCount - (items == null ? files.Count : items.Count + files.Count);
@@ -1435,16 +1449,16 @@ namespace repository.Controllers
                                     deleteFileName = item.FileName;
                                 }
 
-                                switch (repository.StorageType)
+                                switch (StorageTypes.Normalize(repository.StorageType))
                                 {
                                     case "AzureBlob":
                                     case "AwsS3":
                                     case "GoogleCloudStorage":
-                                        var blobID = relativeDirectoryUrlPath + deleteFileName;
+                                        var blobID = ToRelativeUrlPath(repositoryManager.GetRelativePath(repository, item)) + deleteFileName;
                                         await storageProvider.DeleteAsync(blobID);
                                         break;
                                     case "FileSystem":
-                                        repositoryManager.Delete(deleteFileName);
+                                        new RepositoryManager { PersistenceDirectoryPath = repositoryManager.GetRepositoryItemPath(repository, item) }.Delete(deleteFileName);
                                         break;
                                     default:
                                         var errorText = $"ApplicationID: {repository.ApplicationID}, RepositoryID: {repository.RepositoryID}, StorageType: {repository.StorageType} 확인 필요";
@@ -1516,12 +1530,22 @@ namespace repository.Controllers
                                 CreatedMemberNo = userID,
                                 CreatedAt = DateTime.Now
                             };
-                            Stream fileStream = file.OpenReadStream();
-                            fileStream.CopyTo(streamToUpload);
+                            await using (var fileStream = file.OpenReadStream())
+                            {
+                                await fileStream.CopyToAsync(streamToUpload);
+                            }
 
                             if (repository.UploadTypeID == "Profile" && !string.IsNullOrWhiteSpace(repository.UploadOptions))
                             {
                                 var uploadOptions = ParseUploadOptions(repository.UploadOptions);
+                                if (IsImagePixelLimitExceeded(streamToUpload) == true)
+                                {
+                                    fileUploadResult.Message = string.Format("이미지 해상도가 허용 범위({0:N0} 픽셀)를 초과했습니다", ModuleConfiguration.MaxImagePixels);
+                                    result.FileUploadResults.Add(fileUploadResult);
+                                    sortingNo++;
+                                    continue;
+                                }
+
                                 bool hasThumbnailX = uploadOptions.TryGetValue("ThumbnailX", out int thumbnailX);
                                 bool hasThumbnailY = uploadOptions.TryGetValue("ThumbnailY", out int thumbnailY);
                                 if (hasThumbnailX == true || hasThumbnailY == true)
@@ -1530,9 +1554,7 @@ namespace repository.Controllers
                                     thumbnailY = thumbnailY > 0 ? thumbnailY : int.MaxValue;
 
                                     streamToUpload.Position = 0;
-                                    var memoryStream = new MemoryStream();
-                                    streamToUpload.CopyTo(memoryStream);
-                                    using var thumbnailStream = ResizeImage(memoryStream, thumbnailX, thumbnailY);
+                                    using var thumbnailStream = ResizeImage(streamToUpload, thumbnailX, thumbnailY);
 
                                     if (thumbnailStream != null)
                                     {
@@ -1559,7 +1581,7 @@ namespace repository.Controllers
                                 }
                             }
 
-                            switch (repository.StorageType)
+                            switch (StorageTypes.Normalize(repository.StorageType))
                             {
                                 case "AzureBlob":
                                 case "AwsS3":
@@ -1595,7 +1617,7 @@ namespace repository.Controllers
                                         repositoryItem.FileName = renewFileName;
                                     }
 
-                                    using (var saveFileStream = new FileStream(itemPhysicalPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                                    using (var saveFileStream = new FileStream(itemPhysicalPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None))
                                     {
                                         streamToUpload.Position = 0;
                                         await streamToUpload.CopyToAsync(saveFileStream);
@@ -1604,7 +1626,7 @@ namespace repository.Controllers
                                     if (repository.IsKeepFileExtension == true)
                                     {
                                         itemPhysicalPath += extension;
-                                        using var keepFileStream = new FileStream(itemPhysicalPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                                        using var keepFileStream = new FileStream(itemPhysicalPath, FileMode.Create, FileAccess.ReadWrite, FileShare.None);
                                         streamToUpload.Position = 0;
                                         await streamToUpload.CopyToAsync(keepFileStream);
                                     }
@@ -1864,7 +1886,7 @@ namespace repository.Controllers
             }
 
             string inlineYN = disposition.ToStringSafe().IndexOf("inline") > -1 ? "Y" : "N";
-            switch (repository.StorageType)
+            switch (StorageTypes.Normalize(repository.StorageType))
             {
                 case "AzureBlob":
                 case "AwsS3":
@@ -1937,7 +1959,7 @@ namespace repository.Controllers
             }
 
             string inlineYN = disposition.ToStringSafe().IndexOf("inline") > -1 ? "Y" : "N";
-            switch (repository.StorageType)
+            switch (StorageTypes.Normalize(repository.StorageType))
             {
                 case "AzureBlob":
                 case "AwsS3":
@@ -2070,7 +2092,7 @@ namespace repository.Controllers
 
             var repositoryManager = new RepositoryManager();
 
-            switch (repository.StorageType)
+            switch (StorageTypes.Normalize(repository.StorageType))
             {
                 case "AzureBlob":
                 case "AwsS3":
@@ -2211,11 +2233,11 @@ namespace repository.Controllers
                 {
                     var repositoryManager = new RepositoryManager();
                     repositoryManager.PersistenceDirectoryPath = repositoryManager.GetRepositoryItemPath(repository, repositoryItem);
-                    var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3);
+                    var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, repositoryItem);
                     var relativeDirectoryUrlPath = string.IsNullOrWhiteSpace(relativeDirectoryPath) ? "" : relativeDirectoryPath;
                     relativeDirectoryUrlPath = relativeDirectoryUrlPath.Length <= 1 ? "" : relativeDirectoryUrlPath.SubstringSafe(relativeDirectoryUrlPath.Length - 1) == "/" ? relativeDirectoryUrlPath : relativeDirectoryUrlPath + "/";
 
-                    var storageProvider = storageProviderFactory.Create(repository, repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3);
+                    var storageProvider = storageProviderFactory.Create(repository, repositoryItem);
                     if (storageProvider == null)
                     {
                         var errorText = $"ApplicationID: {repository.ApplicationID}, RepositoryID: {repository.RepositoryID}, StorageType: {repository.StorageType} 확인 필요";
@@ -2235,7 +2257,7 @@ namespace repository.Controllers
                         deleteFileName = repositoryItem.FileName;
                     }
 
-                    switch (repository.StorageType)
+                    switch (StorageTypes.Normalize(repository.StorageType))
                     {
                         case "AzureBlob":
                         case "AwsS3":
@@ -2330,12 +2352,12 @@ namespace repository.Controllers
                     foreach (var repositoryItem in repositoryItems)
                     {
                         repositoryManager.PersistenceDirectoryPath = repositoryManager.GetRepositoryItemPath(repository, repositoryItem);
-                        var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3);
+                        var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, repositoryItem);
                         var relativeDirectoryUrlPath = string.IsNullOrWhiteSpace(relativeDirectoryPath) ? "" : relativeDirectoryPath;
                         relativeDirectoryUrlPath = relativeDirectoryUrlPath.Length <= 1 ? "" : relativeDirectoryUrlPath.SubstringSafe(relativeDirectoryUrlPath.Length - 1) == "/" ? relativeDirectoryUrlPath : relativeDirectoryUrlPath + "/";
 
 
-                        var storageProvider = storageProviderFactory.Create(repository, repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3);
+                        var storageProvider = storageProviderFactory.Create(repository, repositoryItem);
                         if (storageProvider == null)
                         {
                             var errorText = $"ApplicationID: {repository.ApplicationID}, RepositoryID: {repository.RepositoryID}, StorageType: {repository.StorageType} 확인 필요";
@@ -2355,7 +2377,7 @@ namespace repository.Controllers
                             deleteFileName = repositoryItem.FileName;
                         }
 
-                        switch (repository.StorageType)
+                        switch (StorageTypes.Normalize(repository.StorageType))
                         {
                             case "AzureBlob":
                             case "AwsS3":
@@ -2563,11 +2585,11 @@ namespace repository.Controllers
             }
 
             var repositoryManager = new RepositoryManager();
-            var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3);
+            var relativeDirectoryPath = repositoryManager.GetRelativePath(repository, repositoryItem);
             var relativeDirectoryUrlPath = string.IsNullOrWhiteSpace(relativeDirectoryPath) ? "" : relativeDirectoryPath;
             relativeDirectoryUrlPath = relativeDirectoryUrlPath.Length <= 1 ? "" : relativeDirectoryUrlPath.SubstringSafe(relativeDirectoryUrlPath.Length - 1) == "/" ? relativeDirectoryUrlPath : relativeDirectoryUrlPath + "/";
 
-            var storageProvider = storageProviderFactory.Create(repository, repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3);
+            var storageProvider = storageProviderFactory.Create(repository, repositoryItem);
             if (storageProvider == null)
             {
                 downloadResult.Message = $"ApplicationID: {repository.ApplicationID}, RepositoryID: {repository.RepositoryID}, StorageType: {repository.StorageType} 확인 필요";
@@ -2812,16 +2834,57 @@ namespace repository.Controllers
             return optionsDict;
         }
 
-        private MemoryStream? ResizeImage(Stream inputStream, int maxWidth, int maxHeight)
+        private async Task<long> CopyRequestBodyAsync(Stream destination, long maxLength)
+        {
+            var buffer = ArrayPool<byte>.Shared.Rent(81920);
+            try
+            {
+                long totalLength = 0;
+                int readLength;
+                while ((readLength = await Request.Body.ReadAsync(buffer.AsMemory(), HttpContext.RequestAborted)) > 0)
+                {
+                    totalLength += readLength;
+                    if (totalLength > maxLength)
+                    {
+                        return -1;
+                    }
+
+                    await destination.WriteAsync(buffer.AsMemory(0, readLength), HttpContext.RequestAborted);
+                }
+
+                return totalLength;
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+        }
+
+        private static string ToRelativeUrlPath(string? relativeDirectoryPath)
+        {
+            var result = string.IsNullOrWhiteSpace(relativeDirectoryPath) ? "" : relativeDirectoryPath;
+            return result.Length <= 1 ? "" : result.SubstringSafe(result.Length - 1) == "/" ? result : result + "/";
+        }
+
+        private static bool IsImagePixelLimitExceeded(MemoryStream imageStream)
+        {
+            var maxImagePixels = ModuleConfiguration.MaxImagePixels;
+            if (maxImagePixels <= 0 || imageStream.Length == 0)
+            {
+                return false;
+            }
+
+            using var headerStream = new MemoryStream(imageStream.GetBuffer(), 0, (int)imageStream.Length, false);
+            using var codec = SKCodec.Create(headerStream);
+            return codec != null && (long)codec.Info.Width * codec.Info.Height > maxImagePixels;
+        }
+
+        private MemoryStream? ResizeImage(MemoryStream inputStream, int maxWidth, int maxHeight)
         {
             try
             {
-                inputStream.Position = 0;
-                var newStream = new MemoryStream();
-                inputStream.CopyTo(newStream);
-                newStream.Position = 0;
-                inputStream.Position = 0;
-                using var originalBitmap = SKBitmap.Decode(inputStream);
+                using var decodeStream = new MemoryStream(inputStream.GetBuffer(), 0, (int)inputStream.Length, false);
+                using var originalBitmap = SKBitmap.Decode(decodeStream);
                 if (originalBitmap == null)
                 {
                     return null;
@@ -2829,7 +2892,7 @@ namespace repository.Controllers
 
                 if (originalBitmap.Width <= maxWidth && originalBitmap.Height <= maxHeight)
                 {
-                    return newStream;
+                    return new MemoryStream(inputStream.ToArray());
                 }
 
                 var ratioX = (double)maxWidth / originalBitmap.Width;

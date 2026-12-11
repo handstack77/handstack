@@ -39,13 +39,15 @@
 - `Contracts/repository/*.json`이 저장소 선언 계약입니다.
 - `DatabaseContractPath`로 연결된 `dbclient` 계약이 파일 메타데이터 테이블을 관리합니다.
 - `Contracts/transact`는 저장소 메타데이터 조작을 일반 거래처럼 호출할 수 있게 해 줍니다.
-- 지원 저장소 타입은 `FileSystem`, `AzureBlob`, `AWS_S3`, `GoogleCloudStorage`입니다.
+- 지원 저장소 타입은 `FileSystem`, `AzureBlob`, `AwsS3`, `GoogleCloudStorage`입니다. 이전 문서의 `AWS_S3`로 등록한 저장소도 `AwsS3`와 같은 타입으로 처리합니다.
 
 ## 설정 포인트
 - `FileServerUrl`: 외부 다운로드 기본 URL
 - `ContractBasePath`: 저장소 선언 계약 루트
 - `DatabaseContractPath`: 메타데이터 SQL 계약 루트
 - `XFrameOptions`, `ContentSecurityPolicy`: 프레임 임베드/보안 정책
+- `MaxImagePixels`: `UploadTypeID`가 `Profile`이고 `UploadOptions`로 썸네일·리사이즈를 지정한 업로드에서 디코딩 전에 확인하는 이미지 해상도(가로×세로 픽셀) 상한입니다. 기본값 `50000000`이며 초과하면 업로드를 거부하고 `0` 이하이면 제한하지 않습니다.
+- `AzureBlobPublicAccess`: `AzureBlob` 저장소 컨테이너를 새로 만들 때 익명 읽기(`Blob`)로 만들지 정합니다. 기본값 `false`(비공개)이며 이미 있는 컨테이너의 접근 수준은 바꾸지 않습니다. 비공개 컨테이너는 `IsVirtualPath`의 직접 URL이 익명으로 열리지 않으므로 `http-download-file` 경로로 내려받습니다.
 - `ModuleLogFilePath`: 저장소 모듈 로그 위치
 
 ## 실행 흐름
@@ -58,6 +60,10 @@
 - `IsContractFileWatching=true`이면 저장소 정의 JSON 수정이 런타임에 반영됩니다.
 - 로컬 파일 저장과 클라우드 저장을 같은 API 표면으로 노출할 수 있습니다.
 - SkiaSharp를 사용하므로 이미지 처리 네이티브 라이브러리 배포가 필요합니다.
+- 본문을 그대로 보내는 `upload-file`(`X-File-Name`/`X-File-Size` 헤더)은 `X-File-Size`를 참고용으로만 보고, 실제로 읽은 바이트 수로 `UploadSizeLimit`을 판단하고 저장 크기를 기록합니다. 헤더 크기와 무관하게 한도를 넘으면 거부합니다.
+- 파일 저장은 항상 기존 파일을 비우고 새로 씁니다. 같은 이름으로 짧은 파일을 덮어써도 이전 파일의 뒷부분이 남지 않습니다.
+- 업로드 건수(`UploadCount`)는 이미 등록된 건수와 새로 올리는 건수의 합이 한도를 넘으면 거부합니다. `upload-file`은 이미 한도만큼 있으면 거부하고, `upload-files`는 기존 건수가 있어도 합계가 한도 이하이면 허용하며 기존 건수가 없어도 한 번에 한도를 넘는 건수를 올리면 거부합니다.
+- `IsAutoPath` 폴더 이름(`yyyy`, `yyyy-MM`, `yyyy-MM-dd`)과 항목에 저장하는 `PolicyPath`는 같은 형식입니다. 업로드 한 번에 쓰는 폴더·`PolicyPath`·상대 경로는 같은 시각으로 계산하고, 삭제·이름 변경·클라우드 다운로드는 현재 시각이 아니라 항목에 저장된 `PolicyPath`로 폴더를 찾으므로 월·일 경계를 넘어도 같은 폴더를 가리킵니다. 이전 버전이 저장한 `yyyyMM`/`yyyyMMdd` 값(`PolicyPath`)도 읽을 때 같은 폴더 이름으로 해석합니다.
 
 ## 빌드 및 작업 명령
 ```powershell

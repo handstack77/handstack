@@ -65,6 +65,8 @@ namespace repository
                         ModuleConfiguration.BusinessServerUrl = moduleConfig.BusinessServerUrl;
                         ModuleConfiguration.XFrameOptions = moduleConfig.XFrameOptions;
                         ModuleConfiguration.ContentSecurityPolicy = moduleConfig.ContentSecurityPolicy;
+                        ModuleConfiguration.MaxImagePixels = moduleConfig.MaxImagePixels;
+                        ModuleConfiguration.AzureBlobPublicAccess = moduleConfig.AzureBlobPublicAccess;
 
                         foreach (var fileSyncManager in ModuleConfiguration.RepositoryFileSyncManager.Values)
                         {

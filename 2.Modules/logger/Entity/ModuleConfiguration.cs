@@ -13,6 +13,8 @@ namespace logger.Entity
         public static string ModuleBasePath = "";
         public static int LogDeleteRepeatSecond = 43200;
         public static int CircuitBreakResetSecond = 30;
+        public static int CircuitBreakFailureThreshold = 5;
+        public static string FallbackLogPath = "../log/logger/fallback";
         public static bool IsApiFindServer = false;
         public static List<DataSource> DataSource = [];
         public static Dictionary<string, ApplicationCircuitBreakerPolicy> ApplicationIDCircuitBreakers = [];

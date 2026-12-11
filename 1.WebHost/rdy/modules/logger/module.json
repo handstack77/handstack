@@ -6,6 +6,9 @@
     "ModuleConfig": {
         "SystemID": "HANDSTACK",
         "LogDeleteRepeatSecond": 43200,
+        "CircuitBreakResetSecond": 30,
+        "CircuitBreakFailureThreshold": 5,
+        "FallbackLogPath": "../log/logger/fallback",
         "ModuleBasePath": "./modules/logger",
         "BusinessServerUrl": "http://localhost:8420/transact/api/transaction/execute",
         "EventAction": [],

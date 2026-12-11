@@ -6,8 +6,6 @@ namespace logger.Entity
 {
     public record ApplicationCircuitBreakerPolicy
     {
-        public CircuitBreakerPolicy? ApplicationCircuitBreaker;
-        public CircuitState ApplicationCircuitState;
-        public DateTime? BreakDateTime;
+        public AsyncCircuitBreakerPolicy? ApplicationCircuitBreaker;
     }
 }

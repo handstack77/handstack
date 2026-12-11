@@ -26,6 +26,7 @@ namespace prompter.Entity
         public static bool IsApiFindServer = false;
         public static bool IsTransactionLogging = false;
         public static bool IsChatHistoryConsoleShow = false;
+        public static int DefaultLLMTimeout = 120;
         public static string DefaultPromptResultFieldID = "PromptResult";
         public static string ModuleLogFilePath = "";
         public static bool IsLogServer = false;

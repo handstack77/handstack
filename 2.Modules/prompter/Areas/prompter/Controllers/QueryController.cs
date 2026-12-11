@@ -460,7 +460,7 @@ namespace prompter.Areas.prompter.Controllers
                 switch (request.ReturnType)
                 {
                     case ExecuteDynamicTypeObject.Json:
-                        await dataClient.ExecuteDynamicPromptMap(request, response);
+                        await dataClient.ExecuteDynamicPromptMap(request, response, HttpContext.RequestAborted);
                         break;
                     default:
                         response.ExceptionText = "지원하지 않는 결과 타입. 요청 정보 확인 필요";

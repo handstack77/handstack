@@ -34,6 +34,9 @@
 - `DataSource`: 애플리케이션별 로그 저장소와 보관 기간
 - `DataSource.Schema`: 설정 시 고정 SQL 템플릿 대신 컬럼 정의와 역할 매핑으로 insert/list/detail 쿼리와 최초 DDL을 생성
 - `LogDeleteRepeatSecond`: 백그라운드 삭제 주기(SQLite 이외 데이터 소스의 행 삭제용)
+- `CircuitBreakFailureThreshold`: 데이터 소스에 로그를 저장하다 연속으로 실패해 저장을 차단하는 횟수입니다. 기본값 5
+- `CircuitBreakResetSecond`: 차단을 유지하는 시간(초)입니다. 기본값 30. 이 시간이 지나면 다음 로그 한 건으로 저장을 시험해 성공하면 자동으로 복구합니다.
+- `FallbackLogPath`: 차단 중이거나 저장에 실패한 로그를 한 줄씩 남기는 폴더입니다. 기본값 `../log/logger/fallback`
 - `DataSource.SQLiteKeepDays` / `SQLiteDeleteAfterDays` / `SQLiteArchiveTime`: SQLite 날짜별 파일 관리 (아래 참고)
 - `BusinessServerUrl`: 내부 거래 서버 연결
 
@@ -62,7 +65,7 @@
 - **파일명**: `ConnectionString`의 파일명에 날짜를 붙입니다. `transact.db` → `transact_20261202.db`. `{yyyyMMdd}`를 직접 넣어 위치를 지정할 수도 있습니다(`transact-{yyyyMMdd}.db`). 날짜는 폴더명이 아닌 파일명에만 쓸 수 있습니다.
 - **WAL**: 날짜별 파일은 연결 문자열의 `Journal Mode`를 `Wal`로 바꾸고, 지정하지 않았으면 `Synchronous=Full`, `BusyTimeout=5000`을 추가합니다. 기존 단일 파일(`transact.db`)은 이전하지 않으며 읽지 않습니다.
 - **저장**: 파일이 없으면 만들고 테이블·인덱스를 생성합니다. 오늘 포함 `SQLiteKeepDays` 범위보다 오래된 `CreatedAt`의 로그는 압축된 날짜를 다시 만들지 않도록 **저장하지 않고** 경고만 남깁니다(서킷브레이커는 열리지 않음). 미래 날짜는 오늘 파일에 저장합니다.
-- **조회**: `/logger/api/log/list`는 `startedAt`~`endedAt`에 걸친 날짜 파일을 최신 날짜부터 읽어 한 목록(최대 500건)으로 합치고 `LogDate`(yyyy-MM-dd) 컬럼을 추가합니다. 시작일을 생략하면 `SQLiteKeepDays` 범위의 첫 날부터, 종료일을 생략하면 오늘까지입니다. **압축된 날짜는 조회하지 않으며** 그 범위를 요청하면 경고 로그만 남깁니다. 없는 날짜 파일은 만들지 않습니다.
+- **조회**: `/logger/api/log/list`는 `startedAt`~`endedAt`에 걸친 날짜 파일을 최신 날짜부터 읽어 한 목록(최대 500건)으로 합치고 `LogDate`(yyyy-MM-dd) 컬럼을 추가합니다. 시작일을 생략하면 `SQLiteKeepDays` 범위의 첫 날 0시부터, 종료일을 생략하면 현재 시각까지입니다. 종료일에 날짜만 쓰면 그날 23:59:59.999까지 포함합니다. **압축된 날짜는 조회하지 않으며** 그 범위를 요청하면 경고 로그만 남깁니다. 없는 날짜 파일은 만들지 않습니다.
 - **상세**: 날짜별 파일은 `LogNo`가 날마다 1부터 다시 시작하므로 `/logger/api/log/detail?applicationID=HDS&logNo=1&logDate=2026-12-02`처럼 목록의 `LogDate`를 함께 보냅니다. `logDate`를 생략하면 최신 날짜 파일부터 찾아 처음 일치하는 로그를 반환합니다.
 - **압축**: `SQLiteArchiveService`가 `SQLiteKeepDays` 이전 파일을 같은 폴더의 `archive/transact_20261201.zip`(`.db` + `manifest.json`)으로 압축합니다. 순서는 WAL 반영·`integrity_check`·건수 확인 → 임시 이름으로 압축 → 압축본을 다시 읽어 SHA256 검증 → 압축 중 원본 변경 여부 확인 → 압축본 확정 → **그 뒤에만** 원본 삭제입니다. 어느 단계든 실패하면 원본을 유지하고 그 날짜 뒤 파일은 처리하지 않으며 10분 뒤 다시 시도합니다. 같은 날짜 압축본이 이미 있으면 덮어쓰지 않고 내용이 같을 때만 원본을 삭제합니다. 압축 폴더의 여유 공간이 원본 크기보다 작으면 중단합니다.
 - **삭제**: 압축본 파일명의 날짜가 오늘 − `SQLiteDeleteAfterDays`보다 오래되면 삭제합니다. 12/31에 30일이면 11/30 압축본은 삭제하고 12/1은 유지합니다. `archive` 폴더에서 파일명 패턴(`접두어 + yyyyMMdd + .zip`)과 일치하는 파일만 대상이며 다른 파일은 건드리지 않습니다.
@@ -111,6 +114,8 @@
 
 ## 운영 메모
 - `ApplicationIDCircuitBreakers`에 등록되지 않은 애플리케이션 로그는 거부됩니다.
+- SQLite 이외 데이터 소스에서 `/logger/api/log/list`의 `startedAt`을 생략하면 현재 시각 기준 최근 24시간, `endedAt`을 생략하면 현재 시각까지 조회합니다. 날짜만 쓴 `startedAt`은 그날 0시, `endedAt`은 그날 23:59:59.999로 해석하고 비교는 `yyyy-MM-dd HH:mm:ss.fff` 형식으로 맞춰 수행합니다. 결과는 최신순 최대 500건입니다.
+- 저장 실패가 `CircuitBreakFailureThreshold`회 연속되면 `CircuitBreakResetSecond` 동안 저장을 차단합니다. 차단 중이거나 저장에 실패한 로그는 버리지 않고 `FallbackLogPath/{ApplicationID}-{yyyyMMdd}.jsonl`에 한 줄(`FallbackAt`, `Reason`, `Log`, `ExtraPayload`)씩 남깁니다. 자동 재저장은 하지 않으므로 원인을 해결한 뒤 필요하면 파일 내용을 확인해 별도로 반영합니다. 동적 `Schema` 데이터 소스는 대체 파일에 기록한 경우에도 DB에 저장하지 못했으므로 insert 호출이 실패(`400`)로 응답합니다.
 - 장기 보관 정책은 `RemovePeriod`와 `LogDeleteRepeatSecond`를 함께 조정해야 합니다.
 
 ### 실시간 모니터링 명령

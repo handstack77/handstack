@@ -37,6 +37,8 @@ namespace prompter.Entity
 
         public bool IsChatHistoryConsoleShow { get; set; }
 
+        public int DefaultLLMTimeout { get; set; }
+
         public string DefaultPromptResultFieldID { get; set; }
 
         public string ModuleLogFilePath { get; set; }
@@ -91,6 +93,7 @@ namespace prompter.Entity
             ContractBasePath = [];
             CircuitBreakResetSecond = 30;
             IsChatHistoryConsoleShow = false;
+            DefaultLLMTimeout = 120;
             DefaultPromptResultFieldID = "PromptResult";
             LLMSource = [];
             AllowedOllamaDecisionModels = [];

@@ -73,6 +73,7 @@ namespace prompter
                         ModuleConfiguration.BusinessServerUrl = moduleConfig.BusinessServerUrl;
                         ModuleConfiguration.IsTransactionLogging = moduleConfig.IsTransactionLogging;
                         ModuleConfiguration.IsChatHistoryConsoleShow = moduleConfig.IsChatHistoryConsoleShow;
+                        ModuleConfiguration.DefaultLLMTimeout = moduleConfig.DefaultLLMTimeout;
                         ModuleConfiguration.DefaultPromptResultFieldID = string.IsNullOrWhiteSpace(moduleConfig.DefaultPromptResultFieldID) == true ? "PromptResult" : moduleConfig.DefaultPromptResultFieldID;
                         ModuleConfiguration.ModuleLogFilePath = string.IsNullOrEmpty(moduleConfig.ModuleLogFilePath) == true ? "transaction.log" : new FileInfo(moduleConfig.ModuleLogFilePath).FullName.Replace("\\", "/");
                         if (ModuleConfiguration.IsTransactionLogging == true)
@@ -204,6 +205,10 @@ namespace prompter
 
                 services.AddScoped<ModuleApiClient>();
                 services.AddHttpClient();
+                services.AddHttpClient("prompter.llm", client =>
+                {
+                    client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
+                });
                 services.AddHttpClient("prompter.decision", client =>
                 {
                     client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;

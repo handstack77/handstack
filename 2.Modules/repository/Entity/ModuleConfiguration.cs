@@ -28,6 +28,8 @@ namespace repository.Entity
         public static string TransactionFileRepositorys = "";
         public static string XFrameOptions = "SAMEORIGIN";
         public static string ContentSecurityPolicy = "frame-ancestors 'self'";
+        public static long MaxImagePixels = 50000000;
+        public static bool AzureBlobPublicAccess = false;
         public static List<Repository> FileRepositorys = [];
 
         public static bool IsContractFileExtension(string extension)

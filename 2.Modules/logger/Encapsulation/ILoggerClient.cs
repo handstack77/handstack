@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Data;
+using System.Threading;
 using System.Threading.Tasks;
 
 using HandStack.Web.MessageContract.Message;
@@ -14,6 +15,6 @@ namespace logger.Encapsulation
 
         Task<DataSet?> LogDetail(string applicationID, string logNo, string? logDate = null);
 
-        Task Delete();
+        Task Delete(CancellationToken cancellationToken = default);
     }
 }

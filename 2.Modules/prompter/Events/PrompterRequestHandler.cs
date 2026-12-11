@@ -76,7 +76,7 @@ namespace prompter.Events
                 switch (request.ReturnType)
                 {
                     case ExecuteDynamicTypeObject.Json:
-                        await dataClient.ExecuteDynamicPromptMap(request, response);
+                        await dataClient.ExecuteDynamicPromptMap(request, response, cancellationToken);
                         break;
                     default:
                         response.ExceptionText = "지원하지 않는 결과 타입. 요청 정보 확인 필요";

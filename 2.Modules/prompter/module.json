@@ -13,6 +13,7 @@
         "BusinessServerUrl": "http://localhost:8421/transact/api/transaction/execute",
         "IsTransactionLogging": false,
         "IsChatHistoryConsoleShow": false,
+        "DefaultLLMTimeout": 120,
         "DefaultPromptResultFieldID": "PromptResult",
         "ModuleLogFilePath": "../log/prompter/module.log",
         "IsLogServer": true,

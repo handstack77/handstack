@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
@@ -44,42 +45,54 @@ namespace repository.Extensions
             this.logger = logger;
         }
 
-        public string GetPolicyPath(Repository repository)
+        public string GetPolicyPath(Repository repository, DateTime? policyTime = null)
         {
-            var result = "";
             ArgumentNullException.ThrowIfNull(repository);
-            if (repository.IsAutoPath == true)
+            if (repository.IsAutoPath == false)
             {
-                switch (repository.PolicyPathID)
+                return "";
+            }
+
+            var time = policyTime.GetValueOrDefault(DateTime.Now);
+            return repository.PolicyPathID switch
+            {
+                "1" => time.ToString("yyyy"),
+                "2" => time.ToString("yyyy-MM"),
+                "3" => time.ToString("yyyy-MM-dd"),
+                _ => "",
+            };
+        }
+
+        public static string NormalizePolicyPath(string? policyPath)
+        {
+            var result = policyPath.ToStringSafe().Trim().Trim('/', '\\');
+            if (result.Length > 0 && result.All(char.IsAsciiDigit) == true)
+            {
+                if (result.Length == 6)
                 {
-                    case "1":
-                        result = DateTime.Now.ToString("yyyy");
-                        break;
-                    case "2":
-                        result = DateTime.Now.ToString("yyyyMM");
-                        break;
-                    case "3":
-                        result = DateTime.Now.ToString("yyyyMMdd");
-                        break;
+                    result = result[..4] + "-" + result.Substring(4, 2);
+                }
+                else if (result.Length == 8)
+                {
+                    result = result[..4] + "-" + result.Substring(4, 2) + "-" + result.Substring(6, 2);
                 }
             }
 
             return result;
         }
 
-        public string GetPhysicalPath(Repository repository, string customPath1, string customPath2, string customPath3)
+        private string GetPolicyDirectory(string policyPath)
+        {
+            return string.IsNullOrEmpty(policyPath) == true ? "" : policyPath + directoryPathFlag;
+        }
+
+        public string GetPhysicalPath(Repository repository, string customPath1, string customPath2, string customPath3, DateTime? policyTime = null)
         {
             string? result;
             ArgumentNullException.ThrowIfNull(repository);
             if (repository.IsAutoPath == true)
             {
-                var dynamicPath = repository.PolicyPathID switch
-                {
-                    "1" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy") + directoryPathFlag,
-                    "2" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy-MM") + directoryPathFlag,
-                    "3" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy-MM-dd") + directoryPathFlag,
-                    _ => GetCustomFileStoragePath(customPath1, customPath2, customPath3),
-                };
+                var dynamicPath = GetCustomFileStoragePath(customPath1, customPath2, customPath3) + GetPolicyDirectory(GetPolicyPath(repository, policyTime));
                 result = PathExtensions.Combine(repository.PhysicalPath, dynamicPath);
             }
             else
@@ -91,24 +104,31 @@ namespace repository.Extensions
             return result;
         }
 
-        public string GetRelativePath(Repository repository, string customPath1, string customPath2, string customPath3)
+        public string GetRelativePath(Repository repository, string customPath1, string customPath2, string customPath3, DateTime? policyTime = null)
         {
             string result;
             ArgumentNullException.ThrowIfNull(repository);
             if (repository.IsAutoPath == true)
             {
-                var dynamicPath = repository.PolicyPathID switch
-                {
-                    "1" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy") + directoryPathFlag,
-                    "2" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy-MM") + directoryPathFlag,
-                    "3" => GetCustomFileStoragePath(customPath1, customPath2, customPath3) + DateTime.Now.ToString("yyyy-MM-dd") + directoryPathFlag,
-                    _ => GetCustomFileStoragePath(customPath1, customPath2, customPath3),
-                };
-                result = dynamicPath;
+                result = GetCustomFileStoragePath(customPath1, customPath2, customPath3) + GetPolicyDirectory(GetPolicyPath(repository, policyTime));
             }
             else
             {
                 result = GetCustomFileStoragePath(customPath1, customPath2, customPath3);
+            }
+
+            return result;
+        }
+
+        public string GetRelativePath(Repository repository, RepositoryItems repositoryItem)
+        {
+            ArgumentNullException.ThrowIfNull(repository);
+            ArgumentNullException.ThrowIfNull(repositoryItem);
+
+            var result = GetCustomFileStoragePath(repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3);
+            if (repository.IsAutoPath == true)
+            {
+                result += GetPolicyDirectory(NormalizePolicyPath(repositoryItem.PolicyPath));
             }
 
             return result;
@@ -124,7 +144,8 @@ namespace repository.Extensions
             {
                 if (repository.IsAutoPath == true)
                 {
-                    result = GetCustomUrlPath(repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3) + repositoryItem.PolicyPath;
+                    var policyPath = NormalizePolicyPath(repositoryItem.PolicyPath);
+                    result = GetCustomUrlPath(repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3) + (string.IsNullOrEmpty(policyPath) == true ? "" : policyPath + "/");
                 }
                 else
                 {
@@ -135,7 +156,7 @@ namespace repository.Extensions
             {
                 if (repository.IsAutoPath == true)
                 {
-                    var dynamicPath = GetCustomFileStoragePath(repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3) + repositoryItem.PolicyPath;
+                    var dynamicPath = GetRelativePath(repository, repositoryItem);
                     result = PathExtensions.Combine(repository.PhysicalPath, dynamicPath);
                 }
                 else

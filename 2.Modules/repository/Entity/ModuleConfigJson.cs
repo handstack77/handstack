@@ -44,6 +44,10 @@ namespace repository.Entity
 
         public bool IsContractFileWatching { get; set; }
 
+        public long MaxImagePixels { get; set; }
+
+        public bool AzureBlobPublicAccess { get; set; }
+
         public List<string> AllowClientIP { get; set; }
 
         public ModuleConfig()
@@ -60,6 +64,8 @@ namespace repository.Entity
             XFrameOptions = "";
             ContentSecurityPolicy = "";
             IsContractFileWatching = false;
+            MaxImagePixels = 50000000;
+            AzureBlobPublicAccess = false;
             AllowClientIP = ["*"];
         }
     }

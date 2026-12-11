@@ -23,6 +23,7 @@ prompts 계약을 기반으로 LLM 프롬프트 실행을 Open API로 제공하�
         "BusinessServerUrl": "http://localhost:8421/transact/api/transaction/execute",
         "IsTransactionLogging": false,
         "IsChatHistoryConsoleShow": false,
+        "DefaultLLMTimeout": 120,
         "DefaultPromptResultFieldID": "PromptResult",
         "ModuleLogFilePath": "../log/prompter/module.log",
         "IsLogServer": true,
@@ -175,6 +176,10 @@ prompter 모듈의 요청에서 응답 사이의 프롬프트 거래 로그를 �
 #### IsChatHistoryConsoleShow
 
 LLM assistant 응답을 채팅 히스토리에 추가한 직후 콘솔에 출력합니다. (기본값: false)
+
+#### DefaultLLMTimeout
+
+LLM 호출 한 번에 허용하는 시간(초)입니다. 문(`statement`)의 `timeout` 속성이 0 또는 생략이면 이 값을 사용하며 `0` 이하로 두면 시간 제한이 없습니다. (기본값: 120) 시간이 지나면 해당 LLM HTTP 호출을 취소하고 `LLM 호출 시간 초과` 오류를 응답합니다. `/prompter/api/query`를 호출한 클라이언트가 연결을 끊으면(`HttpContext.RequestAborted`) 진행 중인 LLM 호출과 도구 실행도 함께 취소합니다. `timeout` 속성은 판단(decision) 계약에서는 1~300초이며 0 또는 생략은 30초입니다.
 
 #### DefaultPromptResultFieldID
 
@@ -436,6 +441,7 @@ Tool 보안 설정 JSON에서는 `AllowedKernelPlugins`, `AllowedMcpServers`, `A
         "BusinessServerUrl": "http://localhost:8421/transact/api/transaction/execute",
         "IsTransactionLogging": false,
         "IsChatHistoryConsoleShow": false,
+        "DefaultLLMTimeout": 120,
         "DefaultPromptResultFieldID": "PromptResult",
         "ModuleLogFilePath": "../log/prompter/module.log",
         "IsLogServer": true,

@@ -18,7 +18,7 @@ namespace repository.Extensions
             ArgumentNullException.ThrowIfNull(repository);
 
             containerClient = new BlobContainerClient(repository.BlobConnectionString, repository.BlobContainerID.ToLower());
-            containerClient.CreateIfNotExists(PublicAccessType.Blob);
+            containerClient.CreateIfNotExists(ModuleConfiguration.AzureBlobPublicAccess == true ? PublicAccessType.Blob : PublicAccessType.None);
         }
 
         public async Task DeleteAsync(string blobID)

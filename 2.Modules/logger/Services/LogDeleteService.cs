@@ -23,7 +23,7 @@ namespace logger.Services
             {
                 logger.Verbose("[{LogCategory}] 거래 로그 삭제 시작", "LogDeleteService/ExecuteAsync");
 
-                await loggerClient.Delete();
+                await loggerClient.Delete(stoppingToken);
 
                 try
                 {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -60,19 +61,17 @@ namespace logger.DataClient
 
         public async Task<bool> InsertWithPolicy(LogMessage request, IReadOnlyDictionary<string, object?>? extraPayload = null)
         {
-            ApplicationCircuitBreakerPolicy? applicationCircuitBreakerPolicy = null;
             var result = false;
 
             try
             {
                 ArgumentNullException.ThrowIfNull(request);
 
-                applicationCircuitBreakerPolicy = ModuleConfiguration.ApplicationIDCircuitBreakers[request.ApplicationID];
+                var applicationCircuitBreakerPolicy = ModuleConfiguration.ApplicationIDCircuitBreakers[request.ApplicationID];
 
-                if (applicationCircuitBreakerPolicy.ApplicationCircuitBreaker != null &&
-                    applicationCircuitBreakerPolicy.ApplicationCircuitBreaker.CircuitState == CircuitState.Closed)
+                if (applicationCircuitBreakerPolicy.ApplicationCircuitBreaker != null)
                 {
-                    await applicationCircuitBreakerPolicy.ApplicationCircuitBreaker.Execute(async () =>
+                    await applicationCircuitBreakerPolicy.ApplicationCircuitBreaker.ExecuteAsync(async () =>
                     {
                         var dataSource = ModuleConfiguration.DataSource.Find(p => p.ApplicationID == request.ApplicationID);
                         if (dataSource != null)
@@ -170,39 +169,53 @@ namespace logger.DataClient
                         }
                     });
                 }
-                else
-                {
-                    if (applicationCircuitBreakerPolicy.BreakDateTime != null &&
-                        applicationCircuitBreakerPolicy.BreakDateTime.Value.Ticks < DateTime.Now.AddSeconds(-ModuleConfiguration.CircuitBreakResetSecond).Ticks)
-                    {
-                        applicationCircuitBreakerPolicy.BreakDateTime = null;
-                        applicationCircuitBreakerPolicy.ApplicationCircuitBreaker?.Reset();
-                    }
-                }
             }
             catch (DynamicLogValidationException exception)
             {
                 logger.Warning("[{LogCategory}] " + exception.Message + ": " + JsonConvert.SerializeObject(request), "LoggerClient/InsertWithPolicy");
                 throw;
             }
+            catch (BrokenCircuitException exception)
+            {
+                logger.Verbose("[{LogCategory}] 로그 저장 차단 중이라 대체 파일에 기록합니다 ApplicationID: {ApplicationID}", "LoggerClient/InsertWithPolicy", request.ApplicationID);
+                LogFallbackWriter.Write(request, extraPayload, "CircuitOpen: " + exception.Message);
+            }
             catch (Exception exception)
             {
                 logger.Error(exception, "[{LogCategory}] 로그 입력 오류: " + JsonConvert.SerializeObject(request), "LoggerClient/InsertWithPolicy");
-
-                try
-                {
-                    if (applicationCircuitBreakerPolicy != null)
-                    {
-                        applicationCircuitBreakerPolicy.BreakDateTime = DateTime.Now;
-                        applicationCircuitBreakerPolicy.ApplicationCircuitBreaker?.Isolate();
-                    }
-                }
-                catch
-                {
-                }
+                LogFallbackWriter.Write(request, extraPayload, exception.GetType().Name + ": " + exception.Message);
             }
 
             return result;
+        }
+
+        public static (string StartedAt, string EndedAt) NormalizeListPeriod(string? startedAt, string? endedAt, DateTime now, DateTime defaultStartedAt)
+        {
+            const string logTimeFormat = "yyyy-MM-dd HH:mm:ss.fff";
+
+            var started = defaultStartedAt;
+            var startedText = startedAt.ToStringSafe().Trim();
+            if (startedText.Length > 0 && SQLiteDailyFile.TryParseLogTime(startedText, out var parsedStarted) == true)
+            {
+                started = parsedStarted;
+            }
+            else if (startedText.Length > 0)
+            {
+                return (startedText, endedAt.ToStringSafe().Trim());
+            }
+
+            var ended = now;
+            var endedText = endedAt.ToStringSafe().Trim();
+            if (endedText.Length > 0 && SQLiteDailyFile.TryParseLogTime(endedText, out var parsedEnded) == true)
+            {
+                ended = endedText.Contains(':') == true ? parsedEnded : parsedEnded.Date.AddDays(1).AddMilliseconds(-1);
+            }
+            else if (endedText.Length > 0)
+            {
+                return (started.ToString(logTimeFormat, CultureInfo.InvariantCulture), endedText);
+            }
+
+            return (started.ToString(logTimeFormat, CultureInfo.InvariantCulture), ended.ToString(logTimeFormat, CultureInfo.InvariantCulture));
         }
 
         public async Task<DataSet?> LogList(string applicationID, string? serverID, string? globalID, string? environment, string? projectID, string? serviceID, string? transactionID, string? startedAt, string? endedAt)
@@ -214,11 +227,15 @@ namespace logger.DataClient
                 var dataSource = ModuleConfiguration.DataSource.Find(p => p.ApplicationID == applicationID);
                 if (dataSource != null && dataSource.IsDailyFileRotation() == true)
                 {
+                    var listTime = DateTime.Now;
+                    (startedAt, endedAt) = NormalizeListPeriod(startedAt, endedAt, listTime, SQLiteDailyFile.KeepStartDate(dataSource, listTime));
                     return await LogListDaily(dataSource, applicationID, serverID, globalID, environment, projectID, serviceID, transactionID, startedAt, endedAt);
                 }
 
                 if (dataSource != null)
                 {
+                    var now = DateTime.Now;
+                    (startedAt, endedAt) = NormalizeListPeriod(startedAt, endedAt, now, now.AddHours(-24));
                     var connectionString = dataSource.ConnectionString;
                     var provider = dataSource.DataProvider;
                     var tableName = dataSource.TableName;
@@ -532,7 +549,7 @@ namespace logger.DataClient
             return null;
         }
 
-        public async Task Delete()
+        public async Task Delete(CancellationToken cancellationToken = default)
         {
             for (var i = 0; i < ModuleConfiguration.DataSource.Count; i++)
             {
@@ -542,7 +559,7 @@ namespace logger.DataClient
                     continue;
                 }
 
-                using var cancellationTokenSource = new CancellationTokenSource();
+                using var cancellationTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
                 try
                 {
