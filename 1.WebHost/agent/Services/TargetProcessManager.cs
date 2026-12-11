@@ -92,6 +92,7 @@ namespace agent.Services
 
             var state = GetOrCreateState(target.TargetAckId);
             Process? process;
+            var processId = 0;
 
             lock (state.SyncRoot)
             {
@@ -99,6 +100,7 @@ namespace agent.Services
                 if (process is not null)
                 {
                     UpdateStateFromProcess(target.TargetAckId, state, process);
+                    processId = process.Id;
                 }
             }
 
@@ -121,7 +123,7 @@ namespace agent.Services
             }
 
             response.State = "Running";
-            response.Pid = process.Id;
+            response.Pid = processId;
             response.StartTime = SafeGetStartTime(process);
             if (response.StartTime.HasValue == true)
             {
@@ -227,7 +229,7 @@ namespace agent.Services
 
                 lock (state.SyncRoot)
                 {
-                    state.Process = process;
+                    ReplaceStateProcess(state, process);
                     state.LastPid = process.Id;
                     state.LastStartTime = SafeGetStartTime(process) ?? DateTime.Now;
                     state.LastExitCode = null;
@@ -310,6 +312,7 @@ namespace agent.Services
                     };
                 }
 
+                var processId = process.Id;
                 var timeoutSeconds = target.StopTimeoutSeconds <= 0 ? 20 : target.StopTimeoutSeconds;
                 var timeout = TimeSpan.FromSeconds(timeoutSeconds);
                 var (Stopped, ExitCode) = await StopProcessAsync(process, timeout, target.KillEntireProcessTree, cancellationToken);
@@ -325,6 +328,7 @@ namespace agent.Services
                 }
 
                 SaveProcessState(target.TargetAckId, state);
+                ReleaseProcess(process);
 
                 if (Stopped == true)
                 {
@@ -332,7 +336,7 @@ namespace agent.Services
                     {
                         Success = true,
                         Message = $"대상 '{target.TargetAckId}'이(가) 중지되었습니다.",
-                        Pid = process.Id
+                        Pid = processId
                     };
                 }
 
@@ -341,7 +345,7 @@ namespace agent.Services
                     Success = false,
                     ErrorCode = "stop_timeout",
                     Message = $"대상 '{target.TargetAckId}'을(를) {timeoutSeconds}초 내에 중지하지 못했습니다.",
-                    Pid = process.Id
+                    Pid = processId
                 };
             }
             catch (Exception exception)
@@ -791,39 +795,79 @@ namespace agent.Services
                 normalizedTargetPath = ResolvePath(target.ExecutablePath);
             }
 
-            foreach (var process in processes)
+            Process? matchedProcess = null;
+            try
             {
-                if (IsRunning(process) == false)
+                foreach (var process in processes)
                 {
-                    process.Dispose();
-                    continue;
-                }
-
-                if (string.IsNullOrWhiteSpace(normalizedTargetPath) == false)
-                {
-                    var processPath = TryGetProcessPath(process);
-                    if (string.IsNullOrWhiteSpace(processPath) == true)
+                    if (IsRunning(process) == false)
                     {
-                        process.Dispose();
                         continue;
                     }
 
-                    if (string.Equals(Path.GetFullPath(processPath), normalizedTargetPath, StringComparison.OrdinalIgnoreCase) == false)
+                    if (string.IsNullOrWhiteSpace(normalizedTargetPath) == false)
+                    {
+                        var processPath = TryGetProcessPath(process);
+                        if (string.IsNullOrWhiteSpace(processPath) == true)
+                        {
+                            continue;
+                        }
+
+                        if (string.Equals(Path.GetFullPath(processPath), normalizedTargetPath, StringComparison.OrdinalIgnoreCase) == false)
+                        {
+                            continue;
+                        }
+                    }
+
+                    matchedProcess = process;
+                    break;
+                }
+            }
+            finally
+            {
+                foreach (var process in processes)
+                {
+                    if (ReferenceEquals(process, matchedProcess) == false)
                     {
                         process.Dispose();
-                        continue;
                     }
                 }
-
-                state.Process = process;
-                state.LastPid = process.Id;
-                state.LastStartTime = SafeGetStartTime(process);
-                AttachProcessTracking(target.TargetAckId, process);
-                SaveProcessState(target.TargetAckId, state);
-                return process;
             }
 
-            return null;
+            if (matchedProcess is null)
+            {
+                return null;
+            }
+
+            ReplaceStateProcess(state, matchedProcess);
+            state.LastPid = matchedProcess.Id;
+            state.LastStartTime = SafeGetStartTime(matchedProcess);
+            AttachProcessTracking(target.TargetAckId, matchedProcess);
+            SaveProcessState(target.TargetAckId, state);
+            return matchedProcess;
+        }
+
+        private void ReplaceStateProcess(ManagedProcessState state, Process process)
+        {
+            var previous = state.Process;
+            state.Process = process;
+            if (previous is not null && ReferenceEquals(previous, process) == false)
+            {
+                ReleaseProcess(previous);
+            }
+        }
+
+        private void ReleaseProcess(Process process)
+        {
+            try
+            {
+                process.Exited -= HandleProcessExited;
+                process.Dispose();
+            }
+            catch (Exception exception)
+            {
+                Log.Debug(exception, "프로세스 핸들 해제 실패");
+            }
         }
 
         private Process? TryAttachSavedProcess(TargetProcessOptions target, ManagedProcessState state)
@@ -856,7 +900,7 @@ namespace agent.Services
                 return null;
             }
 
-            state.Process = process;
+            ReplaceStateProcess(state, process);
             AttachProcessTracking(target.TargetAckId, process);
             return process;
         }
@@ -1151,7 +1195,17 @@ namespace agent.Services
                 return;
             }
 
-            if (pidMap.TryRemove(process.Id, out var targetAckId) == false)
+            int processId;
+            try
+            {
+                processId = process.Id;
+            }
+            catch (InvalidOperationException)
+            {
+                return;
+            }
+
+            if (pidMap.TryRemove(processId, out var targetAckId) == false)
             {
                 return;
             }
@@ -1161,14 +1215,14 @@ namespace agent.Services
             {
                 state.Process = null;
                 state.TargetId = targetAckId;
-                state.LastPid = process.Id;
+                state.LastPid = processId;
                 state.LastExitCode = TryGetExitCode(process);
                 state.LastExitTime = DateTime.Now;
-                cpuSamples.TryRemove(process.Id, out _);
+                cpuSamples.TryRemove(processId, out _);
             }
 
             SaveProcessState(targetAckId, state);
-            Log.Information("대상 프로세스가 종료되었습니다. 대상ID={TargetId}, PID={Pid}, 종료코드={ExitCode}", targetAckId, process.Id, state.LastExitCode);
+            Log.Information("대상 프로세스가 종료되었습니다. 대상ID={TargetId}, PID={Pid}, 종료코드={ExitCode}", targetAckId, processId, state.LastExitCode);
         }
 
         private void LoadProcessStates()
