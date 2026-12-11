@@ -30,17 +30,17 @@ namespace forbes.Extensions
         {
             using var formData = CreateFormData(moduleName, changeType, filePath);
 
-            if (!changeType.Equals(WatcherChangeTypes.Deleted.ToString(), StringComparison.OrdinalIgnoreCase) && File.Exists(fullFilePath))
-            {
-                var stream = File.OpenRead(fullFilePath);
-                var streamContent = new StreamContent(stream);
-                streamContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-                formData.Add(streamContent, "file", Path.GetFileName(fullFilePath));
-            }
-
             string uploadUrl = BuildUrl(fileSyncServer, "wwwroot/api/sync/upload");
             try
             {
+                if (!changeType.Equals(WatcherChangeTypes.Deleted.ToString(), StringComparison.OrdinalIgnoreCase) && File.Exists(fullFilePath))
+                {
+                    var stream = new FileStream(fullFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    var streamContent = new StreamContent(stream);
+                    streamContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+                    formData.Add(streamContent, "file", Path.GetFileName(fullFilePath));
+                }
+
                 using var httpRequest = new HttpRequestMessage(HttpMethod.Post, uploadUrl)
                 {
                     Content = formData

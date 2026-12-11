@@ -574,11 +574,19 @@ namespace forbes
                 Directory.CreateDirectory(localModulePath);
 
                 string gitHubModulePath = BuildGitHubModulePath(gitHubRepositoryBasePath, ModuleName);
-                IReadOnlyList<GitHubRepositoryTreeItem> repositoryFiles = await gitHubSyncManager.GetRepositoryContentsRecursiveAsync(
+                GitHubRepositoryListing repositoryListing = await gitHubSyncManager.GetRepositoryContentsRecursiveAsync(
                     gitHubRepositoryOwner,
                     gitHubRepositoryName,
                     gitHubRepositoryBranch,
                     gitHubModulePath);
+
+                if (!repositoryListing.IsComplete)
+                {
+                    TraceLogger.Error($"GitHub 원격 파일 목록 조회가 완전하지 않아 시작 동기화를 건너뜁니다. 모듈: {ModuleName}, 경로: {gitHubModulePath}");
+                    continue;
+                }
+
+                IReadOnlyList<GitHubRepositoryTreeItem> repositoryFiles = repositoryListing.Items;
 
                 var remoteRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 int updatedFileCount = 0;

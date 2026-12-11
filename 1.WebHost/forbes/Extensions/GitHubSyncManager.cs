@@ -166,18 +166,18 @@ namespace forbes.Extensions
             }
         }
 
-        public async Task<IReadOnlyList<GitHubRepositoryTreeItem>> GetRepositoryContentsRecursiveAsync(string owner, string repositoryName, string branch, string rootPath)
+        public async Task<GitHubRepositoryListing> GetRepositoryContentsRecursiveAsync(string owner, string repositoryName, string branch, string rootPath)
         {
             if (!TryGetClient(out GitHubClient? client)
                 || !ValidateRepository(owner, repositoryName)
                 || !ValidateBranchAndPath(branch, rootPath))
             {
-                return Array.Empty<GitHubRepositoryTreeItem>();
+                return new GitHubRepositoryListing(Array.Empty<GitHubRepositoryTreeItem>(), false);
             }
 
             var collectedFiles = new List<GitHubRepositoryTreeItem>();
-            await CollectRepositoryContentsRecursiveAsync(client, owner, repositoryName, branch, rootPath, collectedFiles);
-            return collectedFiles;
+            bool isComplete = await CollectRepositoryContentsRecursiveAsync(client, owner, repositoryName, branch, rootPath, rootPath, collectedFiles);
+            return new GitHubRepositoryListing(collectedFiles, isComplete);
         }
 
         public async Task PushUpdateFileAsync(string owner, string repositoryName, string branch, string path, string newTextContent, string commitMessage)
@@ -510,14 +510,16 @@ namespace forbes.Extensions
             return repositoryContent.Content;
         }
 
-        private async Task CollectRepositoryContentsRecursiveAsync(
+        private async Task<bool> CollectRepositoryContentsRecursiveAsync(
             GitHubClient client,
             string owner,
             string repositoryName,
             string branch,
+            string rootPath,
             string currentPath,
             List<GitHubRepositoryTreeItem> collector)
         {
+            bool isComplete = true;
             try
             {
                 IReadOnlyList<RepositoryContent> contents = await client.Repository.Content.GetAllContentsByRef(owner, repositoryName, currentPath, branch);
@@ -528,7 +530,8 @@ namespace forbes.Extensions
                     {
                         if (!string.IsNullOrWhiteSpace(content.Path))
                         {
-                            await CollectRepositoryContentsRecursiveAsync(client, owner, repositoryName, branch, content.Path, collector);
+                            bool isSubDirectoryComplete = await CollectRepositoryContentsRecursiveAsync(client, owner, repositoryName, branch, rootPath, content.Path, collector);
+                            isComplete = isComplete && isSubDirectoryComplete;
                         }
 
                         continue;
@@ -540,10 +543,17 @@ namespace forbes.Extensions
                     }
                 }
             }
+            catch (NotFoundException) when (string.Equals(currentPath, rootPath, StringComparison.Ordinal))
+            {
+                return true;
+            }
             catch (Exception exception)
             {
                 LogError($"GetRepositoryContentsRecursiveAsync 실패. owner: {owner}, repo: {repositoryName}, branch: {branch}, path: {currentPath}", exception);
+                return false;
             }
+
+            return isComplete;
         }
 
         private static string InitializeLogFilePath(string? logDirectoryPath)
@@ -615,5 +625,11 @@ namespace forbes.Extensions
     {
         public string Path { get; } = path;
         public string Sha { get; } = sha;
+    }
+
+    public sealed class GitHubRepositoryListing(IReadOnlyList<GitHubRepositoryTreeItem> items, bool isComplete)
+    {
+        public IReadOnlyList<GitHubRepositoryTreeItem> Items { get; } = items;
+        public bool IsComplete { get; } = isComplete;
     }
 }

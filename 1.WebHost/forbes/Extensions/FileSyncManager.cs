@@ -6,7 +6,7 @@ using HandStack.Core.ExtensionMethod;
 
 namespace forbes.Extensions
 {
-    public delegate void ChangedFile(WatcherChangeTypes watcherChangeTypes, FileInfo fileInfo);
+    public delegate Task ChangedFile(WatcherChangeTypes watcherChangeTypes, FileInfo fileInfo);
 
     public class FileSyncManager : IDisposable
     {
@@ -129,11 +129,11 @@ namespace forbes.Extensions
                     {
                         if (watcherChangeTypes == WatcherChangeTypes.Deleted)
                         {
-                            MonitoringFile?.Invoke(watcherChangeTypes, new FileInfo(filePath));
+                            await InvokeMonitoringFileAsync(watcherChangeTypes, filePath);
                         }
                         else if ((watcherChangeTypes == WatcherChangeTypes.Created || watcherChangeTypes == WatcherChangeTypes.Changed) && File.Exists(filePath))
                         {
-                            MonitoringFile?.Invoke(watcherChangeTypes, new FileInfo(filePath));
+                            await InvokeMonitoringFileAsync(watcherChangeTypes, filePath);
                         }
 
                         await Task.Delay(200);
@@ -143,6 +143,27 @@ namespace forbes.Extensions
                 else
                 {
                     await Task.Delay(1000);
+                }
+            }
+        }
+
+        private async Task InvokeMonitoringFileAsync(WatcherChangeTypes watcherChangeTypes, string filePath)
+        {
+            var handlers = MonitoringFile?.GetInvocationList();
+            if (handlers is null)
+            {
+                return;
+            }
+
+            foreach (ChangedFile handler in handlers)
+            {
+                try
+                {
+                    await handler(watcherChangeTypes, new FileInfo(filePath));
+                }
+                catch (Exception exception)
+                {
+                    TraceLogger.Error($"FileSync 변경 처리 예외. 변경 유형: {watcherChangeTypes}, 파일: {filePath}, 메시지: {exception.Message}");
                 }
             }
         }

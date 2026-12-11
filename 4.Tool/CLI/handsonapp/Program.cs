@@ -376,18 +376,18 @@ namespace handsonapp
         {
             if (File.Exists(sourceFilePath) == true)
             {
-                var destDirectory = Path.GetDirectoryName(destAbsoluteFilePath);
-                if (string.IsNullOrWhiteSpace(destDirectory) == false && Directory.Exists(destDirectory) == false)
-                {
-                    Directory.CreateDirectory(destDirectory);
-                }
-
-                using var sourceStream = new FileStream(sourceFilePath, FileMode.Open, FileAccess.Read);
-                using var destStream = new FileStream(destAbsoluteFilePath, FileMode.Create, FileAccess.Write, FileShare.None);
                 var sourceFileName = Path.GetFileName(sourceFilePath);
 
                 try
                 {
+                    var destDirectory = Path.GetDirectoryName(destAbsoluteFilePath);
+                    if (string.IsNullOrWhiteSpace(destDirectory) == false && Directory.Exists(destDirectory) == false)
+                    {
+                        Directory.CreateDirectory(destDirectory);
+                    }
+
+                    using var sourceStream = new FileStream(sourceFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    using var destStream = new FileStream(destAbsoluteFilePath, FileMode.Create, FileAccess.Write, FileShare.None);
                     await sourceStream.CopyToAsync(destStream);
                     Console.WriteLine($"{sourceFileName} 복사 완료");
                 }
@@ -413,7 +413,7 @@ namespace handsonapp
             {
                 if (changeType != WatcherChangeTypes.Deleted.ToString())
                 {
-                    var fileStream = new FileStream(sourceFilePath, FileMode.Open, FileAccess.Read);
+                    var fileStream = new FileStream(sourceFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                     var streamContent = new StreamContent(fileStream);
                     form.Add(streamContent, "file", sourceFileName);
                 }
