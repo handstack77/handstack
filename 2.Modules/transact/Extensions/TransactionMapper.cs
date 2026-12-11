@@ -33,26 +33,41 @@ namespace transact.Extensions
 
         public static readonly ExpiringDictionary<string, BusinessContract> DynamicMappings = [];
 
+        private static readonly object fileContractIndexLock = new();
+        private static volatile Dictionary<string, BusinessContract> fileContractIndex = new(StringComparer.Ordinal);
+
+        private static string CreateContractKey(string applicationID, string projectID, string transactionID)
+        {
+            return string.Concat(applicationID, "|", projectID, "|", transactionID);
+        }
+
+        private static string CreateDynamicKey(string applicationID, string projectID, string transactionID)
+        {
+            return PathExtensions.Combine(string.Concat(DynamicKeyPrefix, applicationID, "|", projectID, "|", transactionID));
+        }
+
+        public static void RefreshIndex()
+        {
+            lock (fileContractIndexLock)
+            {
+                var index = new Dictionary<string, BusinessContract>(StringComparer.Ordinal);
+                foreach (var businessContract in BusinessMappings.Values)
+                {
+                    index.TryAdd(CreateContractKey(businessContract.ApplicationID, businessContract.ProjectID, businessContract.TransactionID), businessContract);
+                }
+
+                fileContractIndex = index;
+            }
+        }
+
         public static BusinessContract? GetBusinessContract(string applicationID, string projectID, string transactionID)
         {
-            BusinessContract? businessContract = null;
-            lock (BusinessMappings)
+            if (fileContractIndex.TryGetValue(CreateContractKey(applicationID, projectID, transactionID), out var businessContract) == true)
             {
-                businessContract = BusinessMappings.FirstOrDefault(item => item.Value.ApplicationID == applicationID
-                    && item.Value.ProjectID == projectID
-                    && item.Value.TransactionID == transactionID).Value;
+                return businessContract;
             }
 
-            if (businessContract == null)
-            {
-                lock (DynamicMappings)
-                {
-                    businessContract = DynamicMappings.FirstOrDefault(item => item.Value.ApplicationID == applicationID
-                        && item.Value.ProjectID == projectID
-                        && item.Value.TransactionID == transactionID).Value;
-                }
-            }
-
+            DynamicMappings.TryGetValue(CreateDynamicKey(applicationID, projectID, transactionID), out businessContract);
             return businessContract;
         }
 
@@ -104,22 +119,10 @@ namespace transact.Extensions
         public static bool IsDynamicContract(string applicationID, string projectID, string transactionID)
         {
             var result = false;
-            var hasFileContract = false;
-            lock (BusinessMappings)
-            {
-                hasFileContract = BusinessMappings.Values.Any(item => item.ApplicationID == applicationID && item.ProjectID == projectID && item.TransactionID == transactionID);
-            }
-
+            var hasFileContract = fileContractIndex.ContainsKey(CreateContractKey(applicationID, projectID, transactionID));
             if (hasFileContract == false)
             {
-                lock (DynamicMappings)
-                {
-                    var findContracts = from item in DynamicMappings
-                                        where item.Value.ApplicationID == applicationID && item.Value.ProjectID == projectID && item.Value.TransactionID == transactionID
-                                        select item;
-
-                    result = findContracts.Count() == 1;
-                }
+                result = DynamicMappings.ContainsKey(CreateDynamicKey(applicationID, projectID, transactionID));
             }
 
             return result;
@@ -150,6 +153,7 @@ namespace transact.Extensions
                         {
                             BusinessMappings.TryRemove(key, out _);
                             BusinessMappings[PathExtensions.Combine(key)] = businessContract;
+                            RefreshIndex();
                         }
                     }
 
@@ -179,6 +183,7 @@ namespace transact.Extensions
                     if (BusinessMappings.ContainsKey(filePath) == true)
                     {
                         BusinessMappings.TryRemove(filePath, out _);
+                        RefreshIndex();
                         result = true;
                     }
                     else
@@ -324,6 +329,8 @@ namespace transact.Extensions
                                 logger.Error("[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {businessFile}, {exception.ToMessage()}", "TransactionMapper/LoadContract");
                             }
                         }
+
+                        RefreshIndex();
                     }
                 }
             }

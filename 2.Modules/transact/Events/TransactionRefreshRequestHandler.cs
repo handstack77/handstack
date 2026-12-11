@@ -153,6 +153,8 @@ namespace transact.Events
                         }
                         break;
                 }
+
+                TransactionMapper.RefreshIndex();
             }
 
             return ValueTask.FromResult(actionResult);

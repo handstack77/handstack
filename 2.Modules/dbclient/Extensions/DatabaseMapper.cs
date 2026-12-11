@@ -40,6 +40,8 @@ namespace dbclient.Extensions
         public static ExpiringDictionary<DataSourceTanantKey, DataSourceMap> DataSourceMappings = [];
         public static ExpiringDictionary<string, StatementMap> StatementMappings = [];
 
+        private static readonly Dictionary<string, HashSet<string>> FileStatementKeys = new(StringComparer.OrdinalIgnoreCase);
+
         static DatabaseMapper()
         {
         }
@@ -123,6 +125,27 @@ namespace dbclient.Extensions
             }
 
             return result;
+        }
+
+        internal static void CommitFileStatementKeys(string filePath, HashSet<string> currentKeys, bool removeStale)
+        {
+            var fullPath = Path.GetFullPath(filePath);
+            lock (StatementMappings)
+            {
+                if (removeStale == true && FileStatementKeys.TryGetValue(fullPath, out var previousKeys) == true)
+                {
+                    foreach (var staleKey in previousKeys.Where(key => currentKeys.Contains(key) == false))
+                    {
+                        var isOwnedByOtherFile = FileStatementKeys.Any(item => item.Key.Equals(fullPath, StringComparison.OrdinalIgnoreCase) == false && item.Value.Contains(staleKey) == true);
+                        if (isOwnedByOtherFile == false)
+                        {
+                            StatementMappings.Remove(staleKey);
+                        }
+                    }
+                }
+
+                FileStatementKeys[fullPath] = currentKeys;
+            }
         }
 
         public static StatementMap? GetStatementMap(string queryID)
@@ -263,6 +286,7 @@ namespace dbclient.Extensions
                             transactionID = string.IsNullOrWhiteSpace(transactionID) ? fileInfo.Name.Replace(fileInfo.Extension, "") : transactionID;
 
                             var items = htmlDocument.DocumentNode.SelectNodes("//commands/statement");
+                            var registeredKeys = new HashSet<string>();
                             if (items != null)
                             {
                                 foreach (var item in items)
@@ -348,6 +372,7 @@ namespace dbclient.Extensions
                                         if (StatementMappings.ContainsKey(queryID) == false)
                                         {
                                             StatementMappings.Add(queryID, statementMap, TimeSpan.FromDays(36500));
+                                            registeredKeys.Add(queryID);
                                         }
                                         else
                                         {
@@ -355,6 +380,7 @@ namespace dbclient.Extensions
                                             {
                                                 StatementMappings.Remove(queryID);
                                                 StatementMappings.Add(queryID, statementMap, TimeSpan.FromDays(36500));
+                                                registeredKeys.Add(queryID);
                                             }
                                             else
                                             {
@@ -364,6 +390,8 @@ namespace dbclient.Extensions
                                     }
                                 }
                             }
+
+                            CommitFileStatementKeys(filePath, registeredKeys, forceUpdate);
 
                             result = true;
                             break;
@@ -640,6 +668,7 @@ namespace dbclient.Extensions
                     var close = GetAttributeValue(htmlNode, "close");
                     var separator = GetAttributeValue(htmlNode, "separator");
 
+                    var hadPreviousItem = parameters.TryGetValue(item, out var previousItem);
                     var foreachTexts = new List<string>();
                     foreach (var coll in list)
                     {
@@ -665,9 +694,16 @@ namespace dbclient.Extensions
                     }
 
                     result = (open + string.Join(separator, foreachTexts.ToArray()) + close);
-                }
 
-                parameters.Remove(collectionName);
+                    if (hadPreviousItem == true)
+                    {
+                        parameters[item] = previousItem;
+                    }
+                    else
+                    {
+                        parameters.Remove(item);
+                    }
+                }
             }
 
             return result;
@@ -885,6 +921,7 @@ namespace dbclient.Extensions
                             transactionID = string.IsNullOrWhiteSpace(transactionID) ? fileInfo.Name.Replace(fileInfo.Extension, "") : transactionID;
 
                             var items = htmlDocument.DocumentNode.SelectNodes("//commands/statement");
+                            var registeredKeys = new HashSet<string>();
                             if (items != null)
                             {
                                 foreach (var item in items)
@@ -972,6 +1009,7 @@ namespace dbclient.Extensions
                                             if (StatementMappings.ContainsKey(queryID) == false)
                                             {
                                                 StatementMappings.Add(queryID, statementMap, TimeSpan.FromDays(36500));
+                                                registeredKeys.Add(queryID);
                                             }
                                             else
                                             {
@@ -981,6 +1019,8 @@ namespace dbclient.Extensions
                                     }
                                 }
                             }
+
+                            CommitFileStatementKeys(sqlMapFile, registeredKeys, false);
                         }
                         catch (Exception exception)
                         {

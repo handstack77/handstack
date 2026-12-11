@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -20,11 +19,6 @@ namespace HandStack.Web.Common
     public abstract class BaseController : ControllerBase
     {
         public UserAccount? UserAccount => HttpContext.Items["UserAccount"] as UserAccount;
-
-        public BaseController()
-        {
-            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("ko-KR");
-        }
 
         protected async Task<bool> VerifyUserRole(HttpContext? httpContext, string scheme, string roleID)
         {

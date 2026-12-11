@@ -41,7 +41,7 @@ namespace HandStack.Web.ApiClient
                 if (apiServices.ContainsKey(findID) == false)
                 {
                     var uri = new Uri(TransactionConfig.DiscoveryApiServerUrl + $"?systemID={systemID}&serverType={serverType}");
-                    var client = new RestClient();
+                    using var client = new RestClient();
 
                     var apiRequest = new RestRequest(uri, Method.Get);
                     apiRequest.AddHeader("Content-Type", "application/json");
@@ -129,7 +129,7 @@ namespace HandStack.Web.ApiClient
                 transactionObject.RequestID = requestID;
 
                 var transactionRequest = CreateTransactionRequest("SYN", transactionObject, moduleID, pathName);
-                var client = new RestClient();
+                using var client = new RestClient();
 
                 if (!string.IsNullOrWhiteSpace(GlobalConfiguration.FindGlobalIDServer))
                 {
@@ -337,7 +337,7 @@ namespace HandStack.Web.ApiClient
 
                 ArgumentNullException.ThrowIfNull(requestAction);
                 requestAction.Invoke(transactionRequest);
-                var client = new RestClient();
+                using var client = new RestClient();
 
                 if (!string.IsNullOrWhiteSpace(GlobalConfiguration.FindGlobalIDServer))
                 {
@@ -748,12 +748,16 @@ namespace HandStack.Web.ApiClient
 
                     transactionObject.Inputs.Add(inputs);
 
-                    Task.Run(async () =>
+                    _ = Task.Run(async () =>
                     {
                         try
                         {
                             var transactionResult = await TransactionDirect(GlobalConfiguration.BusinessServerUrl, transactionObject);
-                            result = GetHasExceptionMessage(transactionResult);
+                            var exceptionMessage = GetHasExceptionMessage(transactionResult);
+                            if (string.IsNullOrWhiteSpace(exceptionMessage) == false)
+                            {
+                                logger.Error("[{LogCategory}] " + $"GlobalID: {globalID}, {exceptionMessage}", "TransactionClient/OnewayTransactionCommand");
+                            }
                         }
                         catch (Exception exception)
                         {
@@ -814,12 +818,16 @@ namespace HandStack.Web.ApiClient
 
                     transactionObject.Inputs.Add(inputs);
 
-                    Task.Run(async () =>
+                    _ = Task.Run(async () =>
                     {
                         try
                         {
                             var transactionResult = await TransactionDirect(GlobalConfiguration.BusinessServerUrl, transactionObject);
-                            result = GetHasExceptionMessage(transactionResult);
+                            var exceptionMessage = GetHasExceptionMessage(transactionResult);
+                            if (string.IsNullOrWhiteSpace(exceptionMessage) == false)
+                            {
+                                logger.Error("[{LogCategory}] " + $"GlobalID: {globalID}, {exceptionMessage}", "TransactionClient/FallbackTransactionCommand");
+                            }
                         }
                         catch (Exception exception)
                         {

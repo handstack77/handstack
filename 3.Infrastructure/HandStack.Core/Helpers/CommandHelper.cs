@@ -72,10 +72,13 @@ namespace HandStack.Core.Helpers
 
                     process.Run(IsShowCommand, echoPrefix ?? DefaultPrefix.Value);
 
-                    var output = redirectStandardOutput == true ? process.StandardOutput.ReadToEnd() : null;
-                    var error = redirectStandardError == true ? process.StandardError.ReadToEnd() : null;
+                    var outputTask = redirectStandardOutput == true ? process.StandardOutput.ReadToEndAsync() : null;
+                    var errorTask = redirectStandardError == true ? process.StandardError.ReadToEndAsync() : null;
 
                     process.WaitForExit();
+
+                    var output = outputTask?.GetAwaiter().GetResult();
+                    var error = errorTask?.GetAwaiter().GetResult();
 
                     var exitCode = process.ExitCode;
 

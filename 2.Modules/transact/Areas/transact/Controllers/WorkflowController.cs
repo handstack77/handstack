@@ -273,11 +273,6 @@ namespace transact.Areas.transact.Controllers
                     return LoggingAndReturn(response, transactionWorkID, "N", null);
                 }
 
-                if (string.IsNullOrWhiteSpace(businessContract.TransactionApplicationID))
-                {
-                    businessContract.TransactionApplicationID = request.System.ProgramID;
-                }
-
                 var transactionInfo = businessContract.Services.FirstOrDefault(item => item.ServiceID == request.Transaction.FunctionID)?.DeepCopy();
                 if (transactionInfo == null)
                 {
@@ -1476,11 +1471,6 @@ namespace transact.Areas.transact.Controllers
                         }
                         else
                         {
-                            if (string.IsNullOrWhiteSpace(targetContract.TransactionApplicationID))
-                            {
-                                targetContract.TransactionApplicationID = applicationID;
-                            }
-
                             var targetInfo = targetContract.Services.FirstOrDefault(item => item.ServiceID == serviceID)?.DeepCopy();
                             if (targetInfo == null)
                             {

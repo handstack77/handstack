@@ -88,15 +88,24 @@ namespace HandStack.Web.Extensions
 
         public IEnumerator<KeyValuePair<TKey, TValue>> GetEnumerator()
         {
+            return CreateSnapshot().GetEnumerator();
+        }
+
+        private List<KeyValuePair<TKey, TValue>> CreateSnapshot()
+        {
             lock (defaultLock)
             {
+                var now = DateTime.Now;
+                var snapshot = new List<KeyValuePair<TKey, TValue>>(dictionary.Count);
                 foreach (var kvp in dictionary)
                 {
-                    if (kvp.Value.ExpiryTime > DateTime.Now)
+                    if (kvp.Value.ExpiryTime > now)
                     {
-                        yield return new KeyValuePair<TKey, TValue>(kvp.Key, kvp.Value.Value);
+                        snapshot.Add(new KeyValuePair<TKey, TValue>(kvp.Key, kvp.Value.Value));
                     }
                 }
+
+                return snapshot;
             }
         }
 
@@ -121,9 +130,25 @@ namespace HandStack.Web.Extensions
 
         public void Add(KeyValuePair<TKey, TValue> item) => Add(item.Key, item.Value);
 
-        public bool ContainsKey(TKey key) => dictionary.ContainsKey(key);
+        public bool ContainsKey(TKey key)
+        {
+            lock (defaultLock)
+            {
+                return dictionary.TryGetValue(key, out var entry) && entry.ExpiryTime > DateTime.Now;
+            }
+        }
 
-        public ICollection<TKey> Keys => dictionary.Keys;
+        public ICollection<TKey> Keys
+        {
+            get
+            {
+                lock (defaultLock)
+                {
+                    var now = DateTime.Now;
+                    return dictionary.Where(kvp => kvp.Value.ExpiryTime > now).Select(kvp => kvp.Key).ToList();
+                }
+            }
+        }
 
         public bool Remove(TKey key)
         {
@@ -135,7 +160,17 @@ namespace HandStack.Web.Extensions
 
         public bool Remove(KeyValuePair<TKey, TValue> item) => Remove(item.Key);
 
-        public ICollection<TValue> Values => dictionary.Values.Select(v => v.Value).ToList();
+        public ICollection<TValue> Values
+        {
+            get
+            {
+                lock (defaultLock)
+                {
+                    var now = DateTime.Now;
+                    return dictionary.Values.Where(v => v.ExpiryTime > now).Select(v => v.Value).ToList();
+                }
+            }
+        }
 
         public TValue this[TKey key]
         {
@@ -153,24 +188,29 @@ namespace HandStack.Web.Extensions
             }
         }
 
-        public bool Contains(KeyValuePair<TKey, TValue> item) => dictionary.ContainsKey(item.Key);
+        public bool Contains(KeyValuePair<TKey, TValue> item) => ContainsKey(item.Key);
 
         public void CopyTo(KeyValuePair<TKey, TValue>[] array, int arrayIndex)
         {
-            lock (defaultLock)
-            {
-                foreach (var kvp in dictionary)
-                {
-                    if (kvp.Value.ExpiryTime > DateTime.Now)
-                    {
-                        ArgumentNullException.ThrowIfNull(array);
+            ArgumentNullException.ThrowIfNull(array);
 
-                        array[arrayIndex++] = new KeyValuePair<TKey, TValue>(kvp.Key, kvp.Value.Value);
-                    }
+            foreach (var kvp in CreateSnapshot())
+            {
+                array[arrayIndex++] = kvp;
+            }
+        }
+
+        public int Count
+        {
+            get
+            {
+                lock (defaultLock)
+                {
+                    var now = DateTime.Now;
+                    return dictionary.Count(kvp => kvp.Value.ExpiryTime > now);
                 }
             }
         }
-        public int Count => dictionary.Count;
 
         public bool IsReadOnly => false;
     }

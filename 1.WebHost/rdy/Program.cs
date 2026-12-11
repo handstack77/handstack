@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -171,6 +172,8 @@ namespace rdy
                         .WriteTo.Sink(StartupSummary.Counter);
 
                     Log.Logger = loggerConfiguration.CreateLogger();
+
+                    ApplyDefaultCulture(configuration);
 
                     GlobalConfiguration.ServerPort = port ?? (int.TryParse(configuration["AppSettings:ServerPort"].ToStringSafe("8420"), out var serverPort) == true ? serverPort : 8420);
                     GlobalConfiguration.OriginPort = int.TryParse(configuration["AppSettings:OriginPort"].ToStringSafe(GlobalConfiguration.ServerPort.ToString()), out var originPort) == true ? originPort : GlobalConfiguration.ServerPort;
@@ -594,6 +597,21 @@ namespace rdy
         private static string? FirstNonEmpty(params string?[] values)
         {
             return values.FirstOrDefault(item => string.IsNullOrWhiteSpace(item) == false)?.Trim();
+        }
+
+        private static void ApplyDefaultCulture(IConfiguration configuration)
+        {
+            var cultureName = configuration["AppSettings:DefaultCulture"].ToStringSafe("ko-KR");
+            try
+            {
+                var culture = CultureInfo.GetCultureInfo(cultureName);
+                CultureInfo.DefaultThreadCurrentCulture = culture;
+                CultureInfo.DefaultThreadCurrentUICulture = culture;
+            }
+            catch (CultureNotFoundException)
+            {
+                Log.Warning("[Program] AppSettings:DefaultCulture={CultureName} 문화권을 찾을 수 없어 기본 문화권을 변경하지 않습니다.", cultureName);
+            }
         }
 
         private static bool IsAutoUpdateEnabled(IConfiguration configuration)

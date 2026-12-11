@@ -308,13 +308,8 @@ namespace transact.Events
                     response.ExceptionText = $"ProgramID '{request.System.ProgramID}', BusinessID '{request.Transaction.BusinessID}', TransactionID '{request.Transaction.TransactionID}' 거래 Transaction 입력 전문 확인 필요";
                     return LoggingAndReturn(response, transactionWorkID, "Y", null);
                 }
-                else
-                {
-                    if (string.IsNullOrWhiteSpace(businessContract.TransactionApplicationID))
-                    {
-                        businessContract.TransactionApplicationID = request.System.ProgramID;
-                    }
-                }
+
+                var contractApplicationID = string.IsNullOrWhiteSpace(businessContract.TransactionApplicationID) ? request.System.ProgramID : businessContract.TransactionApplicationID;
 
                 #endregion
 
@@ -589,7 +584,7 @@ namespace transact.Events
 
                 transactionObject.RequestID = string.Concat(ModuleConfiguration.SystemID, GlobalConfiguration.HostName, request.Environment, request.Transaction.ScreenID, DateTime.Now.ToString("yyyyMMddHHmmddsss"));
                 transactionObject.GlobalID = request.Transaction.GlobalID;
-                transactionObject.TransactionID = string.Concat(businessContract.TransactionApplicationID
+                transactionObject.TransactionID = string.Concat(contractApplicationID
                     , "|"
                     , string.IsNullOrWhiteSpace(businessContract.TransactionProjectID) ? businessContract.ProjectID : businessContract.TransactionProjectID
                     , "|"
