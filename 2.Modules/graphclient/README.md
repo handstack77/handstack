@@ -17,6 +17,7 @@
 - `GET /graphclient/api/query/retrieve`
 - `GET /graphclient/api/query/meta`
 - `GET /graphclient/api/query/reports`
+- `POST /graphclient/api/query`
 - `POST /graphclient/api/query/execute`
 
 ## 핵심 구현

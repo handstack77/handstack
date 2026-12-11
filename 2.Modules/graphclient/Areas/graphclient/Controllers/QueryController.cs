@@ -213,6 +213,7 @@ namespace graphclient.Areas.graphclient.Controllers
             return false;
         }
 
+        [HttpPost()]
         [HttpPost("[action]")]
         public async Task<ActionResult> Execute(DynamicRequest request)
         {
