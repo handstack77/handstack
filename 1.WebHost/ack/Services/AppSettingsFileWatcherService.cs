@@ -129,15 +129,10 @@ namespace ack.Services
                     .OrderBy(p => p)
                     .ToList();
 
-                lastSnapshot = currentSnapshot;
-
-                if (removedKeys.Count > 0)
-                {
-                    logger.Warning("[{LogCategory}] appsettings 키가 삭제되었습니다. 삭제된 키를 반영하려면 프로세스를 재시작해야 합니다. 키: {RemovedKeys}", "AppSettingsFileWatcherService/ReloadAppSettingsAsync", string.Join(", ", removedKeys));
-                }
-
                 if (changedValues.Count == 0)
                 {
+                    lastSnapshot = currentSnapshot;
+                    WarnRemovedKeys(removedKeys);
                     return;
                 }
 
@@ -146,6 +141,12 @@ namespace ack.Services
                     Values = changedValues,
                     PersistToFile = false
                 });
+
+                if (result.Errors.Count == 0)
+                {
+                    lastSnapshot = currentSnapshot;
+                    WarnRemovedKeys(removedKeys);
+                }
 
                 if (result.AppliedKeys.Count > 0)
                 {
@@ -164,7 +165,7 @@ namespace ack.Services
 
                 if (result.Errors.Count > 0)
                 {
-                    logger.Warning("[{LogCategory}] appsettings 변경 처리 중 오류가 발생했습니다. 오류: {Errors}", "AppSettingsFileWatcherService/ReloadAppSettingsAsync", string.Join(", ", result.Errors));
+                    logger.Warning("[{LogCategory}] appsettings 변경 처리 중 오류가 발생했습니다. 어떤 값도 적용하지 않았으며 파일을 고치면 다시 시도합니다. 오류: {Errors}", "AppSettingsFileWatcherService/ReloadAppSettingsAsync", string.Join(", ", result.Errors));
                 }
             }
             catch (Exception exception)
@@ -174,6 +175,14 @@ namespace ack.Services
             finally
             {
                 reloadLock.Release();
+            }
+        }
+
+        private void WarnRemovedKeys(List<string> removedKeys)
+        {
+            if (removedKeys.Count > 0)
+            {
+                logger.Warning("[{LogCategory}] appsettings 키가 삭제되었습니다. 삭제된 키를 반영하려면 프로세스를 재시작해야 합니다. 키: {RemovedKeys}", "AppSettingsFileWatcherService/ReloadAppSettingsAsync", string.Join(", ", removedKeys));
             }
         }
 

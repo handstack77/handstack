@@ -126,6 +126,7 @@ namespace rdy
             GlobalConfiguration.SessionCookieName = appSettings.GetSection("SessionState").Exists() == true && appSettings["SessionState:IsSession"].ToStringSafe("false").ToBoolean() == true ? appSettings["SessionState:SessionCookieName"].ToStringSafe("") : "";
             GlobalConfiguration.CookiePrefixName = appSettings["CookiePrefixName"].ToStringSafe("HandStack");
             GlobalConfiguration.UserSignExpire = int.TryParse(appSettings["UserSignExpire"].ToStringSafe("1440"), out var userSignExpire) == true ? userSignExpire : 1440;
+            GlobalConfiguration.StaticFileCacheMaxAge = int.TryParse(appSettings["StaticFileCacheMaxAge"].ToStringSafe("0"), out var staticFileCacheMaxAge) == true ? staticFileCacheMaxAge : 0;
             GlobalConfiguration.ProxyBasePath = appSettings["ProxyBasePath"].ToStringSafe("");
             GlobalConfiguration.IsAntiforgeryToken = appSettings["IsAntiforgeryToken"].ToStringSafe("false").ToBoolean();
 

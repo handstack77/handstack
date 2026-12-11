@@ -127,10 +127,7 @@ Windows에서는 시작할 때 레지스트리의 Machine, User 환경 변수를
 - `AppSettings:BusinessServerUrl`
 - `AppSettings:FindGlobalIDServer`
 - `AppSettings:HostAccessID`
-- `AppSettings:IsExceptionDetailText`
 - `AppSettings:ContractRequestPath`
-- `AppSettings:CookiePrefixName`
-- `AppSettings:UserSignExpire`
 - `AppSettings:StaticFileCacheMaxAge`
 - `AppSettings:WithOnlyIPs`
 - `AppSettings:IsPermissionRoles`
@@ -138,6 +135,9 @@ Windows에서는 시작할 때 레지스트리의 Machine, User 환경 변수를
 
 운영 주의:
 
+- 검증은 전체를 먼저 한 뒤 적용합니다. 값 하나라도 형식이 틀리면 어떤 키도 적용하거나 저장하지 않습니다(`POST /globalconfiguration/apply`는 `400`과 오류 목록, 파일 감시는 경고 로그). 파일 감시는 기준을 갱신하지 않으므로 파일을 고치면 밀린 변경을 함께 다시 시도합니다.
+- `IsExceptionDetailText`, `CookiePrefixName`, `UserSignExpire`는 시작 시 만드는 인증 쿠키 옵션과 예외 페이지 구성에 쓰이므로 실시간 반영 대상이 아닙니다. 값은 저장되고 재시작 후 반영되며 API 응답의 `restartRequiredKeys`에 표시됩니다.
+- `StaticFileCacheMaxAge`는 시작 시에도 `AppSettings` 값을 읽습니다(기본 `0`). `HostAccessID`는 실시간 반영할 때 입력한 값을 그대로 쓰므로 시작 시 SHA-256으로 바꾼 값과 달라질 수 있습니다.
 - `appsettings` 감시 대상은 기본 `appsettings.json`입니다. `appsettings.{ACK_ENVIRONMENT}.json`, 환경 변수 변경은 자동 감시하지 않습니다.
 - `AppSettings:LoadModules`, CORS, Proxy, Compression, Session, License, 경로/모듈 로딩 관련 설정은 프로세스 재시작 후 반영합니다.
 - 설정 키 삭제는 런타임 기본값을 추정하지 않습니다. 삭제된 키는 로그에 남기고 재시작 후 최종 반영합니다.

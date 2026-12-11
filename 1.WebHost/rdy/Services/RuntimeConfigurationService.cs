@@ -24,15 +24,17 @@ namespace rdy.Services
 
         private static readonly StringComparer keyComparer = StringComparer.OrdinalIgnoreCase;
 
-        private static readonly Dictionary<string, Action<JToken, ConfigurationApplyResult>> realtimeGlobalAppliers = new(keyComparer)
+        private static readonly Dictionary<string, Func<JToken, ConfigurationApplyResult, Action?>> realtimeGlobalAppliers = new(keyComparer)
         {
             ["AppSettings:BusinessServerUrl"] = (token, result) =>
             {
-                GlobalConfiguration.BusinessServerUrl = token.ToString().Trim();
+                var value = token.ToString().Trim();
+                return () => GlobalConfiguration.BusinessServerUrl = value;
             },
             ["AppSettings:FindGlobalIDServer"] = (token, result) =>
             {
-                GlobalConfiguration.FindGlobalIDServer = token.ToString().Trim();
+                var value = token.ToString().Trim();
+                return () => GlobalConfiguration.FindGlobalIDServer = value;
             },
             ["AppSettings:HostAccessID"] = (token, result) =>
             {
@@ -40,55 +42,32 @@ namespace rdy.Services
                 if (string.IsNullOrWhiteSpace(value) == true)
                 {
                     result.Errors.Add("AppSettings:HostAccessID 값은 필수입니다.");
-                    return;
+                    return null;
                 }
 
-                GlobalConfiguration.HostAccessID = value;
-            },
-            ["AppSettings:IsExceptionDetailText"] = (token, result) =>
-            {
-                if (TryReadBoolean(token, out var value) == false)
-                {
-                    result.Errors.Add("AppSettings:IsExceptionDetailText 값은 boolean 이어야 합니다.");
-                    return;
-                }
-
-                GlobalConfiguration.IsExceptionDetailText = value;
+                return () => GlobalConfiguration.HostAccessID = value;
             },
             ["AppSettings:ContractRequestPath"] = (token, result) =>
             {
-                GlobalConfiguration.ContractRequestPath = token.ToString().Trim();
-            },
-            ["AppSettings:CookiePrefixName"] = (token, result) =>
-            {
-                GlobalConfiguration.CookiePrefixName = token.ToString().Trim();
-            },
-            ["AppSettings:UserSignExpire"] = (token, result) =>
-            {
-                if (TryReadInt32(token, out var value) == false)
-                {
-                    result.Errors.Add("AppSettings:UserSignExpire 값은 정수 이어야 합니다.");
-                    return;
-                }
-
-                GlobalConfiguration.UserSignExpire = value;
+                var value = token.ToString().Trim();
+                return () => GlobalConfiguration.ContractRequestPath = value;
             },
             ["AppSettings:StaticFileCacheMaxAge"] = (token, result) =>
             {
                 if (TryReadInt32(token, out var value) == false)
                 {
                     result.Errors.Add("AppSettings:StaticFileCacheMaxAge 값은 정수 이어야 합니다.");
-                    return;
+                    return null;
                 }
 
-                GlobalConfiguration.StaticFileCacheMaxAge = value;
+                return () => GlobalConfiguration.StaticFileCacheMaxAge = value;
             },
             ["AppSettings:WithOnlyIPs"] = (token, result) =>
             {
                 if (token is not JArray array)
                 {
                     result.Errors.Add("AppSettings:WithOnlyIPs 값은 배열 이어야 합니다.");
-                    return;
+                    return null;
                 }
 
                 var withOnlyIPs = new List<string>();
@@ -101,32 +80,45 @@ namespace rdy.Services
                     }
                 }
 
-                lock (GlobalConfiguration.WithOnlyIPs)
+                return () =>
                 {
-                    GlobalConfiguration.WithOnlyIPs.Clear();
-                    GlobalConfiguration.WithOnlyIPs.AddRange(withOnlyIPs);
-                }
+                    lock (GlobalConfiguration.WithOnlyIPs)
+                    {
+                        GlobalConfiguration.WithOnlyIPs.Clear();
+                        GlobalConfiguration.WithOnlyIPs.AddRange(withOnlyIPs);
+                    }
+                };
             },
             ["AppSettings:IsPermissionRoles"] = (token, result) =>
             {
                 if (TryReadBoolean(token, out var value) == false)
                 {
                     result.Errors.Add("AppSettings:IsPermissionRoles 값은 boolean 이어야 합니다.");
-                    return;
+                    return null;
                 }
 
-                GlobalConfiguration.IsPermissionRoles = value;
+                return () => GlobalConfiguration.IsPermissionRoles = value;
             },
             ["AppSettings:PermissionRoles"] = (token, result) =>
             {
                 if (token is not JArray)
                 {
                     result.Errors.Add("AppSettings:PermissionRoles 값은 배열 이어야 합니다.");
-                    return;
+                    return null;
                 }
 
-                var permissionRoles = token.ToObject<List<PermissionRoles>>() ?? [];
-                GlobalConfiguration.PermissionRoles = permissionRoles;
+                List<PermissionRoles> permissionRoles;
+                try
+                {
+                    permissionRoles = token.ToObject<List<PermissionRoles>>() ?? [];
+                }
+                catch (Exception)
+                {
+                    result.Errors.Add("AppSettings:PermissionRoles 항목 형식이 올바르지 않습니다.");
+                    return null;
+                }
+
+                return () => GlobalConfiguration.PermissionRoles = permissionRoles;
             }
         };
 
@@ -140,6 +132,9 @@ namespace rdy.Services
             "AppSettings:ApplicationID",
             "AppSettings:ProgramName",
             "AppSettings:RunningEnvironment",
+            "AppSettings:IsExceptionDetailText",
+            "AppSettings:CookiePrefixName",
+            "AppSettings:UserSignExpire",
             "AppSettings:HostName",
             "AppSettings:SystemID",
             "AppSettings:IsConfigurationWatching",
@@ -223,34 +218,52 @@ namespace rdy.Services
 
             lock (syncRoot)
             {
+                var pendingApplies = new List<(string Key, JToken Value, Action Apply)>();
+                var restartRequiredKeys = new List<string>();
+                var ignoredKeys = new List<string>();
+
                 foreach (var pair in request.Values)
                 {
                     var normalizedKey = NormalizeGlobalKey(pair.Key);
                     if (string.IsNullOrWhiteSpace(normalizedKey) == true)
                     {
-                        result.IgnoredKeys.Add(pair.Key);
+                        ignoredKeys.Add(pair.Key);
                         continue;
                     }
 
-                    if (realtimeGlobalAppliers.TryGetValue(normalizedKey, out var applyAction) == true)
+                    if (realtimeGlobalAppliers.TryGetValue(normalizedKey, out var prepareApply) == true)
                     {
-                        var beforeErrorCount = result.Errors.Count;
-                        applyAction(pair.Value, result);
-                        if (result.Errors.Count == beforeErrorCount)
+                        var apply = prepareApply(pair.Value, result);
+                        if (apply != null)
                         {
-                            result.AppliedKeys.Add(normalizedKey);
-                            UpdateConfigurationRoot(normalizedKey, pair.Value);
+                            pendingApplies.Add((normalizedKey, pair.Value, apply));
                         }
                     }
                     else if (normalizedKey.StartsWith("AppSettings:", StringComparison.OrdinalIgnoreCase) == true)
                     {
-                        result.RestartRequiredKeys.Add(normalizedKey);
+                        restartRequiredKeys.Add(normalizedKey);
                     }
                     else
                     {
-                        result.IgnoredKeys.Add(pair.Key);
+                        ignoredKeys.Add(pair.Key);
                     }
                 }
+
+                if (result.Errors.Count > 0)
+                {
+                    logger.Warning("[{LogCategory}] 런타임 GlobalConfiguration 검증에 실패해 어떤 값도 적용하거나 저장하지 않았습니다: {Errors}", "RuntimeConfigurationService/ApplyGlobalConfiguration", string.Join(", ", result.Errors));
+                    return result;
+                }
+
+                foreach (var pending in pendingApplies)
+                {
+                    pending.Apply();
+                    result.AppliedKeys.Add(pending.Key);
+                    UpdateConfigurationRoot(pending.Key, pending.Value);
+                }
+
+                result.RestartRequiredKeys.AddRange(restartRequiredKeys);
+                result.IgnoredKeys.AddRange(ignoredKeys);
 
                 if (request.PersistToFile == true)
                 {
