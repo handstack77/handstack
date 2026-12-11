@@ -38,7 +38,7 @@
 - `2.Modules/forwarder`: 화이트리스트 기반 HTTP 포워드 프록시다.
 - `3.Infrastructure/HandStack.Core|Data|Web`: 공통 확장, 데이터 접근, `GlobalConfiguration`과 모듈 계약을 제공한다. 소비 프로젝트는 기본적으로 `3.Infrastructure/Assemblies/{Debug|Release}`의 DLL을 참조한다.
 - `4.Tool/CLI`: `handstack`, `handsonapp`, `bundling`, `edgeproxy`, `dbplatform`, `dotnet-installer`, `ports`, `updater`, `publish-package` 등 개발·운영·배포 도구를 포함한다.
-- `5.Test`: 호스트 5개·모듈 10개·인프라 3개에 대응하는 xUnit 테스트 프로젝트. 전체 실행은 `./5.Test/Test.ps1`, 범위와 환경 의존성은 `5.Test/README.md`에서 확인한다.
+- `5.Test`: 보안 경계 회귀를 지키는 호스트 2개(agent, deploy)·모듈 3개(dbclient, forwarder, logger)의 xUnit 테스트 프로젝트. 전체 실행은 `./5.Test/Test.ps1`, 범위와 환경 의존성은 `5.Test/README.md`에서 확인한다.
 
 ## 핵심 아키텍처
 - `ack/Program.cs`는 기본 `appsettings.json`, `ACK_ENVIRONMENT`에 따른 환경별 JSON, 환경 변수를 합치고 `--modules` 또는 `AppSettings:LoadModules`로 로드 대상을 결정한다. `--modules`를 주면 기본 목록을 대체한다. 실행 OS에 맞는 `appsettings.{windows|linux|macos}.json`은 기본 파일 직후에 시작할 때 한 번만 병합하며(배열은 교체), 모듈은 `module.{os}.json`을 `ModuleConfigurationManager`와 각 `ModuleInitializer`가 같은 규칙으로 병합한다. 병합 함수는 `HandStack.Web/PlatformSettings.cs`다.

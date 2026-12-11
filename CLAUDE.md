@@ -83,7 +83,7 @@
 - `publish.*`는 대상 publish 디렉터리를 먼저 지우고, 빌드 과정은 `HANDSTACK_HOME/contracts`와 모듈/도구 출력에도 영향을 줄 수 있다. 실행 전 절대 경로와 사용자 변경 유무를 확인하고, 사용자에게 실행 사실을 알린다.
 
 ## 테스트 기대치
-- 전용 .NET 테스트 프로젝트는 현재 없다. 최소 기준은 관련 프로젝트 빌드 성공, 정적 검사, 수동 재현 또는 스모크 테스트 절차 기록이다.
+- `5.Test`에는 보안 경계 회귀를 지키는 xUnit 프로젝트 5개(`Agent`, `Deploy`, `DbClient`, `Forwarder`, `Logger`)만 있고 그 밖의 영역에는 테스트가 없다. 해당 영역을 바꾸면 `./5.Test/Test.ps1`을 실행한다. 최소 기준은 관련 프로젝트 빌드 성공, 정적 검사, 수동 재현 또는 스모크 테스트 절차 기록이다.
 - 일반 C# 변경은 우선 `dotnet build <관련 csproj> -c Debug`로 검증한다. 여러 모듈/호스트에 걸치면 `./build.ps1`로 확장한다.
 - `3.Infrastructure` 변경은 `./assemblies.ps1`로 Debug/Release 공통 DLL을 재생성한 뒤 영향받는 모듈과 호스트를 다시 빌드한다. 생성된 DLL/서명 상태와 의도하지 않은 바이너리 변경을 확인한다.
 - `rdy`, `forwarder`, `excludedportrange`, `node-cli` 또는 스크립트 기본 목록에서 빠진 프로젝트를 수정하면 해당 프로젝트/도구를 직접 빌드하거나 실행한다.

@@ -377,3 +377,4 @@ FodyWeavers.xsd
 2.Modules/wwwroot/wwwroot/lib/
 /4.Tool/Bootstrapper/HandStack.Bootstrapper/build/pack-linux.sh
 /4.Tool/Bootstrapper/HandStack.Bootstrapper/build/pack-macos.sh
+/HANDSTACK-REPORT.md

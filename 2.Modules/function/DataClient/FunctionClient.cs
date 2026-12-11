@@ -575,11 +575,16 @@ namespace function.DataClient
                                                     return;
                                                 }
                                             }
-                                            executeResult = JsonConvert.SerializeObject(task.Result);
+                                        }
+
+                                        var taskResult = task.Result;
+                                        if (taskResult == null)
+                                        {
+                                            response.ExceptionText = $"GlobalID: {request.GlobalID}, QueryID: {queryObject.QueryID}, Exception: EntryType, EntryMethod 반환 결과 확인 필요";
                                         }
                                         else
                                         {
-                                            executeResult = JsonConvert.SerializeObject(null);
+                                            executeResult = JsonConvert.SerializeObject(taskResult);
                                         }
                                     }
                                 }

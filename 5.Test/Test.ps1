@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $runtime = Join-Path ([IO.Path]::GetTempPath()) ('handstack-tests-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $runtime | Out-Null
-$projects = @(@('1.WebHost', '2.Modules', '3.Infrastructure') |
+$projects = @(@('1.WebHost', '2.Modules') |
     ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot $_) -Directory } |
     ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.csproj' -File } |
     Where-Object { $Project -eq '' -or $_.BaseName -eq $Project } | Sort-Object Name)

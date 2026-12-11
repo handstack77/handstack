@@ -93,7 +93,7 @@ handstack/
 ├── 2.Modules/         # 업무 실행 모듈, 계약, 정적 자산
 ├── 3.Infrastructure/  # HandStack.Core · Data · Web 공통 라이브러리
 ├── 4.Tool/            # 개발·운영·배포 CLI와 도구
-├── 5.Test/            # 1.WebHost·2.Modules·3.Infrastructure로 분류한 xUnit 테스트
+├── 5.Test/            # 1.WebHost·2.Modules로 분류한 보안 경계 xUnit 테스트
 ├── handstack.sln      # .NET 솔루션
 └── env.* · install.* · build.* · publish.*
 ```

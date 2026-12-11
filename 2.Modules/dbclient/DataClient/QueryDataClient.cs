@@ -3875,7 +3875,7 @@ TransactionException:
                     var statementMap = transactionDynamicObject.Value.Statement;
 
                     var databaseProvider = transactionDynamicObject.Value.DataProvider;
-                    var databaseTransactionObject = CreateDatabaseTransactionFactory(request, databaseTransactionObjects, transactionDynamicObject, statementMap, databaseProvider);
+                    var databaseTransactionObject = CreateDatabaseTransactionFactory(request, databaseTransactionObjects, transactionDynamicObject, statementMap, databaseProvider, forceTransaction: true);
                     var connectionFactory = databaseTransactionObject.ConnectionFactory!;
                     var databaseTransaction = databaseTransactionObject.DatabaseTransaction;
 
@@ -4262,6 +4262,7 @@ TransactionException:
             }
             finally
             {
+                RollbackTransactions(databaseTransactionObjects);
                 CloseDatabaseConnections(databaseTransactionObjects);
             }
         }
@@ -5353,7 +5354,7 @@ TransactionException:
             }
         }
 
-        private static DatabaseTransactionObjects CreateDatabaseTransactionFactory(DynamicRequest request, List<DatabaseTransactionObjects> databaseTransactionObjects, KeyValuePair<string, TransactionDynamicObjects> transactionDynamicObject, StatementMap statementMap, DataProviders databaseProvider)
+        private static DatabaseTransactionObjects CreateDatabaseTransactionFactory(DynamicRequest request, List<DatabaseTransactionObjects> databaseTransactionObjects, KeyValuePair<string, TransactionDynamicObjects> transactionDynamicObject, StatementMap statementMap, DataProviders databaseProvider, bool forceTransaction = false)
         {
             DatabaseTransactionObjects result;
             var statementSeq = transactionDynamicObject.Key.Split("_")[1];
@@ -5362,13 +5363,17 @@ TransactionException:
                 var connectionFactory = new DatabaseFactory(transactionDynamicObject.Value.ConnectionString.ToStringSafe(), databaseProvider);
                 DbTransaction? databaseTransaction = null;
 
-                if (request.IsTransaction == true)
+                if (request.IsTransaction == true || forceTransaction == true)
                 {
                     var isolationLevel = string.IsNullOrWhiteSpace(statementMap.TransactionIsolationLevel) ? transactionDynamicObject.Value.TransactionIsolationLevel.ToStringSafe() : statementMap.TransactionIsolationLevel;
                     isolationLevel = string.IsNullOrWhiteSpace(isolationLevel) ? "ReadCommitted" : isolationLevel;
                     if (Enum.TryParse<IsolationLevel>(isolationLevel, out var transactionIsolationLevel) == true)
                     {
                         databaseTransaction = connectionFactory.BeginTransaction(transactionIsolationLevel);
+                    }
+                    else if (forceTransaction == true)
+                    {
+                        databaseTransaction = connectionFactory.BeginTransaction();
                     }
                 }
 
