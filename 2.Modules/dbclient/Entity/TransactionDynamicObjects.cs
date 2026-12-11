@@ -16,6 +16,7 @@ namespace dbclient.Entity
 
     public record DatabaseTransactionObjects
     {
+        public string ConnectionKey = "";
         public DataProviders DataProvider;
         public DatabaseFactory? ConnectionFactory;
         public DbTransaction? DatabaseTransaction;

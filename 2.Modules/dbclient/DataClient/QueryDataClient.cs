@@ -5402,13 +5402,14 @@ TransactionException:
             }
         }
 
-        private static DatabaseTransactionObjects CreateDatabaseTransactionFactory(DynamicRequest request, List<DatabaseTransactionObjects> databaseTransactionObjects, KeyValuePair<string, TransactionDynamicObjects> transactionDynamicObject, StatementMap statementMap, DataProviders databaseProvider, bool forceTransaction = false)
+        internal static DatabaseTransactionObjects CreateDatabaseTransactionFactory(DynamicRequest request, List<DatabaseTransactionObjects> databaseTransactionObjects, KeyValuePair<string, TransactionDynamicObjects> transactionDynamicObject, StatementMap statementMap, DataProviders databaseProvider, bool forceTransaction = false)
         {
-            DatabaseTransactionObjects result;
-            var statementSeq = transactionDynamicObject.Key.Split("_")[1];
-            if (statementSeq == "0")
+            var connectionString = transactionDynamicObject.Value.ConnectionString.ToStringSafe();
+            var connectionKey = string.Concat(databaseProvider, "|", connectionString);
+            var result = databaseTransactionObjects.FirstOrDefault(item => item.ConnectionKey == connectionKey);
+            if (result == null)
             {
-                var connectionFactory = new DatabaseFactory(transactionDynamicObject.Value.ConnectionString.ToStringSafe(), databaseProvider);
+                var connectionFactory = new DatabaseFactory(connectionString, databaseProvider);
                 DbTransaction? databaseTransaction = null;
 
                 if (request.IsTransaction == true || forceTransaction == true)
@@ -5427,16 +5428,13 @@ TransactionException:
 
                 result = new DatabaseTransactionObjects()
                 {
+                    ConnectionKey = connectionKey,
                     DataProvider = databaseProvider,
                     ConnectionFactory = connectionFactory,
                     DatabaseTransaction = databaseTransaction
                 };
 
                 databaseTransactionObjects.Add(result);
-            }
-            else
-            {
-                result = databaseTransactionObjects.FirstOrDefault() ?? throw new InvalidOperationException("생성된 기본 트랜잭션 객체가 존재하지 않습니다.");
             }
 
             return result;
