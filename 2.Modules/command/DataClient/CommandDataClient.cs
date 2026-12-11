@@ -308,20 +308,20 @@ namespace command.DataClient
                     throw new InvalidOperationException($"CommandID - {commandMap.CommandID} CLI 프로세스 시작 오류");
                 }
 
-                outputTask = process.StandardOutput.ReadToEndAsync();
-                errorTask = process.StandardError.ReadToEndAsync();
+                outputTask = ReadCappedAsync(process.StandardOutput, commandMap.MaxOutputBytes);
+                errorTask = ReadCappedAsync(process.StandardError, commandMap.MaxOutputBytes);
                 await process.WaitForExitAsync(timeoutTokenSource.Token);
 
                 result.ExitCode = process.ExitCode;
-                result.StandardOutput = Truncate(await outputTask, commandMap.MaxOutputBytes);
-                result.StandardError = Truncate(await errorTask, commandMap.MaxOutputBytes);
+                result.StandardOutput = await outputTask;
+                result.StandardError = await errorTask;
             }
             catch (OperationCanceledException)
             {
                 TryKillProcess(process);
                 result.ExitCode = null;
-                result.StandardOutput = outputTask == null ? "" : Truncate(await outputTask, commandMap.MaxOutputBytes);
-                var stderr = errorTask == null ? "" : Truncate(await errorTask, commandMap.MaxOutputBytes);
+                result.StandardOutput = outputTask == null ? "" : await outputTask;
+                var stderr = errorTask == null ? "" : await errorTask;
                 result.StandardError = string.IsNullOrWhiteSpace(stderr) ? $"Timeout after {timeout} seconds" : $"Timeout after {timeout} seconds. {stderr}";
             }
             finally
@@ -381,7 +381,9 @@ namespace command.DataClient
                     result.Headers[header.Key] = string.Join(",", header.Value);
                 }
 
-                result.ResponseContent = Truncate(await response.Content.ReadAsStringAsync(timeoutTokenSource.Token), commandMap.MaxOutputBytes);
+                using var contentStream = await response.Content.ReadAsStreamAsync(timeoutTokenSource.Token);
+                using var contentReader = new StreamReader(contentStream, ResolveContentEncoding(response.Content.Headers.ContentType?.CharSet));
+                result.ResponseContent = await ReadCappedAsync(contentReader, commandMap.MaxOutputBytes, timeoutTokenSource.Token);
             }
             finally
             {
@@ -621,7 +623,65 @@ namespace command.DataClient
         private static int GetTimeout(CommandMap commandMap)
         {
             var timeout = commandMap.Timeout > 0 ? commandMap.Timeout : ModuleConfiguration.DefaultCommandTimeout;
-            return timeout <= 0 ? 30 : timeout;
+            timeout = timeout <= 0 ? 30 : timeout;
+            return ModuleConfiguration.MaxCommandTimeout > 0 ? Math.Min(timeout, ModuleConfiguration.MaxCommandTimeout) : timeout;
+        }
+
+        private static Encoding ResolveContentEncoding(string? charSet)
+        {
+            if (string.IsNullOrWhiteSpace(charSet) == true)
+            {
+                return Encoding.UTF8;
+            }
+
+            try
+            {
+                return Encoding.GetEncoding(charSet.Trim('"'));
+            }
+            catch (ArgumentException)
+            {
+                return Encoding.UTF8;
+            }
+        }
+
+        private static async Task<string> ReadCappedAsync(StreamReader reader, int maxOutputBytes, CancellationToken cancellationToken = default)
+        {
+            var maxBytes = maxOutputBytes > 0 ? maxOutputBytes : ModuleConfiguration.DefaultMaxOutputBytes;
+            var buffer = new char[4096];
+            var kept = new StringBuilder();
+            long keptBytes = 0;
+            long totalBytes = 0;
+            int read;
+            while ((read = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
+            {
+                var chunkBytes = Encoding.UTF8.GetBytes(buffer, 0, read);
+                totalBytes += chunkBytes.Length;
+                if (maxBytes <= 0)
+                {
+                    kept.Append(buffer, 0, read);
+                    keptBytes = totalBytes;
+                    continue;
+                }
+
+                var remainingBytes = maxBytes - keptBytes;
+                if (remainingBytes <= 0)
+                {
+                    continue;
+                }
+
+                if (chunkBytes.Length <= remainingBytes)
+                {
+                    kept.Append(buffer, 0, read);
+                    keptBytes += chunkBytes.Length;
+                }
+                else
+                {
+                    kept.Append(Encoding.UTF8.GetString(chunkBytes, 0, (int)remainingBytes));
+                    keptBytes += remainingBytes;
+                }
+            }
+
+            return totalBytes > keptBytes ? kept + $"... [truncated {totalBytes - keptBytes} bytes]" : kept.ToString();
         }
 
         private static string ResolveExecutablePath(string executablePath)
@@ -636,7 +696,7 @@ namespace command.DataClient
                 return executablePath;
             }
 
-            return Path.GetFullPath(Path.IsPathRooted(executablePath) ? executablePath : GlobalConfiguration.GetBaseDirectoryPath(executablePath));
+            return Path.GetFullPath(Path.IsPathRooted(executablePath) ? executablePath : GlobalConfiguration.GetBaseFilePath(executablePath));
         }
 
         private static string ResolveDirectoryPath(string workingDirectory)
@@ -656,7 +716,7 @@ namespace command.DataClient
                 return "";
             }
 
-            return Path.GetFullPath(Path.IsPathRooted(filePath) ? filePath : GlobalConfiguration.GetBaseDirectoryPath(filePath));
+            return Path.GetFullPath(Path.IsPathRooted(filePath) ? filePath : GlobalConfiguration.GetBaseFilePath(filePath));
         }
 
         private static bool IsAllowedConfiguredPath(string path)
@@ -716,23 +776,6 @@ namespace command.DataClient
                 .Replace("\r", "\\r")
                 .Replace("\n", "\\n")
                 .Replace("\t", "\\t");
-        }
-
-        private static string Truncate(string value, int maxOutputBytes)
-        {
-            var maxBytes = maxOutputBytes > 0 ? maxOutputBytes : ModuleConfiguration.DefaultMaxOutputBytes;
-            if (maxBytes <= 0)
-            {
-                return value;
-            }
-
-            var bytes = Encoding.UTF8.GetBytes(value);
-            if (bytes.Length <= maxBytes)
-            {
-                return value;
-            }
-
-            return Encoding.UTF8.GetString(bytes.Take(maxBytes).ToArray()) + $"... [truncated {bytes.Length - maxBytes} bytes]";
         }
 
         private static void TryKillProcess(Process process)

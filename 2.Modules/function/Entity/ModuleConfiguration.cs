@@ -42,6 +42,8 @@ namespace function.Entity
         public static bool IsTransactionLogging = false;
         public static string ModuleLogFilePath = "";
         public static int CircuitBreakResetSecond = 60;
+        public static int DefaultCommandTimeout = 30;
+        public static int MaxCommandTimeout = 300;
         public static bool IsLogServer = false;
         public static string LogServerUrl = "";
         public static string DefaultDataSourceID = "";

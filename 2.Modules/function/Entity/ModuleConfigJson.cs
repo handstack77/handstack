@@ -134,6 +134,10 @@ namespace function.Entity
 
         public int CircuitBreakResetSecond { get; set; }
 
+        public int DefaultCommandTimeout { get; set; }
+
+        public int MaxCommandTimeout { get; set; }
+
         public bool IsLogServer { get; set; }
 
         public string LogServerUrl { get; set; }
@@ -167,6 +171,8 @@ namespace function.Entity
             AuthorizationKey = "";
             BusinessServerUrl = "";
             CircuitBreakResetSecond = 60;
+            DefaultCommandTimeout = 30;
+            MaxCommandTimeout = 300;
             IsLogServer = false;
             LogServerUrl = "";
             ContractBasePath = [];

@@ -581,10 +581,12 @@ namespace function.Extensions
             var functionDirectoryPath = Path.GetDirectoryName(functionScriptFile)!;
             var moduleName = $"{moduleScriptMap.ApplicationID}_{moduleScriptMap.ProjectID}_{moduleScriptMap.TransactionID}";
             var mainFilePath = PathExtensions.Combine(functionDirectoryPath, $"{moduleName}.py");
-            if (File.Exists(mainFilePath) == false)
+            if (File.Exists(mainFilePath) == true)
             {
                 File.Delete(mainFilePath);
             }
+
+            PythonModuleRegistry.Invalidate(mainFilePath);
 
             var pythonCachePath = PathExtensions.Combine(functionDirectoryPath, "__pycache__");
             if (Directory.Exists(pythonCachePath) == true)

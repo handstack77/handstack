@@ -25,6 +25,8 @@ namespace command.Entity
 
         public int DefaultCommandTimeout { get; set; }
 
+        public int MaxCommandTimeout { get; set; }
+
         public int DefaultMaxOutputBytes { get; set; }
 
         public bool IsLogServer { get; set; }
@@ -49,6 +51,7 @@ namespace command.Entity
             BusinessServerUrl = "";
             CircuitBreakResetSecond = 60;
             DefaultCommandTimeout = 30;
+            MaxCommandTimeout = 300;
             DefaultMaxOutputBytes = 1048576;
             IsLogServer = false;
             LogServerUrl = "";

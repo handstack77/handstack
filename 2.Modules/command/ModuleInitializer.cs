@@ -60,6 +60,7 @@ namespace command
                         ModuleConfiguration.BusinessServerUrl = moduleConfig.BusinessServerUrl;
                         ModuleConfiguration.CircuitBreakResetSecond = moduleConfig.CircuitBreakResetSecond;
                         ModuleConfiguration.DefaultCommandTimeout = moduleConfig.DefaultCommandTimeout;
+                        ModuleConfiguration.MaxCommandTimeout = moduleConfig.MaxCommandTimeout > 0 ? Math.Max(moduleConfig.MaxCommandTimeout, ModuleConfiguration.DefaultCommandTimeout) : Math.Max(300, ModuleConfiguration.DefaultCommandTimeout);
                         ModuleConfiguration.DefaultMaxOutputBytes = moduleConfig.DefaultMaxOutputBytes;
                         ModuleConfiguration.AllowedExecutableBasePaths = (moduleConfig.Security?.AllowedExecutableBasePaths ?? [])
                             .Where(p => string.IsNullOrWhiteSpace(p) == false)

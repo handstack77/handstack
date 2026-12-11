@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
@@ -6,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 
 using function.Builder;
@@ -46,6 +48,8 @@ namespace function.DataClient
         private Serilog.ILogger logger { get; } = logger;
 
         private TransactionClient businessApiClient { get; } = businessApiClient;
+
+        private static readonly ConcurrentDictionary<string, Serilog.ILogger> CSharpFunctionLoggers = new(StringComparer.OrdinalIgnoreCase);
 
         public async Task ExecuteScriptMap(DynamicRequest request, DynamicResponse response)
         {
@@ -336,12 +340,10 @@ namespace function.DataClient
 
                         if (moduleScriptMap.LanguageType == "csharp")
                         {
-                            Serilog.ILogger logger = new LoggerConfiguration()
+                            dataContext.logger = CSharpFunctionLoggers.GetOrAdd(functionLogDirectory, directory => new LoggerConfiguration()
                                 .WriteTo.Console()
-                                .WriteTo.File(PathExtensions.Combine(functionLogDirectory, "function.log"), rollingInterval: RollingInterval.Day)
-                                .CreateLogger();
-
-                            dataContext.logger = logger;
+                                .WriteTo.File(PathExtensions.Combine(directory, "function.log"), rollingInterval: RollingInterval.Day)
+                                .CreateLogger());
                         }
 
                         dataContext.fileDirectory = fileDirectory;
@@ -402,35 +404,28 @@ namespace function.DataClient
                                 });
                             }
 
-                            if (moduleScriptMap.Timeout <= 0)
+                            var timeout = GetTimeoutMilliseconds(moduleScriptMap);
+                            var task = HandStack.Core.ExtensionMethod.TaskExtensions.ExecuteWithTimeout(() => InvokePythonScriptFile(moduleScriptMap, programPath, dynamicParameters, dataContext), TimeSpan.FromMilliseconds(timeout));
+                            if (await FunctionTaskWaiter.WaitAsync(task, timeout) == true)
                             {
-                                executeResult = InvokePythonScriptFile(moduleScriptMap, programPath, dynamicParameters, dataContext);
+                                executeResult = task.Result;
                             }
                             else
                             {
-                                var timeout = moduleScriptMap.Timeout * 1000;
-                                var task = HandStack.Core.ExtensionMethod.TaskExtensions.ExecuteWithTimeout(() => InvokePythonScriptFile(moduleScriptMap, programPath, dynamicParameters, dataContext), TimeSpan.FromMilliseconds(timeout));
-                                if (await FunctionTaskWaiter.WaitAsync(task, timeout) == true)
+                                response.ExceptionText = $"TimeoutException - '{timeout}' 실행 시간 초과";
+
+                                if (ModuleConfiguration.IsLogServer == true)
                                 {
-                                    executeResult = task.Result;
+                                    loggerClient.ProgramMessageLogging(request.GlobalID, "N", GlobalConfiguration.ApplicationID, response.ExceptionText, $"FunctionClient/InvokeFromFileAsync: dynamicParameters={JsonConvert.SerializeObject(arguments)}", (string error) =>
+                                    {
+                                        logger.Error("[{LogCategory}] " + "fallback error: " + error + ", " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync");
+                                    });
                                 }
                                 else
                                 {
-                                    response.ExceptionText = $"TimeoutException - '{timeout}' 실행 시간 초과";
-
-                                    if (ModuleConfiguration.IsLogServer == true)
-                                    {
-                                        loggerClient.ProgramMessageLogging(request.GlobalID, "N", GlobalConfiguration.ApplicationID, response.ExceptionText, $"FunctionClient/InvokeFromFileAsync: dynamicParameters={JsonConvert.SerializeObject(arguments)}", (string error) =>
-                                        {
-                                            logger.Error("[{LogCategory}] " + "fallback error: " + error + ", " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync");
-                                        });
-                                    }
-                                    else
-                                    {
-                                        logger.Error("[{LogCategory}] [{GlobalID}] " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync", request.GlobalID);
-                                    }
-                                    return;
+                                    logger.Error("[{LogCategory}] [{GlobalID}] " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync", request.GlobalID);
                                 }
+                                return;
                             }
                         }
                         catch (Exception exception)
@@ -467,36 +462,30 @@ namespace function.DataClient
                                 });
                             }
 
-                            if (moduleScriptMap.Timeout <= 0)
+                            var timeout = GetTimeoutMilliseconds(moduleScriptMap);
+                            using var invokeCancellation = new CancellationTokenSource(timeout);
+                            var task = nodeJSService.InvokeFromFileAsync<string>(programPath, moduleScriptMap.ExportName, arguments, invokeCancellation.Token);
+                            if (await FunctionTaskWaiter.WaitAsync(task, timeout) == true)
                             {
-                                executeResult = await nodeJSService.InvokeFromFileAsync<string>(programPath, moduleScriptMap.ExportName, arguments);
+                                executeResult = task.Result;
                             }
                             else
                             {
-                                var task = nodeJSService.InvokeFromFileAsync<string>(programPath, moduleScriptMap.ExportName, arguments);
-                                var timeout = moduleScriptMap.Timeout * 1000;
-                                if (await FunctionTaskWaiter.WaitAsync(task, timeout) == true)
+                                response.ExceptionText = $"TimeoutException - '{timeout}' 실행 시간 초과";
+
+                                if (ModuleConfiguration.IsLogServer == true)
                                 {
-                                    executeResult = task.Result;
+                                    loggerClient.ProgramMessageLogging(request.GlobalID, "N", GlobalConfiguration.ApplicationID, response.ExceptionText, $"FunctionClient/InvokeFromFileAsync: dynamicParameters={JsonConvert.SerializeObject(arguments)}", (string error) =>
+                                    {
+                                        logger.Error("[{LogCategory}] " + "fallback error: " + error + ", " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync");
+                                    });
                                 }
                                 else
                                 {
-                                    response.ExceptionText = $"TimeoutException - '{timeout}' 실행 시간 초과";
-
-                                    if (ModuleConfiguration.IsLogServer == true)
-                                    {
-                                        loggerClient.ProgramMessageLogging(request.GlobalID, "N", GlobalConfiguration.ApplicationID, response.ExceptionText, $"FunctionClient/InvokeFromFileAsync: dynamicParameters={JsonConvert.SerializeObject(arguments)}", (string error) =>
-                                        {
-                                            logger.Error("[{LogCategory}] " + "fallback error: " + error + ", " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync");
-                                        });
-                                    }
-                                    else
-                                    {
-                                        logger.Error("[{LogCategory}] [{GlobalID}] " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync", request.GlobalID);
-                                    }
-
-                                    return;
+                                    logger.Error("[{LogCategory}] [{GlobalID}] " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync", request.GlobalID);
                                 }
+
+                                return;
                             }
                         }
                         catch (Exception exception)
@@ -551,29 +540,22 @@ namespace function.DataClient
                                     {
                                         if (task.IsCompleted == false)
                                         {
-                                            if (moduleScriptMap.Timeout <= 0)
+                                            var timeout = GetTimeoutMilliseconds(moduleScriptMap);
+                                            if (await FunctionTaskWaiter.WaitAsync(task, timeout) == false)
                                             {
-                                                await FunctionTaskWaiter.WaitAsync(task);
-                                            }
-                                            else
-                                            {
-                                                var timeout = moduleScriptMap.Timeout * 1000;
-                                                if (await FunctionTaskWaiter.WaitAsync(task, timeout) == false)
+                                                response.ExceptionText = $"TimeoutException - '{timeout}' 실행 시간 초과";
+                                                if (ModuleConfiguration.IsLogServer == true)
                                                 {
-                                                    response.ExceptionText = $"TimeoutException - '{timeout}' 실행 시간 초과";
-                                                    if (ModuleConfiguration.IsLogServer == true)
+                                                    loggerClient.ProgramMessageLogging(request.GlobalID, "N", GlobalConfiguration.ApplicationID, response.ExceptionText, $"FunctionClient/InvokeFromFileAsync: dynamicParameters={JsonConvert.SerializeObject(arguments)}", (string error) =>
                                                     {
-                                                        loggerClient.ProgramMessageLogging(request.GlobalID, "N", GlobalConfiguration.ApplicationID, response.ExceptionText, $"FunctionClient/InvokeFromFileAsync: dynamicParameters={JsonConvert.SerializeObject(arguments)}", (string error) =>
-                                                        {
-                                                            logger.Error("[{LogCategory}] " + "fallback error: " + error + ", " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync");
-                                                        });
-                                                    }
-                                                    else
-                                                    {
-                                                        logger.Error("[{LogCategory}] [{GlobalID}] " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync", request.GlobalID);
-                                                    }
-                                                    return;
+                                                        logger.Error("[{LogCategory}] " + "fallback error: " + error + ", " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync");
+                                                    });
                                                 }
+                                                else
+                                                {
+                                                    logger.Error("[{LogCategory}] [{GlobalID}] " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync", request.GlobalID);
+                                                }
+                                                return;
                                             }
                                         }
 
@@ -844,50 +826,63 @@ namespace function.DataClient
             Exception? invokeException = null;
             try
             {
-                if (PythonEngine.IsInitialized == false)
+                if (PythonModuleRegistry.EnsureEngine() == false)
                 {
-                    if (Runtime.PythonDLL == null)
-                    {
-                        result = "{\"DataTable1\": [{\"Message\": \"Python DLL이 없습니다.\"}]}";
-                        return result;
-                    }
-
-                    PythonEngine.Initialize();
+                    result = "{\"DataTable1\": [{\"Message\": \"Python DLL이 없습니다.\"}]}";
+                    return result;
                 }
 
                 var transactionID = moduleScriptMap.TransactionID;
                 moduleName = $"{moduleScriptMap.ApplicationID}_{moduleScriptMap.ProjectID}_{moduleScriptMap.TransactionID}";
                 var mainFilePath = PathExtensions.Combine(Path.GetDirectoryName(programPath)!, $"{moduleName}.py");
-                if (File.Exists(mainFilePath) == false)
-                {
-                    File.Copy(programPath, mainFilePath, true);
-                }
+                var isModuleChanged = PythonModuleRegistry.PrepareModuleFile(programPath, mainFilePath);
 
                 using (Py.GIL())
                 {
                     dynamic sys = Py.Import("sys");
-                    sys.path.append(Path.GetDirectoryName(mainFilePath));
-
-                    var scriptModule = Py.Import(moduleName).GetAttr(transactionID);
-
-                    var pythonParameters = new List<PyObject>();
-
-                    var args = new Dictionary<string, object?>();
-                    foreach (var dynamicParameter in dynamicParameters)
+                    var mainDirectory = Path.GetDirectoryName(mainFilePath)!;
+                    bool isPathRegistered = sys.path.__contains__(mainDirectory);
+                    if (isPathRegistered == false)
                     {
-                        args.Add(dynamicParameter.ParameterName, dynamicParameter.Value);
+                        sys.path.append(mainDirectory);
                     }
 
-                    pythonParameters.Add(args.ToPython());
-                    pythonParameters.Add(JsonConvert.SerializeObject(dataContext).ToPython());
-
-                    var pythonResult = scriptModule.InvokeMethod(moduleScriptMap.ExportName, pythonParameters.ToArray());
-
-                    var moduleResult = pythonResult.AsManagedObject(typeof(object));
-                    if (moduleResult != null)
+                    if (isModuleChanged == true)
                     {
+                        dynamic importlib = Py.Import("importlib");
+                        importlib.invalidate_caches();
+                        sys.modules.pop(moduleName, null);
+                    }
 
-                        result = pythonResult.As<string>();
+                    using var importedModule = Py.Import(moduleName);
+                    using var scriptModule = importedModule.GetAttr(transactionID);
+
+                    var pythonParameters = new List<PyObject>();
+                    try
+                    {
+                        var args = new Dictionary<string, object?>();
+                        foreach (var dynamicParameter in dynamicParameters)
+                        {
+                            args.Add(dynamicParameter.ParameterName, dynamicParameter.Value);
+                        }
+
+                        pythonParameters.Add(args.ToPython());
+                        pythonParameters.Add(JsonConvert.SerializeObject(dataContext).ToPython());
+
+                        using var pythonResult = scriptModule.InvokeMethod(moduleScriptMap.ExportName, pythonParameters.ToArray());
+
+                        var moduleResult = pythonResult.AsManagedObject(typeof(object));
+                        if (moduleResult != null)
+                        {
+                            result = pythonResult.As<string>();
+                        }
+                    }
+                    finally
+                    {
+                        foreach (var pythonParameter in pythonParameters)
+                        {
+                            pythonParameter.Dispose();
+                        }
                     }
                 }
             }
@@ -901,10 +896,6 @@ namespace function.DataClient
                 logger.Error(exception, "[{LogCategory}] " + $"moduleName: {moduleName}", "FunctionClient/InvokePythonScriptFile");
                 invokeException = exception;
             }
-            finally
-            {
-                PythonEngine.Shutdown();
-            }
 
             if (invokeException != null)
             {
@@ -912,6 +903,12 @@ namespace function.DataClient
             }
 
             return result;
+        }
+
+        private static int GetTimeoutMilliseconds(ModuleScriptMap moduleScriptMap)
+        {
+            var timeoutSeconds = moduleScriptMap.Timeout > 0 ? moduleScriptMap.Timeout : ModuleConfiguration.DefaultCommandTimeout;
+            return Math.Clamp(timeoutSeconds, 1, ModuleConfiguration.MaxCommandTimeout) * 1000;
         }
 
         private static DynamicParameter? GetDbParameterMap(string parameterName, List<DynamicParameter> dynamicParameters)

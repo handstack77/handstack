@@ -90,6 +90,8 @@ namespace function
                         ModuleConfiguration.ModuleBasePath = GlobalConfiguration.GetBaseDirectoryPath(moduleConfig.ModuleBasePath);
                         ModuleConfiguration.BusinessServerUrl = moduleConfig.BusinessServerUrl;
                         ModuleConfiguration.CircuitBreakResetSecond = moduleConfig.CircuitBreakResetSecond;
+                        ModuleConfiguration.DefaultCommandTimeout = moduleConfig.DefaultCommandTimeout > 0 ? moduleConfig.DefaultCommandTimeout : 30;
+                        ModuleConfiguration.MaxCommandTimeout = moduleConfig.MaxCommandTimeout > 0 ? Math.Max(moduleConfig.MaxCommandTimeout, ModuleConfiguration.DefaultCommandTimeout) : Math.Max(300, ModuleConfiguration.DefaultCommandTimeout);
                         ModuleConfiguration.IsLogServer = moduleConfig.IsLogServer;
                         ModuleConfiguration.LogServerUrl = moduleConfig.LogServerUrl;
 
@@ -142,7 +144,7 @@ namespace function
                             .ToList();
 
                         ModuleConfiguration.EnablePythonDLL = pythonFunctionConfig.EnablePythonDLL;
-                        ModuleConfiguration.PythonDLLFilePath = GlobalConfiguration.GetBaseDirectoryPath(pythonFunctionConfig.PythonDLLFilePath);
+                        ModuleConfiguration.PythonDLLFilePath = GlobalConfiguration.GetBaseFilePath(pythonFunctionConfig.PythonDLLFilePath);
                         ModuleConfiguration.PythonEnableFileWatching = pythonFunctionConfig.EnableFileWatching;
                         ModuleConfiguration.PythonFunctionLogBasePath = GlobalConfiguration.GetBaseDirectoryPath(pythonFunctionConfig.FileLogBasePath);
                         ModuleConfiguration.PythonWatchFileNamePatterns = (pythonFunctionConfig.WatchFileNamePatterns ?? [])

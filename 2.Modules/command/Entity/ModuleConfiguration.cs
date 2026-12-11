@@ -25,6 +25,7 @@ namespace command.Entity
         public static string ModuleLogFilePath = "";
         public static int CircuitBreakResetSecond = 60;
         public static int DefaultCommandTimeout = 30;
+        public static int MaxCommandTimeout = 300;
         public static int DefaultMaxOutputBytes = 1048576;
         public static List<string> AllowedExecutableBasePaths = [];
         public static List<string> BlockedForwardHeaders = ["Host", "Content-Length", "Transfer-Encoding", "Connection", "Upgrade", "Proxy-Authorization"];
