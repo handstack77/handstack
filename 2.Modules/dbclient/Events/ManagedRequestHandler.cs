@@ -60,6 +60,17 @@ namespace dbclient.Events
                         {
                             try
                             {
+                                var connectionString = item.ConnectionString;
+                                if (item.IsEncryption.ParseBool() == true)
+                                {
+                                    connectionString = DatabaseMapper.DecryptConnectionString(item);
+                                    if (string.IsNullOrWhiteSpace(connectionString))
+                                    {
+                                        Log.Logger.Error("[{LogCategory}] " + $"DataSourceID '{item.DataSourceID}' 연결 문자열 복호화 실패", "ManagedRequestHandler/AddModuleDataSource");
+                                        return ValueTask.FromResult<object?>("AddModuleDataSource 오류, 연결 문자열 복호화 실패");
+                                    }
+                                }
+
                                 var dataSourceMappings = DatabaseMapper.DataSourceMappings.Where(x => x.Key.DataSourceID == item.DataSourceID
                                     && x.Value.ApplicationID == item.ApplicationID).ToList();
 
@@ -84,18 +95,13 @@ namespace dbclient.Events
                                         ApplicationID = item.ApplicationID,
                                         ProjectListID = item.ProjectID.Split(",").Where(s => !string.IsNullOrWhiteSpace(s)).Distinct().ToList(),
                                         DataProvider = Enum.Parse<DataProviders>(item.DataProvider),
-                                        ConnectionString = item.ConnectionString,
+                                        ConnectionString = connectionString,
                                         TransactionIsolationLevel = string.IsNullOrWhiteSpace(item.TransactionIsolationLevel) ? "ReadCommitted" : item.TransactionIsolationLevel
                                     };
 
-                                    if (item.IsEncryption.ParseBool() == true)
-                                    {
-                                        item.ConnectionString = DatabaseMapper.DecryptConnectionString(item);
-                                    }
-
                                     if (DatabaseMapper.DataSourceMappings.ContainsKey(tanantMap) == false)
                                     {
-                                        DatabaseMapper.DataSourceMappings.Add(tanantMap, dataSourceMap);
+                                        DatabaseMapper.DataSourceMappings.Add(tanantMap, dataSourceMap, TimeSpan.FromDays(36500));
                                     }
                                 }
                                 else

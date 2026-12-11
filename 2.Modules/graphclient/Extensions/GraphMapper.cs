@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -25,9 +26,9 @@ namespace graphclient.Extensions
     {
         private static readonly Regex cdataRegex = MyRegex();
 
-        public static ExpiringDictionary<string, GraphDataSourceMap> DataSourceMappings { get; } = [];
+        public static ConcurrentDictionary<string, GraphDataSourceMap> DataSourceMappings { get; } = new();
 
-        public static ExpiringDictionary<string, GraphStatementMap> StatementMappings { get; } = [];
+        public static ConcurrentDictionary<string, GraphStatementMap> StatementMappings { get; } = new();
 
         public static void LoadContract(string environmentName, ILogger logger, IConfiguration configuration)
         {
@@ -166,7 +167,7 @@ namespace graphclient.Extensions
                         && key.EndsWith($"|{graphDataSource.DataSourceID}", StringComparison.OrdinalIgnoreCase)).ToList();
                     foreach (var removeKey in removeKeys)
                     {
-                        DataSourceMappings.Remove(removeKey);
+                        DataSourceMappings.TryRemove(removeKey, out _);
                     }
                 }
 
@@ -223,7 +224,7 @@ namespace graphclient.Extensions
                 DataSourceMappings.Clear();
                 foreach (var candidate in candidates)
                 {
-                    DataSourceMappings.Add(candidate.Key, candidate.Value, TimeSpan.FromDays(36500));
+                    DataSourceMappings[candidate.Key] = candidate.Value;
                 }
             }
 
@@ -276,7 +277,7 @@ namespace graphclient.Extensions
         {
             lock (StatementMappings)
             {
-                return StatementMappings.Remove(CreateQueryID(applicationID, projectID, transactionID, statementID));
+                return StatementMappings.TryRemove(CreateQueryID(applicationID, projectID, transactionID, statementID), out _);
             }
         }
 
@@ -290,7 +291,7 @@ namespace graphclient.Extensions
 
                 foreach (var removeKey in removeKeys)
                 {
-                    StatementMappings.Remove(removeKey);
+                    StatementMappings.TryRemove(removeKey, out _);
                 }
             }
         }

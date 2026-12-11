@@ -47,7 +47,7 @@ dotnet test 5.Test/2.Modules/Forwarder.Tests/Forwarder.Tests.csproj
 |---|---|---|
 | `1.WebHost/agent` | [Agent.Tests](1.WebHost/Agent.Tests/Agent.Tests.csproj) | 관리 키 인증 거부·공백 처리·헤더 설정 |
 | `1.WebHost/deploy` | [Deploy.Tests](1.WebHost/Deploy.Tests/Deploy.Tests.csproj) | 패키지 설치 경로 허용 목록·상위 경로 이탈 거부 |
-| `2.Modules/dbclient` | [DbClient.Tests](2.Modules/DbClient.Tests/DbClient.Tests.csproj) | SQL 필터 값 바인딩·미등록 필터 거부 |
+| `2.Modules/dbclient` | [DbClient.Tests](2.Modules/DbClient.Tests/DbClient.Tests.csproj) | SQL 필터 값 바인딩·미등록 필터 거부, 런타임 데이터 원본 추가의 복호화 반영·만료 없음·복호화 실패 거부 |
 | `2.Modules/forwarder` | [Forwarder.Tests](2.Modules/Forwarder.Tests/Forwarder.Tests.csproj) | IP 허용 목록·BearerToken 누락 거부 |
 | `2.Modules/logger` | [Logger.Tests](2.Modules/Logger.Tests/Logger.Tests.csproj) | 로그 SQL 매개변수화·필수 값 검증 |
 

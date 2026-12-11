@@ -69,7 +69,7 @@ namespace graphclient.Areas.graphclient.Controllers
                 .ToList();
             foreach (var key in statementKeys)
             {
-                GraphMapper.StatementMappings.Remove(key);
+                GraphMapper.StatementMappings.TryRemove(key, out _);
             }
 
             var dataSourceKeys = GraphMapper.DataSourceMappings
@@ -78,7 +78,7 @@ namespace graphclient.Areas.graphclient.Controllers
                 .ToList();
             foreach (var key in dataSourceKeys)
             {
-                GraphMapper.DataSourceMappings.Remove(key);
+                GraphMapper.DataSourceMappings.TryRemove(key, out _);
             }
         }
     }
