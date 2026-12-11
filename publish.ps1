@@ -148,6 +148,34 @@ function Sync-DirectoryMirror {
     }
 }
 
+function Assert-NotFilesystemRoot {
+    param(
+        [string]$Path,
+        [Parameter(Mandatory = $true)][string]$Name
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Path)) {
+        throw "$Name 값이 비어 있습니다."
+    }
+
+    $fullPath = [System.IO.Path]::GetFullPath($Path)
+    $separators = [char[]]@([System.IO.Path]::DirectorySeparatorChar, [System.IO.Path]::AltDirectorySeparatorChar)
+    if ($fullPath.TrimEnd($separators) -eq [System.IO.Path]::GetPathRoot($fullPath).TrimEnd($separators)) {
+        throw "$Name 이(가) 드라이브 또는 파일 시스템 루트입니다: $fullPath"
+    }
+}
+
+function Assert-ExistingDirectory {
+    param(
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][string]$Name
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
+        throw "$Name 폴더를 찾을 수 없습니다: $Path"
+    }
+}
+
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 Push-Location $scriptRoot
 
@@ -160,11 +188,16 @@ try {
         $env:HANDSTACK_HOME = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($env:HANDSTACK_SRC, '..', 'build', 'handstack'))
     }
 
+    Assert-NotFilesystemRoot -Path $env:HANDSTACK_SRC -Name 'HANDSTACK_SRC'
+    Assert-ExistingDirectory -Path $env:HANDSTACK_SRC -Name 'HANDSTACK_SRC'
+    Assert-NotFilesystemRoot -Path $env:HANDSTACK_HOME -Name 'HANDSTACK_HOME'
+
     if ([string]::IsNullOrWhiteSpace($PublishPath)) {
         $PublishPath = [System.IO.Path]::Combine($env:HANDSTACK_SRC, '..', 'publish', "$OsMode-$ArchMode")
     }
 
     $PublishPath = [System.IO.Path]::GetFullPath($PublishPath)
+    Assert-NotFilesystemRoot -Path $PublishPath -Name 'PublishPath'
     $rid = Resolve-Rid -TargetOs $OsMode -TargetArch $ArchMode
     $optimizeFlag = if ($ConfigurationMode -eq 'Debug') { 'false' } else { 'true' }
     $symbolOptions = if ($ConfigurationMode -eq 'Release') {

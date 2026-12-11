@@ -46,6 +46,10 @@
 ../publish/win-x64/handstack
 ```
 
+`publish.bat`, `publish.ps1`, `publish.sh`는 같은 규칙을 따른다. `HANDSTACK_SRC`와 `HANDSTACK_HOME`이 비어 있으면 `HANDSTACK_SRC`는 스크립트 위치, `HANDSTACK_HOME`은 `../build/handstack`으로 대체한다(릴리스 CI가 이 동작에 기대므로 유지). 값이 설정돼 있는데 `HANDSTACK_SRC`가 없는 폴더이거나 드라이브·파일 시스템 루트이거나, `HANDSTACK_HOME` 또는 출력 경로(`-PublishPath`, 나머지는 5번째 인자)가 루트이면 삭제 전에 종료 코드 1로 중단한다. `HANDSTACK_HOME`은 아직 없는 폴더여도 허용한다.
+
+`publish.bat`은 추가로 저장소 루트가 아닌 위치에서 실행하거나 지원하지 않는 모드·구성·아키텍처이면 삭제 전에 중단하고, 모든 `dotnet` 단계 실패와 `robocopy` 종료 코드 8 이상을 종료 코드 1로 끝낸다.
+
 `publish.ps1`가 만드는 핵심 구조:
 
 ```text

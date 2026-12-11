@@ -67,6 +67,76 @@ rid="$(resolve_rid "$os_mode" "$arch_mode")" || {
     exit 1
 }
 
+resolve_full_path() {
+    local path="$1"
+    if [[ -d "$path" ]]; then
+        (cd -P -- "$path" && pwd -P)
+        return
+    fi
+
+    if [[ "$path" != /* && ! "$path" =~ ^[A-Za-z]:[/\\] ]]; then
+        path="$PWD/$path"
+    fi
+
+    local -a parts=()
+    local -a segments=()
+    local segment
+    IFS='/' read -r -a segments <<< "$path"
+    for segment in "${segments[@]}"; do
+        case "$segment" in
+            ''|.) ;;
+            ..)
+                if (( ${#parts[@]} > 0 )); then
+                    parts=("${parts[@]:0:${#parts[@]}-1}")
+                fi
+                ;;
+            *) parts+=("$segment") ;;
+        esac
+    done
+
+    local joined=""
+    for segment in ${parts[@]+"${parts[@]}"}; do
+        joined+="/$segment"
+    done
+    printf '%s\n' "${joined:-/}"
+}
+
+assert_not_filesystem_root() {
+    local name="$1"
+    local path="$2"
+
+    if [[ -z "$path" ]]; then
+        echo "$name 값이 비어 있습니다." >&2
+        exit 1
+    fi
+
+    local full_path
+    full_path="$(resolve_full_path "$path")"
+    if [[ "$full_path" == "/" ]]; then
+        echo "$name 이(가) 파일 시스템 루트입니다: $path" >&2
+        exit 1
+    fi
+
+    case "$(uname -s)" in
+        MINGW*|MSYS*|CYGWIN*)
+            if [[ "$full_path" =~ ^/[A-Za-z]$ ]]; then
+                echo "$name 이(가) 드라이브 루트입니다: $path" >&2
+                exit 1
+            fi
+            ;;
+    esac
+}
+
+assert_existing_directory() {
+    local name="$1"
+    local path="$2"
+
+    if [[ ! -d "$path" ]]; then
+        echo "$name 폴더를 찾을 수 없습니다: $path" >&2
+        exit 1
+    fi
+}
+
 invoke_dotnet() {
     dotnet "$@"
 }
@@ -106,6 +176,11 @@ remove_pdb_files() {
 
     find "$root_path" -type f -name '*.pdb' -exec rm -f {} +
 }
+
+assert_not_filesystem_root "HANDSTACK_SRC" "$HANDSTACK_SRC"
+assert_existing_directory "HANDSTACK_SRC" "$HANDSTACK_SRC"
+assert_not_filesystem_root "HANDSTACK_HOME" "$HANDSTACK_HOME"
+assert_not_filesystem_root "publish_path" "$publish_path"
 
 echo "os_mode: $os_mode, action_mode: $action_mode, configuration_mode: $configuration_mode, arch_mode: $arch_mode, optimize: $optimize_flag, rid: $rid, publish_path: $publish_path"
 
