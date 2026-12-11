@@ -50,6 +50,8 @@
 `/modules/{targetAckId}/{moduleId}` 저장은 `module.json` 저장 후 `ModuleConfig:EventAction`, `ModuleConfig:SubscribeAction`이 포함된 경우 `/moduleconfiguration/mediatr/{moduleId}/apply` 런타임 적용을 시도하며, 응답의 `restartRequiredPaths`로 재시작 필요 항목을 확인할 수 있습니다.
 `/bridge/targets/*` API는 `Agent:HostBridge:Enabled=true`일 때만 활성화되며, 비활성 상태에서는 `404 Not Found`를 반환합니다.
 
+`agent`는 `Agent:StateDirectoryPath`의 `{targetAckId}.json`에 대상의 마지막 PID와 시작 시각을 저장하고, 재시작 뒤 그 PID를 대상으로 다시 붙을 수 있습니다. 저장된 PID의 프로세스는 시작 시각(허용 오차 2초)과 대상의 `ExecutablePath`가 모두 일치할 때만 대상으로 인정합니다. `ExecutablePath`가 경로가 아니라 이름이면 프로세스 이름으로 비교합니다. 시작 시각이 저장돼 있지 않거나 프로세스의 시작 시각이나 실행 파일 경로를 읽을 수 없으면 인정하지 않고, 경고 로그(`저장된 PID의 프로세스를 대상으로 인정하지 않습니다`)를 남긴 뒤 상태 파일의 PID와 시작 시각을 비웁니다. 이 경우 `ExecutablePath`와 프로세스 이름으로 실행 중인 프로세스를 다시 찾습니다. 재부팅 등으로 PID가 다른 프로세스에 재사용돼도 `stop`·`restart`가 그 프로세스를 종료하지 않습니다.
+
 ## 설정
 
 `appsettings.json`의 `Agent` 섹션에서 관리 키, 브리지, 타깃 프로세스 설정을 구성하고 `Users` 섹션에서 로그인 계정을 구성합니다.

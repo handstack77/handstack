@@ -21,6 +21,7 @@ namespace agent.Services
     {
         private static readonly JsonSerializerOptions CaseInsensitiveJsonOptions = new() { PropertyNameCaseInsensitive = true };
         private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
+        private static readonly TimeSpan SavedProcessStartTimeTolerance = TimeSpan.FromSeconds(2);
 
         private readonly IOptionsMonitor<AgentOptions> optionsMonitor;
         private readonly IHttpClientFactory httpClientFactory;
@@ -766,15 +767,10 @@ namespace agent.Services
                 return state.Process;
             }
 
-            if (state.LastPid.HasValue == true)
+            var savedProcess = TryAttachSavedProcess(target, state);
+            if (savedProcess is not null)
             {
-                var processByPid = TryGetProcessByPid(state.LastPid.Value);
-                if (processByPid is not null && IsRunning(processByPid) == true)
-                {
-                    state.Process = processByPid;
-                    AttachProcessTracking(target.TargetAckId, processByPid);
-                    return processByPid;
-                }
+                return savedProcess;
             }
 
             var processName = target.ResolveProcessName();
@@ -828,6 +824,90 @@ namespace agent.Services
             }
 
             return null;
+        }
+
+        private Process? TryAttachSavedProcess(TargetProcessOptions target, ManagedProcessState state)
+        {
+            if (state.LastPid.HasValue == false)
+            {
+                return null;
+            }
+
+            var process = TryGetProcessByPid(state.LastPid.Value);
+            if (process is null)
+            {
+                return null;
+            }
+
+            if (IsRunning(process) == false)
+            {
+                process.Dispose();
+                return null;
+            }
+
+            var mismatchReason = GetSavedProcessMismatchReason(target, state, process);
+            if (string.IsNullOrEmpty(mismatchReason) == false)
+            {
+                Log.Warning("저장된 PID의 프로세스를 대상으로 인정하지 않습니다. 대상ID={TargetId}, PID={Pid}, 사유={Reason}", target.TargetAckId, process.Id, mismatchReason);
+                process.Dispose();
+                state.LastPid = null;
+                state.LastStartTime = null;
+                SaveProcessState(target.TargetAckId, state);
+                return null;
+            }
+
+            state.Process = process;
+            AttachProcessTracking(target.TargetAckId, process);
+            return process;
+        }
+
+        private string GetSavedProcessMismatchReason(TargetProcessOptions target, ManagedProcessState state, Process process)
+        {
+            if (state.LastStartTime.HasValue == false)
+            {
+                return "저장된 시작 시각 없음";
+            }
+
+            var actualStartTime = SafeGetStartTime(process);
+            if (actualStartTime.HasValue == false)
+            {
+                return "프로세스 시작 시각 확인 불가";
+            }
+
+            var startTimeGap = (actualStartTime.Value.ToUniversalTime() - state.LastStartTime.Value.ToUniversalTime()).Duration();
+            if (startTimeGap > SavedProcessStartTimeTolerance)
+            {
+                return $"시작 시각 불일치(저장 {state.LastStartTime.Value:O}, 실제 {actualStartTime.Value:O})";
+            }
+
+            if (string.IsNullOrWhiteSpace(target.ExecutablePath) == false && IsPathLike(target.ExecutablePath) == true)
+            {
+                var processPath = TryGetProcessPath(process);
+                if (string.IsNullOrWhiteSpace(processPath) == true)
+                {
+                    return "프로세스 실행 파일 경로 확인 불가";
+                }
+
+                if (string.Equals(Path.GetFullPath(processPath), ResolvePath(target.ExecutablePath), StringComparison.OrdinalIgnoreCase) == false)
+                {
+                    return $"실행 파일 경로 불일치({processPath})";
+                }
+
+                return "";
+            }
+
+            var processName = target.ResolveProcessName();
+            if (string.IsNullOrWhiteSpace(processName) == true)
+            {
+                return "대상 프로세스 이름 설정 없음";
+            }
+
+            if (string.Equals(process.ProcessName, processName, StringComparison.OrdinalIgnoreCase) == false)
+            {
+                return $"프로세스 이름 불일치({process.ProcessName})";
+            }
+
+            return "";
         }
 
         private async Task<bool> IsReachableByStatusProbeAsync(TargetProcessOptions target, CancellationToken cancellationToken)
@@ -1124,15 +1204,7 @@ namespace agent.Services
                         state.LastExitCode = snapshot.LastExitCode;
                         state.LastExitTime = snapshot.LastExitTime;
 
-                        if (state.LastPid.HasValue == true)
-                        {
-                            var process = TryGetProcessByPid(state.LastPid.Value);
-                            if (process is not null && IsRunning(process) == true)
-                            {
-                                state.Process = process;
-                                AttachProcessTracking(target.TargetAckId, process);
-                            }
-                        }
+                        TryAttachSavedProcess(target, state);
                     }
                 }
             }
