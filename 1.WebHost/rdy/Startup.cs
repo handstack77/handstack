@@ -325,27 +325,24 @@ namespace rdy
                     authenticationLogoutPath = "/account/logout";
                 }
 
-                services.AddAuthentication($"{GlobalConfiguration.CookiePrefixName}.AuthenticationScheme")
-                     .AddCookie($"{GlobalConfiguration.CookiePrefixName}.AuthenticationScheme", options =>
+                var authenticationScheme = $"{GlobalConfiguration.CookiePrefixName}.AuthenticationScheme";
+                var authenticationSameSite = Enum.TryParse<Microsoft.AspNetCore.Http.SameSiteMode>(appSettings["CookieSameSite"].ToStringSafe("Lax"), true, out var parsedSameSite) == true ? parsedSameSite : Microsoft.AspNetCore.Http.SameSiteMode.Lax;
+                var authenticationExpireTimeSpan = GlobalConfiguration.UserSignExpire > 0 ? TimeSpan.FromMinutes(GlobalConfiguration.UserSignExpire) : TimeSpan.FromDays(1);
+
+                services.AddAuthentication(authenticationScheme)
+                     .AddCookie(authenticationScheme, options =>
                      {
-                         options.Cookie.Name = $"{GlobalConfiguration.CookiePrefixName}.AuthenticationScheme";
+                         options.Cookie.Name = authenticationScheme;
+                         options.Cookie.HttpOnly = true;
+                         options.Cookie.SecurePolicy = environment.IsProduction() == true ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+                         options.Cookie.SameSite = authenticationSameSite;
+                         options.SlidingExpiration = true;
+                         options.ExpireTimeSpan = authenticationExpireTimeSpan;
                          options.LoginPath = authenticationLoginPath;
-                         options.LogoutPath = authenticationLoginPath;
+                         options.LogoutPath = authenticationLogoutPath;
                      });
 
                 services.Configure<CookieTempDataProviderOptions>(options => options.Cookie.Name = $"{GlobalConfiguration.CookiePrefixName}.ApplicationCookie");
-                services.ConfigureApplicationCookie(options =>
-                {
-                    options.Cookie.HttpOnly = true;
-                    options.Cookie.SecurePolicy = environment.IsProduction() == true ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
-                    options.Cookie.SameSite = Enum.TryParse<Microsoft.AspNetCore.Http.SameSiteMode>(appSettings["CookieSameSite"].ToStringSafe("Lax"), true, out var cookieSameSite) == true ? cookieSameSite : Microsoft.AspNetCore.Http.SameSiteMode.Lax;
-                    options.Cookie.Expiration = TimeSpan.FromSeconds(GlobalConfiguration.UserSignExpire);
-
-                    options.SlidingExpiration = true;
-                    options.ExpireTimeSpan = TimeSpan.FromSeconds(GlobalConfiguration.UserSignExpire);
-                    options.LoginPath = authenticationLoginPath;
-                    options.LogoutPath = authenticationLoginPath;
-                });
             }
 
             services.AddProblemDetails();
@@ -522,7 +519,7 @@ namespace rdy
                 });
             }
 
-            if (appSettings.GetSection("LicenseKey").Value != null && appSettings.GetSection("LicenseSignature").Value == null)
+            if (appSettings.GetSection("LicenseKey").Value != null && appSettings.GetSection("LicenseSignature").Value != null)
             {
                 var ackLicenseKey = appSettings["LicenseKey"].ToStringSafe();
                 var ackLicenseSignature = appSettings["LicenseSignature"].ToStringSafe();

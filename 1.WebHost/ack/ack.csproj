@@ -36,6 +36,7 @@
     </PropertyGroup>
 
     <ItemGroup Label="modules, HandStack Library">
+        <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
         <PackageReference Include="Dapper" Version="2.1.89" />
         <PackageReference Include="DotNetEnv" Version="3.2.0" />
         <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
