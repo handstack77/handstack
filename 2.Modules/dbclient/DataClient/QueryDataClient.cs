@@ -998,6 +998,16 @@ TransactionException:
             }
         }
 
+        private static object? GetScalarValue(DataRow? dataRow)
+        {
+            if (dataRow == null || dataRow.Table.Columns.Count == 0 || dataRow.IsNull(0))
+            {
+                return null;
+            }
+
+            return dataRow[0];
+        }
+
         public async Task ExecuteDynamicSQLMapToScalar(DynamicRequest request, DynamicResponse response)
         {
             ArgumentNullException.ThrowIfNull(response);
@@ -1446,6 +1456,8 @@ TransactionException:
                                     {
                                         dataRows[statementMap.Seq] = null;
                                     }
+
+                                    result = GetScalarValue(dataRows[statementMap.Seq]);
                                 }
 
                                 if (ModuleConfiguration.IsTransactionLogging == true || statementMap.TransactionLog == true)

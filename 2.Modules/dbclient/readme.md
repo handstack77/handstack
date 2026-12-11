@@ -249,6 +249,7 @@ Native 실행은 테스트 계약 statement의 `native="true"` 설정을 적용�
 
 - 일반 결과는 `ExecuteReader` → `DataTableHelper.DataReaderToDataSet` → 관계/메타 처리 → `FormJson`, `GridJson`, `ChartGridJson`, `DataTableJson` 순서로 처리합니다. 다중 결과 집합, 열 이름·타입·문자열 길이, 행 순서와 `DBNull`을 유지합니다. 반환된 DataSet은 호출자가 해제합니다.
 - `IgnoreResult=true`이면 현재 결과 집합을 끝까지 읽고 형식을 검증하면서 후속 `BaseFieldMappings`에 필요한 행만 보관합니다. `Json`, `Scalar`, `NonQuery`, `Xml`은 마지막 행을, `SchemeOnly`, `SQLText`는 첫 행을 사용합니다. 첫 행을 보관할 때는 검증용 행 하나를 추가로 재사용하며, 이 경로에서 다음 결과 집합으로 직접 이동하지 않습니다.
+- `Scalar`는 `IgnoreResult=false`인 구문마다 마지막 결과 집합의 마지막 행에서 첫 번째 열 값을 `ResultObject`에 원본 타입 그대로 담고, 여러 구문이면 마지막으로 실행된 구문의 값이 응답에 남습니다. 결과 행이 없거나 값이 `DBNull`이면 `null`입니다.
 - `NonQuery`의 `IgnoreResult` 분기는 기존과 같이 첫 `Read` 전에 `RecordsAffected`를 누적합니다. 트랜잭션과 Reader 종료는 기존 실행 경로가 담당합니다.
 - Form 변환은 첫 행의 값을 사용하며, 이후 행에서 불필요한 배열 복사를 줄입니다. Grid/Chart 변환은 결과 크기로 컬렉션 용량을 지정하고, DataTable 래퍼는 원본 테이블을 그대로 참조합니다.
 - 파일별 검토, 보류 사유, 비교 측정과 검증 범위는 [2026-09-24 최적화 검토 기록](../../docs/optimization/2026-09-24/report.md)에 있습니다. 측정치는 해당 변환 단계의 결과이며 서버 전체 응답 시간 개선율을 뜻하지 않습니다.
