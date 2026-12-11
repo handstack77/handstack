@@ -262,7 +262,7 @@ namespace handsonapp
                                 {
                                     if (fileInfo.FullName.Replace("\\", "/").IndexOf(wwwrootBasePath) > -1 && (changeTypes == WatcherChangeTypes.Deleted || changeTypes == WatcherChangeTypes.Created || changeTypes == WatcherChangeTypes.Changed))
                                     {
-                                        var destFilePath = fileInfo.FullName.Replace("\\", "/").Replace(PathExtensions.Combine(wwwrootBasePath, "wwwroot"), "");
+                                        var destFilePath = "/" + Path.GetRelativePath(wwwrootBasePath, fileInfo.FullName).Replace("\\", "/");
                                         if (useContractFileSync == true)
                                         {
                                             if (changeTypes == WatcherChangeTypes.Deleted)
@@ -297,7 +297,7 @@ namespace handsonapp
                                 {
                                     if (fileInfo.FullName.Replace("\\", "/").IndexOf(wwwrootBasePath) > -1 && (changeTypes == WatcherChangeTypes.Deleted || changeTypes == WatcherChangeTypes.Created || changeTypes == WatcherChangeTypes.Changed))
                                     {
-                                        var destFilePath = fileInfo.FullName.Replace("\\", "/").Replace(PathExtensions.Combine(wwwrootBasePath, "wwwroot"), "");
+                                        var destFilePath = "/" + Path.GetRelativePath(wwwrootBasePath, fileInfo.FullName).Replace("\\", "/");
                                         if (string.IsNullOrWhiteSpace(handstackUrl) == false)
                                         {
                                             await UploadFileAsync(moduleID, "wwwroot", fileInfo.FullName.Replace("\\", "/"), destFilePath, changeTypes.ToString());

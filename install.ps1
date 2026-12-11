@@ -834,7 +834,7 @@ try {
 
     $isDevelopment = Test-Path $ackCsprojPath
     $isRuntime = (Test-Path $runtimeAckExePath) -or (Test-Path $runtimeAckDllPath) -or (Test-Path $runtimeAckPath)
-    $handstackHome = if ($isDevelopment) { [System.IO.Path]::Combine($parentPath, 'build', 'handstack') } else { $currentPath }
+    $handstackHome = if ($isDevelopment) { if ([string]::IsNullOrWhiteSpace($env:HANDSTACK_HOME)) { [System.IO.Path]::Combine($parentPath, 'build', 'handstack') } else { $env:HANDSTACK_HOME } } else { $currentPath }
 
     if (-not $isDevelopment -and -not $isRuntime) {
         throw '개발 환경(1.WebHost/ack/ack.csproj) 또는 실행 환경(app/ack.exe, app/ack.dll, app/ack)을 찾지 못했습니다.'

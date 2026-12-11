@@ -94,7 +94,8 @@ curl "http://localhost:8421/stop?hostAccessID=<HOST_ACCESS_ID_HASH>"
 - `AppSettings:LoadModules`: 초기 로드 모듈
 - `AppSettings:LoadModuleBasePath`: 모듈 기본 경로
 - `AppSettings:ContractRequestPath`: 계약 파일 요청 경로
-- `AppSettings:WebHostRootPath`: 정적 파일(`wwwroot`) 제공 경로 재정의(선택, 기본값은 `EntryBasePath/wwwroot`)
+- `AppSettings:WebHostRootPath`: 정적 파일(`wwwroot`) 제공 경로 재정의(선택, 기본값은 `EntryBasePath/wwwroot`). 기본 문서(`index.html`)도 이 경로에서 찾습니다.
+- `contenttype.json`: 정적 파일 MIME 타입을 추가하는 선택 파일(`EntryBasePath`의 `contenttype.json`, 없으면 `wwwroot/contenttype.json`). `{ "apk": "application/vnd.android.package-archive" }`처럼 확장자를 키로 쓰며 앞의 `.`은 생략해도 됩니다.
 - `AppSettings:IsEnabledCSP`: `content-security-policy.txt` 기반 CSP 적용 여부(기본값 `false`)
 - `AppSettings:Security:XFrameOptions`: `X-Frame-Options` 응답 헤더 값(기본값 `SAMEORIGIN`)
 - `AppSettings:CookieSameSite`: 인증 쿠키의 `SameSite` 값(`Lax` | `Strict` | `None` | `Unspecified`, 기본값 `Lax`). 잘못된 값은 `Lax`로 처리하며 프로세스 재시작 후 반영한다. 쿠키 정책(`CookiePolicyOptions.MinimumSameSitePolicy`)이 `Lax`이므로 `None`과 `Unspecified`는 응답에서 `Lax`로 올라간다. 인증 쿠키 옵션(`SameSite`, `Secure`, `HttpOnly`, 슬라이딩 만료, 로그인·로그아웃 경로)은 인증 스킴(`<CookiePrefixName>.AuthenticationScheme`)에 직접 설정한다.

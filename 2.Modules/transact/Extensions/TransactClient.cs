@@ -2155,7 +2155,7 @@ namespace transact.Extensions
 
                 for (var i = 0; i < headers.Length; i++)
                 {
-                    headers[i] = headers[i].Replace(@"(^[\s""]+|[\s""]+$)", "");
+                    headers[i] = Regex.Replace(headers[i], @"(^[\s""]+|[\s""]+$)", "");
                 }
 
                 var lineLength = lines.Length;
@@ -2252,7 +2252,7 @@ namespace transact.Extensions
             response.Transaction.DataFormat = request.Transaction.DataFormat;
             response.System.Routes = request.System.Routes;
 
-            if (transactionRouteCount >= 0 && response.System.Routes.Count >= transactionRouteCount)
+            if (transactionRouteCount >= 0 && response.System.Routes.Count > transactionRouteCount)
             {
                 var route = response.System.Routes[transactionRouteCount];
                 route.SystemID = GlobalConfiguration.SystemID;

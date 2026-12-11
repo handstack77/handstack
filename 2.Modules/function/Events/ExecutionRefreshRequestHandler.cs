@@ -63,7 +63,7 @@ namespace function.Events
                                     filePath = filePath.Replace(fileInfo.Name, "featureMeta.json");
                                 }
 
-                                logger.Information("[{LogCategory}] " + $"Add ModuleScriptMap FilePath: {filePath}", "Query/Refresh");
+                                logger.Information("[{LogCategory}] " + $"ModuleScriptMap 추가 FilePath: {filePath}", "Query/Refresh");
                                 actionResult = FunctionMapper.AddScriptMap(filePath, true, logger);
                                 break;
                             }
@@ -92,7 +92,7 @@ namespace function.Events
                             {
                                 var item = existStatementMaps[i];
                                 var items = mapStrings[i].SplitAndTrim('|');
-                                logger.Information("[{LogCategory}] " + $"Delete ModuleScriptMap ApplicationID: {item.ApplicationID}, ProjectID: {item.ProjectID}, TransactionID: {item.TransactionID}, FunctionID: {item.ScriptID}", "Query/Refresh");
+                                logger.Information("[{LogCategory}] " + $"ModuleScriptMap 삭제 ApplicationID: {item.ApplicationID}, ProjectID: {item.ProjectID}, TransactionID: {item.TransactionID}, FunctionID: {item.ScriptID}", "Query/Refresh");
                                 FunctionMapper.Remove(items[0], items[1], items[2], items[3]);
                             }
                         }

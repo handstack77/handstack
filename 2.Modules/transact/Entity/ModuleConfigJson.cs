@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using HandStack.Web;
 using HandStack.Web.Extensions;
@@ -82,6 +83,8 @@ namespace transact.Entity
 
         public bool IsTransactionLogging { get; set; }
 
+        public string ModuleLogFilePath { get; set; }
+
         public string TransactionAggregateBasePath { get; set; }
 
         public ExpiringList<PublicTransaction> PublicTransactions { get; set; }
@@ -128,6 +131,7 @@ namespace transact.Entity
             CodeDataCacheTimeout = 20;
             DatabaseContractPath = "";
             IsTransactionLogging = false;
+            ModuleLogFilePath = "";
             TransactionAggregateBasePath = "";
             PublicTransactions = [];
             RoutingCommandUri = [];
@@ -208,7 +212,7 @@ namespace transact.Entity
             }
             else if (token.Type == JTokenType.String)
             {
-                return token.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries);
+                return token.ToString().Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
             }
 
             return new List<string>() { "D" };

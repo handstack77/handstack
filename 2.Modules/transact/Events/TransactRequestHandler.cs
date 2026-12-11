@@ -271,22 +271,10 @@ namespace transact.Events
                 #region 입력 정보 복호화
 
                 var encryptionType = request.LoadOptions?.Get<string>("encryptionType");
-                var encryptionKey = request.LoadOptions?.Get<string>("encryptionKey");
-
-                if (!string.IsNullOrWhiteSpace(encryptionType) && !string.IsNullOrWhiteSpace(encryptionKey))
+                if (string.IsNullOrWhiteSpace(encryptionType) == false && encryptionType.Equals("P", StringComparison.OrdinalIgnoreCase) == false)
                 {
-                    if (encryptionType == "F")
-                    {
-
-                    }
-                    else if (encryptionType == "H")
-                    {
-
-                    }
-                    else if (encryptionType == "B")
-                    {
-
-                    }
+                    response.ExceptionText = $"입력 전문 '{encryptionType}' 암호화 구분코드는 지원하지 않습니다";
+                    return LoggingAndReturn(response, transactionWorkID, "Y", null);
                 }
 
                 #endregion

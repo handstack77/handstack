@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 #   macOS/Linux: ./env.ps1 또는 pwsh ./env.ps1
 #
 
-$currentPath = (Get-Location).Path
+$currentPath = $PSScriptRoot
 $parentDir = Split-Path -Parent $currentPath
 $handstackHome = Join-Path (Join-Path $parentDir "build") "handstack"
 

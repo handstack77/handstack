@@ -29,7 +29,7 @@ namespace function.Extensions
         private readonly CancellationTokenSource cancellationTokenSource;
         private readonly Task[] backgroundWorkers;
 
-        private readonly CircuitBreakerPolicy<RestResponse> circuitBreakerPolicy;
+        private readonly AsyncCircuitBreakerPolicy<RestResponse> circuitBreakerPolicy;
         private readonly object circuitBreakerLock = new();
         private DateTime? breakDateTime;
 
@@ -60,22 +60,22 @@ namespace function.Extensions
 
             circuitBreakerPolicy = Policy
                 .HandleResult<RestResponse>(x => x.IsSuccessStatusCode == false)
-                .CircuitBreaker(
+                .CircuitBreakerAsync(
                     handledEventsAllowedBeforeBreaking: 3,
                     durationOfBreak: TimeSpan.FromSeconds(ModuleConfiguration.CircuitBreakResetSecond),
                     onBreak: (result, timespan) =>
                     {
                         breakDateTime = DateTime.Now;
-                        logger.Error($"[CircuitBreaker/onBreak] FunctionLoggerClient Circuit opened for {timespan.TotalSeconds}s. Reason: {result.Result?.Content}");
+                        logger.Error("[CircuitBreaker/onBreak] FunctionLoggerClient 서킷 열림 {BreakSeconds}초. 사유: {Reason}", timespan.TotalSeconds, result.Result?.Content);
                     },
                     onReset: () =>
                     {
                         breakDateTime = null;
-                        logger.Information($"[CircuitBreaker/onReset] FunctionLoggerClient Circuit reset at {DateTime.Now}");
+                        logger.Information("[CircuitBreaker/onReset] FunctionLoggerClient 서킷 복구 {ResetTime}", DateTime.Now);
                     },
                     onHalfOpen: () =>
                     {
-                        logger.Information("[CircuitBreaker/onHalfOpen] FunctionLoggerClient Circuit is half-open, testing...");
+                        logger.Information("[CircuitBreaker/onHalfOpen] FunctionLoggerClient 서킷 반열림, 테스트 중...");
                     });
 
             cancellationTokenSource = new CancellationTokenSource();
@@ -137,7 +137,7 @@ namespace function.Extensions
             var restResponse = new RestResponse
             {
                 Content = "",
-                ErrorMessage = "Equivalent to HTTP status 503",
+                ErrorMessage = "HTTP 상태 503과 동일",
                 ResponseStatus = ResponseStatus.None,
                 StatusCode = HttpStatusCode.ServiceUnavailable
             };
@@ -227,10 +227,10 @@ namespace function.Extensions
                             }
                             else
                             {
-                                fallbackFunction?.Invoke("Circuit is open");
+                                fallbackFunction?.Invoke("서킷이 열려 있습니다");
                                 return new RestResponse
                                 {
-                                    ErrorMessage = "Circuit breaker is open",
+                                    ErrorMessage = "서킷 브레이커가 열려 있습니다",
                                     ResponseStatus = ResponseStatus.Error,
                                     StatusCode = HttpStatusCode.ServiceUnavailable
                                 };
@@ -238,10 +238,7 @@ namespace function.Extensions
                         }
                     }
 
-                    response = circuitBreakerPolicy.Execute(() =>
-                    {
-                        return restClient.ExecuteAsync(restRequest, cancellationToken).GetAwaiter().GetResult();
-                    });
+                    response = await circuitBreakerPolicy.ExecuteAsync(token => restClient.ExecuteAsync(restRequest, token), cancellationToken);
 
                     if (response.IsSuccessStatusCode)
                     {
@@ -252,7 +249,7 @@ namespace function.Extensions
                     {
                         retryCount++;
                         var delay = RetryDelayMs * retryCount;
-                        logger.Warning($"[Retry] Attempt {retryCount}/{MaxRetryCount}, waiting {delay}ms. Status: {response.StatusCode}");
+                        logger.Warning("[Retry] 시도 {RetryCount}/{MaxRetryCount}, {Delay}ms 대기. 상태: {StatusCode}", retryCount, MaxRetryCount, delay, response.StatusCode);
                         await Task.Delay(delay, cancellationToken);
                         continue;
                     }
@@ -262,10 +259,10 @@ namespace function.Extensions
                 }
                 catch (BrokenCircuitException ex)
                 {
-                    fallbackFunction?.Invoke($"Circuit is open: {ex.Message}");
+                    fallbackFunction?.Invoke($"서킷이 열려 있습니다: {ex.Message}");
                     return new RestResponse
                     {
-                        ErrorMessage = "Circuit breaker is open",
+                        ErrorMessage = "서킷 브레이커가 열려 있습니다",
                         ResponseStatus = ResponseStatus.Error,
                         StatusCode = HttpStatusCode.ServiceUnavailable
                     };
@@ -276,7 +273,7 @@ namespace function.Extensions
                     {
                         retryCount++;
                         var delay = RetryDelayMs * retryCount;
-                        logger.Warning($"[Retry] Exception on attempt {retryCount}/{MaxRetryCount}: {ex.Message}");
+                        logger.Warning("[Retry] 시도 {RetryCount}/{MaxRetryCount} 예외: {ErrorMessage}", retryCount, MaxRetryCount, ex.Message);
                         await Task.Delay(delay, cancellationToken);
                         continue;
                     }
@@ -287,7 +284,7 @@ namespace function.Extensions
 
             return response ?? new RestResponse
             {
-                ErrorMessage = "Max retries exceeded",
+                ErrorMessage = "최대 재시도 횟수 초과",
                 ResponseStatus = ResponseStatus.Error,
                 StatusCode = HttpStatusCode.ServiceUnavailable
             };
@@ -377,8 +374,8 @@ namespace function.Extensions
 
                 if (!logQueue.TryAdd(logRequest, 0))
                 {
-                    logger.Warning($"[LogQueue] Queue full (size: {logQueue.Count}), dropping {logType} log for GlobalID: {logMessage.GlobalID}");
-                    fallbackFunction?.Invoke("Log queue is full");
+                    logger.Warning("[LogQueue] 큐 가득 참 (크기: {QueueSize}), {LogType} 로그 폐기 GlobalID: {GlobalID}", logQueue.Count, logType, logMessage.GlobalID);
+                    fallbackFunction?.Invoke("로그 큐가 가득 찼습니다");
                     ReturnLogMessage(logMessage);
                 }
             }
@@ -396,18 +393,18 @@ namespace function.Extensions
 
             if (logType == "Request")
             {
-                logger.Warning($"{logType} GlobalID: {logMessage.GlobalID}, {JsonConvert.SerializeObject(logMessage)}");
+                logger.Warning("{LogType} GlobalID: {GlobalID}, {LogMessage}", logType, logMessage.GlobalID, JsonConvert.SerializeObject(logMessage));
             }
             else if (logType == "Response")
             {
-                transactionLogger?.Information($"{logType} GlobalID: {logMessage.GlobalID}, {JsonConvert.SerializeObject(logMessage)}");
+                transactionLogger?.Information("{LogType} GlobalID: {GlobalID}, {LogMessage}", logType, logMessage.GlobalID, JsonConvert.SerializeObject(logMessage));
             }
             else
             {
-                transactionLogger?.Information($"{logType} GlobalID: {logMessage.GlobalID}, {JsonConvert.SerializeObject(logMessage)}");
+                transactionLogger?.Information("{LogType} GlobalID: {GlobalID}, {LogMessage}", logType, logMessage.GlobalID, JsonConvert.SerializeObject(logMessage));
                 if (!string.IsNullOrWhiteSpace(messageForLog))
                 {
-                    transactionLogger?.Information($"[{{LogCategory}}] {messageForLog}", logMessage.Properties);
+                    transactionLogger?.Information("[{LogCategory}] {LogText}", logMessage.Properties, messageForLog);
                 }
             }
         }
@@ -420,7 +417,7 @@ namespace function.Extensions
             }
             catch (Exception exception)
             {
-                return TruncateForLog($"<serialization failed: {exception.Message}>");
+                return TruncateForLog($"<직렬화 실패: {exception.Message}>");
             }
         }
 
@@ -473,11 +470,11 @@ namespace function.Extensions
             }
             catch (OperationCanceledException)
             {
-                logger.Information($"[Worker-{workerId}] Shutting down gracefully...");
+                logger.Information("[Worker-{WorkerId}] 정상 종료 중...", workerId);
             }
             catch (Exception ex)
             {
-                logger.Error(ex, $"[Worker-{workerId}] Terminated unexpectedly");
+                logger.Error(ex, "[Worker-{WorkerId}] 예기치 않게 종료됨", workerId);
             }
         }
 
@@ -496,7 +493,7 @@ namespace function.Extensions
             }
             catch (Exception ex)
             {
-                logger.Error(ex, $"[Worker-{workerId}] Error processing batch of {batch.Count} logs");
+                logger.Error(ex, "[Worker-{WorkerId}] 로그 {BatchCount}건 배치 처리 오류", workerId, batch.Count);
             }
         }
 
@@ -509,12 +506,12 @@ namespace function.Extensions
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    logRequest.FallbackFunction?.Invoke($"Failed to send log: {response.ErrorMessage}");
+                    logRequest.FallbackFunction?.Invoke($"로그 전송 실패: {response.ErrorMessage}");
                 }
             }
             catch (Exception ex)
             {
-                logger.Error(ex, $"[ProcessSingleLog] Error processing {logRequest.LogType} log: {logRequest.LogMessage?.GlobalID}");
+                logger.Error(ex, "[ProcessSingleLog] {LogType} 로그 처리 오류: {GlobalID}", logRequest.LogType, logRequest.LogMessage?.GlobalID);
                 logRequest.FallbackFunction?.Invoke($"Exception: {ex.Message}");
             }
             finally
@@ -539,11 +536,11 @@ namespace function.Extensions
 
             if (completedTask == shutdownTask)
             {
-                logger.Information($"[Shutdown] All workers completed gracefully. Remaining queue: {logQueue.Count}");
+                logger.Information("[Shutdown] 모든 워커가 정상 종료됨. 남은 큐: {QueueSize}", logQueue.Count);
             }
             else
             {
-                logger.Warning($"[Shutdown] Timeout after {timeout.TotalSeconds}s. Remaining queue: {logQueue.Count}");
+                logger.Warning("[Shutdown] {TimeoutSeconds}초 후 시간 초과. 남은 큐: {QueueSize}", timeout.TotalSeconds, logQueue.Count);
             }
         }
 
@@ -555,7 +552,7 @@ namespace function.Extensions
             }
             catch (Exception ex)
             {
-                logger.Error(ex, "[Dispose] Error during shutdown");
+                logger.Error(ex, "[Dispose] 종료 중 오류");
             }
             finally
             {

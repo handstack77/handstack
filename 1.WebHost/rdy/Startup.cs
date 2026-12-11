@@ -743,23 +743,27 @@ namespace rdy
 
             try
             {
-                var contentTypeFilePath = PathExtensions.Combine(GlobalConfiguration.WebRootPath, "contenttype.json");
+                var contentTypeFilePath = new[] { GlobalConfiguration.EntryBasePath, GlobalConfiguration.WebRootPath }
+                    .Where(basePath => string.IsNullOrWhiteSpace(basePath) == false)
+                    .Select(basePath => PathExtensions.Combine(basePath, "contenttype.json"))
+                    .FirstOrDefault(File.Exists);
 
-                if (File.Exists(contentTypeFilePath) == true)
+                if (contentTypeFilePath != null)
                 {
                     var contentTypes = JsonConvert.DeserializeObject<Dictionary<string, string>>(File.ReadAllText(contentTypeFilePath));
                     if (contentTypes != null)
                     {
                         foreach (var item in contentTypes)
                         {
-                            GlobalConfiguration.ContentTypeProvider.Mappings[item.Key] = item.Value;
+                            var extension = item.Key.StartsWith('.') == true ? item.Key : "." + item.Key;
+                            GlobalConfiguration.ContentTypeProvider.Mappings[extension] = item.Value;
                         }
                     }
                 }
             }
             catch (Exception exception)
             {
-                Log.Error(exception, "[{LogCategory}] ncloudconfig.json 코드설정 확인 필요", "ack ModuleInitializer/InitailizeAppSetting");
+                Log.Error(exception, "[{LogCategory}] contenttype.json 설정 확인 필요", "ack ModuleInitializer/InitailizeAppSetting");
             }
 
             app.Use(async (context, next) =>
@@ -903,7 +907,10 @@ namespace rdy
             if (Directory.Exists(physicalPath) == true)
             {
                 app.UseMiddleware<CaseInsensitiveStaticFileMiddleware>(physicalPath);
-                app.UseDefaultFiles();
+                app.UseDefaultFiles(new DefaultFilesOptions
+                {
+                    FileProvider = new PhysicalFileProvider(physicalPath)
+                });
 
                 var staticFileOptions = new StaticFileOptions
                 {

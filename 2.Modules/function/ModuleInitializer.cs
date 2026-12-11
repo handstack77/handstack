@@ -359,7 +359,7 @@ namespace function
                     else
                     {
                         options.WatchPath = PathExtensions.Combine(watchPath);
-                        Log.Information("[{LogCategory}] Node File WatchPath: " + options.WatchPath, $"{ModuleConfiguration.ModuleID} ModuleInitializer/ConfigureServices");
+                        Log.Information("[{LogCategory}] Node 파일 감시 경로 WatchPath: " + options.WatchPath, $"{ModuleConfiguration.ModuleID} ModuleInitializer/ConfigureServices");
 
                         options.GracefulProcessShutdown = ModuleConfiguration.WatchGracefulShutdown;
                         options.WatchFileNamePatterns = ModuleConfiguration.WatchFileNamePatterns;
@@ -530,7 +530,7 @@ namespace function
                             }
                         };
 
-                        Log.Information("[{LogCategory}] CSharp File Sync ContractBasePath: " + basePath, $"{ModuleConfiguration.ModuleID} ModuleInitializer/Configure");
+                        Log.Information("[{LogCategory}] CSharp 파일 동기화 ContractBasePath: " + basePath, $"{ModuleConfiguration.ModuleID} ModuleInitializer/Configure");
 
                         functionFileSyncManager.Start();
                         if (ModuleConfiguration.FunctionFileSyncManager.TryGetValue(functionContractBasePath, out var existingFileSyncManager) == true)

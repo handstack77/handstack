@@ -39,7 +39,7 @@ if exist "%current_path%\1.WebHost\ack\ack.csproj" set "IS_DEV=1"
 if exist "%current_path%\app\ack.exe" set "IS_RUN=1"
 
 if defined IS_DEV set "HANDSTACK_SRC=%current_path%"
-if defined IS_DEV set "HANDSTACK_HOME=%PARENT_DIR%\build\handstack"
+if defined IS_DEV if not defined HANDSTACK_HOME set "HANDSTACK_HOME=%PARENT_DIR%\build\handstack"
 if defined IS_RUN set "HANDSTACK_HOME=%current_path%"
 
 REM 개발 환경 설정 (ack.csproj 존재 시)

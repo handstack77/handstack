@@ -22,6 +22,7 @@ namespace transact.Entity
         public static Dictionary<string, FileSyncManager> BusinessFileSyncManager = [];
         public static string BusinessServerUrl = "";
         public static bool IsTransactionLogging = false;
+        public static string ModuleLogFilePath = "";
         public static string TransactionAggregateBasePath = "";
         public static int CircuitBreakResetSecond = 60;
         public static string ModuleBasePath = "";

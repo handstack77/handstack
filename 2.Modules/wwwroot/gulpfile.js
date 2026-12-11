@@ -71,7 +71,6 @@ gulp.task('scripts', function () {
         'wwwroot/js/datatable/datatables.js',
         'wwwroot/js/datatable/dataTables.checkboxes.js',
         'wwwroot/lib/pdfobject/pdfobject.min.js',
-        'wwwroot/lib/print-js/print.min.js',
         `wwwroot/lib/popper.js/umd/popper.min.js`,
         `wwwroot/lib/tippy.js/tippy-bundle.umd.min.js`,
         `wwwroot/lib/intro.js/intro.min.js`,
@@ -93,45 +92,47 @@ gulp.task('scripts', function () {
         .pipe(gulp.dest('wwwroot/js'));
 });
 
+const controlFiles = [
+    'wwwroot/uicontrols/Calendar/Calendar.js',
+    'wwwroot/uicontrols/BarCalender/BarCalender.js',
+    'wwwroot/uicontrols/HighChart/HighChart.js',
+    'wwwroot/uicontrols/ChartJS/ChartJS.js',
+    'wwwroot/uicontrols/ECharts/ECharts.js',
+    'wwwroot/uicontrols/MediaPlayer/MediaPlayer.js',
+    'wwwroot/uicontrols/NaverMap/NaverMap.js',
+    'wwwroot/uicontrols/GoogleMap/GoogleMap.js',
+    'wwwroot/uicontrols/CheckBox/CheckBox.js',
+    'wwwroot/uicontrols/CodePicker/CodePicker.js',
+    'wwwroot/uicontrols/ColorPicker/ColorPicker.js',
+    'wwwroot/uicontrols/ContextMenu/ContextMenu.js',
+    'wwwroot/uicontrols/DataSource/DataSource.js',
+    'wwwroot/uicontrols/DatePicker/DatePicker.js',
+    'wwwroot/uicontrols/DatePeriodPicker/DatePeriodPicker.js',
+    'wwwroot/uicontrols/DropDownCheckList/DropDownCheckList.js',
+    'wwwroot/uicontrols/DropDownList/DropDownList.js',
+    'wwwroot/uicontrols/DropDownTextList/DropDownTextList.js',
+    'wwwroot/uicontrols/FilterTagTextList/FilterTagTextList.js',
+    'wwwroot/uicontrols/FileClient/FileClient.js',
+    'wwwroot/uicontrols/FileDropZone/FileDropZone.js',
+    'wwwroot/uicontrols/GridList/GridList.js',
+    'wwwroot/uicontrols/Guide/Guide.js',
+    'wwwroot/uicontrols/RadioButton/RadioButton.js',
+    'wwwroot/uicontrols/SignaturePad/SignaturePad.js',
+    'wwwroot/uicontrols/TextArea/TextArea.js',
+    'wwwroot/uicontrols/TextBox/TextBox.js',
+    'wwwroot/uicontrols/SourceEditor/SourceEditor.js',
+    'wwwroot/uicontrols/HtmlEditor/HtmlEditor.js',
+    'wwwroot/uicontrols/OrganizationView/OrganizationView.js',
+    'wwwroot/uicontrols/PropertyPanel/PropertyPanel.js',
+    'wwwroot/uicontrols/TreeView/TreeView.js',
+    'wwwroot/uicontrols/AUIGrid/AUIGrid.js',
+    'wwwroot/uicontrols/OpenGrid/OpenGrid.js',
+    // 'wwwroot/uicontrols/WebGrid/WebGrid.js',
+    'wwwroot/uicontrols/Element/Element.js'
+];
+
 gulp.task('controls', function () {
-    return gulp.src([
-        'wwwroot/uicontrols/Calendar/Calendar.js',
-        'wwwroot/uicontrols/BarCalender/BarCalender.js',
-        'wwwroot/uicontrols/HighChart/HighChart.js',
-        'wwwroot/uicontrols/ChartJS/ChartJS.js',
-        'wwwroot/uicontrols/ECharts/ECharts.js',
-        'wwwroot/uicontrols/MediaPlayer/MediaPlayer.js',
-        'wwwroot/uicontrols/NaverMap/NaverMap.js',
-        'wwwroot/uicontrols/GoogleMap/GoogleMap.js',
-        'wwwroot/uicontrols/CheckBox/CheckBox.js',
-        'wwwroot/uicontrols/CodePicker/CodePicker.js',
-        'wwwroot/uicontrols/ColorPicker/ColorPicker.js',
-        'wwwroot/uicontrols/ContextMenu/ContextMenu.js',
-        'wwwroot/uicontrols/DataSource/DataSource.js',
-        'wwwroot/uicontrols/DatePicker/DatePicker.js',
-        'wwwroot/uicontrols/DatePeriodPicker/DatePeriodPicker.js',
-        'wwwroot/uicontrols/DropDownCheckList/DropDownCheckList.js',
-        'wwwroot/uicontrols/DropDownList/DropDownList.js',
-        'wwwroot/uicontrols/DropDownTextList/DropDownTextList.js',
-        'wwwroot/uicontrols/FilterTagTextList/FilterTagTextList.js',
-        'wwwroot/uicontrols/FileClient/FileClient.js',
-        'wwwroot/uicontrols/FileDropZone/FileDropZone.js',
-        'wwwroot/uicontrols/GridList/GridList.js',
-        'wwwroot/uicontrols/Guide/Guide.js',
-        'wwwroot/uicontrols/RadioButton/RadioButton.js',
-        'wwwroot/uicontrols/SignaturePad/SignaturePad.js',
-        'wwwroot/uicontrols/TextArea/TextArea.js',
-        'wwwroot/uicontrols/TextBox/TextBox.js',
-        'wwwroot/uicontrols/SourceEditor/SourceEditor.js',
-        'wwwroot/uicontrols/HtmlEditor/HtmlEditor.js',
-        'wwwroot/uicontrols/OrganizationView/OrganizationView.js',
-        'wwwroot/uicontrols/PropertyPanel/PropertyPanel.js',
-        'wwwroot/uicontrols/TreeView/TreeView.js',
-        'wwwroot/uicontrols/AUIGrid/AUIGrid.js',
-        'wwwroot/uicontrols/OpenGrid/OpenGrid.js',
-        // 'wwwroot/uicontrols/WebGrid/WebGrid.js',
-        'wwwroot/uicontrols/Element/Element.js'
-    ], { allowEmpty: true })
+    return gulp.src(controlFiles, { allowEmpty: true })
         .pipe(concat('syn.controls.js'))
         .pipe(gulp.dest('wwwroot/js'))
         .pipe(uglify({
@@ -256,7 +257,7 @@ gulp.task('styles', async function () {
 });
 
 gulp.task('watch', async function () {
-    gulp.watch(files, gulp.series(['controls']));
+    gulp.watch(controlFiles, gulp.series(['controls']));
 });
 
 gulp.task('default', gulp.series(['loader', 'controls', 'scripts', 'styles', 'bundle']));

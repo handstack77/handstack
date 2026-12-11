@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 using HandStack.Core.ExtensionMethod;
@@ -18,6 +19,7 @@ namespace function.Extensions
         private const char QueueDelimiter = '|';
 
         private bool isDesposed;
+        private readonly CancellationTokenSource processCancellation = new();
         private readonly FileSystemWatcher fileSystemWatcher;
         private readonly ConcurrentQueue<string> queue = new();
         private readonly ConcurrentDictionary<string, DateTime> lastEventTimes = new();
@@ -60,7 +62,7 @@ namespace function.Extensions
                 };
                 fileSystemWatcher.Error += HandleError;
 
-                Task.Run(ProcessQueue);
+                Task.Run(() => ProcessQueue(processCancellation.Token));
             }
         }
 
@@ -110,9 +112,9 @@ namespace function.Extensions
             return !string.IsNullOrWhiteSpace(filePath);
         }
 
-        private async Task ProcessQueue()
+        private async Task ProcessQueue(CancellationToken cancellationToken)
         {
-            while (true)
+            while (cancellationToken.IsCancellationRequested == false)
             {
                 if (queue.TryDequeue(out var watchFilePath) == true)
                 {
@@ -127,15 +129,26 @@ namespace function.Extensions
                             MonitoringFile?.Invoke(watcherChangeTypes, new FileInfo(filePath));
                         }
 
-                        await Task.Delay(200);
+                        await DelayUnlessCancelled(200, cancellationToken);
 
                         lastEventTimes.TryRemove(watchFilePath, out _);
                     }
                 }
                 else
                 {
-                    await Task.Delay(1000);
+                    await DelayUnlessCancelled(1000, cancellationToken);
                 }
+            }
+        }
+
+        private static async Task DelayUnlessCancelled(int milliseconds, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await Task.Delay(milliseconds, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
             }
         }
 
@@ -175,6 +188,8 @@ namespace function.Extensions
             if (disposing)
             {
                 fileSystemWatcher.Dispose();
+                processCancellation.Cancel();
+                processCancellation.Dispose();
             }
 
             isDesposed = true;

@@ -52,9 +52,10 @@
 - `IsValidationRequest`: 요청 검증 토큰 사용 여부
 - `IsCodeDataCache`, `CodeDataCacheTimeout`: 코드/기초 데이터 캐시
 - `IsTransactionLogging`, `LogServerUrl`: 거래 로그 수집 설정
+- `ModuleLogFilePath`: `IsLogServer=false`일 때 거래 로그를 남기는 파일 경로(기본값 `transaction.log`, 일 단위 롤링). `IsLogServer=true`이면 사용하지 않습니다.
 - `IsTransactAggregateRolling`: 주간별 집계 SQLite 롤오버 사용 여부
 - `TransactAggregateDeleteOldCronTime`: 비-롤링 모드에서 moved 집계 데이터 삭제 주기(cron)
-- `PublicTransactions`, `AvailableEnvironment`: 외부 공개/환경 허용 범위
+- `PublicTransactions`, `AvailableEnvironment`: 외부 공개/환경 허용 범위. `AvailableEnvironment`는 배열(`["D", "S"]`) 또는 쉼표로 구분한 문자열(`"D,S"`)을 받습니다.
 
 ## 보안 하드닝 (SecurityHardening)
 `TransactionController.Execute`, `WorkflowController.Execute`는 모든 클라이언트 요청의 진입점입니다. 기존 인증/인가/재시도 방지 위에, 자동화된 대량·지능형 공격(엔드포인트 열거, 요청 포맷 역공학, 차분 오라클, 자원 고갈)에 대응하는 서버측 하드닝을 `module.json`의 `ModuleConfig.SecurityHardening`으로 제공합니다.
@@ -482,7 +483,8 @@ curl -X POST "http://localhost:8421/transact/api/workflow/execute" `
 ## 운영 메모
 - `IsValidationRequest`를 켜면 분산 캐시 기반 요청 검증을 수행합니다.
 - `AllowRequestTransactions`와 `PublicTransactions`는 외부 호출 허용 범위를 결정하는 핵심 값입니다.
-- `IsTransactionLogging=true`면 거래 전문과 응답 전문이 `logger` 모듈로 전달됩니다.
+- `IsTransactionLogging=true`면 거래 전문과 응답 전문이 `logger` 모듈로 전달됩니다. `IsLogServer=false`이면 `ModuleLogFilePath`의 파일에 기록합니다.
+- 요청 `loadOptions.encryptionType`은 비어 있거나 `P`(평문)만 지원합니다. `F`, `H`, `B` 같은 다른 값은 `암호화 구분코드는 지원하지 않습니다` 오류로 거부합니다.
 - 자동화 공격(대량·지능형 프로빙, 자원 고갈) 대응은 [보안 하드닝](#보안-하드닝-securityhardening) 섹션을 참고합니다. 모든 항목은 기본 비활성이며 항목별 점진 활성화, `RateLimit`은 `AuditOnly` → `Enforce` 전환을 권장합니다.
 
 ### 기본 라우팅 예

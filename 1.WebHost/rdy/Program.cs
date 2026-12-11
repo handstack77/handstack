@@ -553,7 +553,7 @@ namespace rdy
                 string manifestJson;
                 if (Uri.TryCreate(manifestUrl, UriKind.Absolute, out var manifestUri) == true && (manifestUri.Scheme == Uri.UriSchemeHttp || manifestUri.Scheme == Uri.UriSchemeHttps))
                 {
-                    HttpClient updateCheckHttpClient = new HttpClient
+                    using var updateCheckHttpClient = new HttpClient
                     {
                         Timeout = TimeSpan.FromSeconds(5)
                     };

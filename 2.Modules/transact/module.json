@@ -12,6 +12,7 @@
         "IsLogServer": true,
         "LogServerUrl": "http://localhost:8421/logger/api/log/insert",
         "IsTransactionLogging": true,
+        "ModuleLogFilePath": "../log/transact/module.log",
         "IsTransactAggregate": true,
         "IsTransactAggregateRolling": false,
         "TransactAggregateDeleteOldCronTime": "0 1 * * *",

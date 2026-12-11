@@ -209,7 +209,7 @@ namespace function.DataClient
                         var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, queryObject.QueryID, dynamicParameters, serviceParameters);
                         if (!string.IsNullOrWhiteSpace(beforeCommandResult))
                         {
-                            response.ExceptionText = $"ExecuteScriptMap.BeforeTransactionCommand Error: {beforeCommandResult}";
+                            response.ExceptionText = $"ExecuteScriptMap.BeforeTransactionCommand 오류: {beforeCommandResult}";
 
                             if (ModuleConfiguration.IsLogServer == true)
                             {
@@ -638,7 +638,7 @@ namespace function.DataClient
                             var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, queryObject.QueryID, dynamicParameters);
                             if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                             {
-                                response.ExceptionText += $", ExecuteScriptMap.FallbackTransactionCommand Error: GlobalID={request.GlobalID}, QueryID={queryObject.QueryID}, CommandID={moduleScriptMap.FallbackTransactionCommand}, CommandResult={fallbackCommandResult}";
+                                response.ExceptionText += $", ExecuteScriptMap.FallbackTransactionCommand 오류: GlobalID={request.GlobalID}, QueryID={queryObject.QueryID}, CommandID={moduleScriptMap.FallbackTransactionCommand}, CommandResult={fallbackCommandResult}";
 
                                 if (ModuleConfiguration.IsLogServer == true)
                                 {
@@ -680,7 +680,7 @@ namespace function.DataClient
                         var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, queryObject.QueryID, dynamicParameters, serviceParameters);
                         if (!string.IsNullOrWhiteSpace(afterCommandResult))
                         {
-                            response.ExceptionText = $"ExecuteScriptMap.AfterTransactionCommand Error: {afterCommandResult}";
+                            response.ExceptionText = $"ExecuteScriptMap.AfterTransactionCommand 오류: {afterCommandResult}";
 
                             if (ModuleConfiguration.IsLogServer == true)
                             {
@@ -893,8 +893,8 @@ namespace function.DataClient
             }
             catch (PythonException exception)
             {
-                logger.Error(exception, "[{LogCategory}] " + $"PythonException moduleName: {moduleName}", "FunctionClient/InvokePythonScriptFile");
-                invokeException = new Exception($"PythonException moduleName: {moduleName}, exception: {exception.Message}");
+                logger.Error(exception, "[{LogCategory}] " + $"Python 예외 moduleName: {moduleName}", "FunctionClient/InvokePythonScriptFile");
+                invokeException = new Exception($"Python 예외 moduleName: {moduleName}, 예외: {exception.Message}");
             }
             catch (Exception exception)
             {

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 using HandStack.Core.ExtensionMethod;
@@ -16,6 +17,7 @@ namespace prompter.Extensions
         public event ChangedFile? MonitoringFile;
 
         private bool isDesposed;
+        private readonly CancellationTokenSource processCancellation = new();
         private readonly FileSystemWatcher fileSystemWatcher;
         private readonly ConcurrentQueue<string> queue = new();
         private readonly ConcurrentDictionary<string, DateTime> lastEventTimes = new();
@@ -70,13 +72,13 @@ namespace prompter.Extensions
                 };
                 fileSystemWatcher.Error += HandleError;
 
-                Task.Run(ProcessQueue);
+                Task.Run(() => ProcessQueue(processCancellation.Token));
             }
         }
 
-        private async Task ProcessQueue()
+        private async Task ProcessQueue(CancellationToken cancellationToken)
         {
-            while (true)
+            while (cancellationToken.IsCancellationRequested == false)
             {
                 if (queue.TryDequeue(out var watchFilePath) == true)
                 {
@@ -94,15 +96,26 @@ namespace prompter.Extensions
                             MonitoringFile?.Invoke(watcherChangeTypes, new FileInfo(filePath));
                         }
 
-                        await Task.Delay(200);
+                        await DelayUnlessCancelled(200, cancellationToken);
 
                         lastEventTimes.TryRemove(watchFilePath, out _);
                     }
                 }
                 else
                 {
-                    await Task.Delay(1000);
+                    await DelayUnlessCancelled(1000, cancellationToken);
                 }
+            }
+        }
+
+        private static async Task DelayUnlessCancelled(int milliseconds, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await Task.Delay(milliseconds, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
             }
         }
 
@@ -142,6 +155,8 @@ namespace prompter.Extensions
             if (disposing)
             {
                 fileSystemWatcher.Dispose();
+                processCancellation.Cancel();
+                processCancellation.Dispose();
             }
 
             isDesposed = true;

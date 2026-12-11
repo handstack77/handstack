@@ -20,4 +20,4 @@ arch_mode=${4:-x64}
 
 echo "os_mode: $os_mode, action_mode: $action_mode, configuration_mode: $configuration_mode, arch_mode: $arch_mode"
 
-dotnet publish handsonapp.csproj --configuration $configuration_mode --arch $arch_mode --os $os_mode --output bin/Publish/%os_mode%-%arch_mode% -p:PublishSingleFile=true
+dotnet publish handsonapp.csproj --configuration $configuration_mode --arch $arch_mode --os $os_mode --output "bin/Publish/${os_mode}-${arch_mode}" -p:PublishSingleFile=true

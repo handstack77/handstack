@@ -2,7 +2,8 @@
 chcp 65001
 
 REM cd C:\projects\handstack77\handstack
-set current_path=%cd%
+set "current_path=%~dp0"
+if "%current_path:~-1%"=="\" set "current_path=%current_path:~0,-1%"
 
 for %%i in ("%current_path%") do set "PARENT_DIR=%%~dpi"
 set "PARENT_DIR=%PARENT_DIR:~0,-1%"

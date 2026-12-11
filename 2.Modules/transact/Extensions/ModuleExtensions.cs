@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
@@ -20,6 +21,8 @@ namespace transact.Extensions
 {
     public static class ModuleExtensions
     {
+        private static readonly ConcurrentDictionary<string, byte> aggregateSchemaEnsuredConnections = new();
+
         public static bool IsLogDbFile(string userWorkID, string applicationID, string? rollingID = "")
         {
             var logDbFilePath = ResolveLogDbFilePath(userWorkID, applicationID, rollingID);
@@ -47,9 +50,13 @@ namespace transact.Extensions
             if (fileInfo.Exists == false)
             {
                 ExecuteMetaSQL(ReturnType.NonQuery, result, "TAG.TAG010.ZD01");
+                aggregateSchemaEnsuredConnections.TryRemove(result, out _);
             }
 
-            EnsureAggregateBackupSchema(result);
+            if (aggregateSchemaEnsuredConnections.ContainsKey(result) == false && EnsureAggregateBackupSchema(result) == true)
+            {
+                aggregateSchemaEnsuredConnections.TryAdd(result, 0);
+            }
 
             return result;
         }
@@ -83,23 +90,28 @@ namespace transact.Extensions
             return dateTime.Year.ToString() + CultureInfo.InvariantCulture.Calendar.GetWeekOfYear(dateTime, CalendarWeekRule.FirstFourDayWeek, DayOfWeek.Monday).ToString().PadLeft(2, '0');
         }
 
-        private static void EnsureAggregateBackupSchema(string connectionString)
+        private static bool EnsureAggregateBackupSchema(string connectionString)
         {
             if (string.IsNullOrWhiteSpace(connectionString))
             {
-                return;
+                return false;
             }
 
             try
             {
-                ExecuteMetaSQL(ReturnType.NonQuery, connectionString, "TAG.TAG010.ZD02");
+                if (ExecuteMetaSQL(ReturnType.NonQuery, connectionString, "TAG.TAG010.ZD02") == null)
+                {
+                    return false;
+                }
 
                 using var sqliteClient = new SQLiteClient(connectionString);
                 EnsureAggregateTableSchema(sqliteClient);
+                return true;
             }
             catch (Exception exception)
             {
                 Log.Error(exception, "[{LogCategory}] " + $"connectionString: {connectionString}", "ModuleExtensions/EnsureAggregateBackupSchema");
+                return false;
             }
         }
 

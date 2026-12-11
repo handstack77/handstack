@@ -2,7 +2,7 @@
 
 # tr -d '\r' < env.sh > env_fixed.sh && mv env_fixed.sh env.sh && chmod +x env.sh
 
-current_path=$(pwd)
+current_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # 환경 변수 설정
 if [[ "$OSTYPE" == "darwin"* ]]; then

@@ -81,6 +81,7 @@ namespace transact
                         ModuleConfiguration.MaskingMethod = string.IsNullOrWhiteSpace(moduleConfig.MaskingMethod) ? "Syn" : moduleConfig.MaskingMethod;
                         ModuleConfiguration.IsTransactionLogging = moduleConfig.IsTransactionLogging;
                         ModuleConfiguration.LogServerUrl = moduleConfig.LogServerUrl;
+                        ModuleConfiguration.ModuleLogFilePath = string.IsNullOrWhiteSpace(moduleConfig.ModuleLogFilePath) ? "transaction.log" : new FileInfo(moduleConfig.ModuleLogFilePath).FullName.Replace("\\", "/");
 
                         var securityHardening = moduleConfig.SecurityHardening ?? new SecurityHardeningConfig();
                         securityHardening.RateLimit ??= new RateLimitConfig();
@@ -192,7 +193,8 @@ namespace transact
                 ArgumentNullException.ThrowIfNull(environment);
                 TransactionMapper.LoadContract(environment.EnvironmentName, Log.Logger, configuration);
 
-                services.AddSingleton(new TransactLoggerClient(Log.Logger));
+                Serilog.ILogger? transactionLogger = ModuleConfiguration.IsLogServer == false ? CreateLoggerConfiguration(ModuleConfiguration.ModuleLogFilePath).CreateLogger() : null;
+                services.AddSingleton(new TransactLoggerClient(Log.Logger, transactionLogger));
                 services.AddSingleton<RestSharp.RestClient>(_ => new RestSharp.RestClient());
                 services.AddScoped<TransactClient>();
                 services.AddSingleton<IMcpDelegationContext, McpDelegationContext>();

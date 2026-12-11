@@ -43,7 +43,7 @@ HandStack은 화면, 데이터, 업무 로직을 계약으로 연결하는 오�
 
 호스트나 모듈을 직접 수정하려면 저장소를 복제해 빌드합니다. 아래 예제는 **PowerShell 7** 기준이며, .NET SDK 10, Node.js·npm, gulp-cli, curl, Git이 필요합니다. Node.js의 프로젝트 최소 요구 버전은 `20.12.2`이며, 새 환경의 버전 선택은 [필수 도구 안내](https://handstack.kr/docs/startup/install/필수-프로그램-설치하기)를 따르세요.
 
-> 설치 스크립트는 사용자 환경 변수·도구를 구성합니다. 빌드는 `HANDSTACK_HOME` 아래의 실행 파일·모듈·계약 복사본을 갱신하므로 기존 운영 경로와 분리하세요. 기본 출력 경로는 저장소의 상위 디렉터리 아래 `build/handstack`입니다.
+> 설치 스크립트는 사용자 환경 변수·도구를 구성합니다. 빌드는 `HANDSTACK_HOME` 아래의 실행 파일·모듈·계약 복사본을 갱신하므로 기존 운영 경로와 분리하세요. 기본 출력 경로는 저장소의 상위 디렉터리 아래 `build/handstack`이며, `install.*`는 이미 설정된 `HANDSTACK_HOME`이 있으면 그 값을 유지합니다.
 
 ```powershell
 git clone https://github.com/handstack77/handstack.git

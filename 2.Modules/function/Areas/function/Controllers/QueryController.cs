@@ -352,7 +352,7 @@ namespace function.Areas.function.Controllers
             }
             catch (Exception exception)
             {
-                return TruncateForLog($"<serialization failed: {exception.Message}>");
+                return TruncateForLog($"<직렬화 실패: {exception.Message}>");
             }
         }
 
