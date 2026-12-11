@@ -181,7 +181,7 @@ Windows에서는 시작할 때 레지스트리의 Machine, User 환경 변수를
 
 `LoadModules` 항목은 `모듈명|설정URI` 형식도 지원합니다. `|` 앞이 모듈 폴더 이름이고 뒤가 `module.json` 대신 읽을 http(s) 주소 또는 파일 경로입니다. http(s) 응답은 3초 안에 와야 하며 `Key`, `Value`, `IsEncryption`을 가진 JSON이고, `IsEncryption`이 `Y`이면 `Key`로 `Value`를 복호화합니다. 조회에 실패하면 위 모듈 로드 실패로 처리합니다. 받은 설정은 `LoadPassAssemblyPath`를 포함해 그대로 신뢰하므로 신뢰할 수 있는 HTTPS 주소만 쓰세요.
 
-이 로딩 방식은 `ack`에 적용됩니다. `rdy`의 정적 모듈 결합과 추가 모듈 로더는 별도로 유지하며, `rdy`도 요청한 모듈이 로드되지 않으면 같은 방식으로 시작을 중단합니다(정적으로 결합한 모듈은 DLL 존재를 확인하지 않습니다).
+이 로딩 방식은 `ack`에 적용됩니다. `rdy`는 정적으로 결합한 모듈과 `IsBundledWithHost`인 모듈만 로드하고 모듈 폴더의 DLL을 동적으로 읽지 않습니다. 요청한 모듈이 로드되지 않으면(정적 목록에 없는 모듈 포함) `ack`와 같은 방식으로 시작을 중단합니다(정적으로 결합한 모듈은 DLL 존재를 확인하지 않습니다).
 
 사용자 정의 모듈에서 `AppDomain.CurrentDomain.GetAssemblies()`나 `Reflector.GetTypeFromName()`으로 참조되지 않은 DLL의 타입을 찾는 경우, 먼저 `Assembly.Load("어셈블리이름")`으로 해당 DLL을 명시적으로 로드합니다. 파일을 모듈 폴더에 배치하는 것만으로 선행 로드되지는 않습니다.
 

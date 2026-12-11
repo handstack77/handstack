@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.Loader;
 
-using HandStack.Core.ExtensionMethod;
 using HandStack.Web;
 using HandStack.Web.Extensions;
 using HandStack.Web.Modules;
@@ -43,11 +41,7 @@ namespace rdy.Extensions
                     module.Assembly = assembly;
                     Log.Logger.Information($"LoadModule: {module.ModuleID}, StaticBundled");
                 }
-                else if (module.IsBundledWithHost == false)
-                {
-                    TryLoadModuleAssembly(module.ModuleID, module);
-                }
-                else
+                else if (module.IsBundledWithHost == true)
                 {
                     var assemblyPath = Path.Combine(AppContext.BaseDirectory, $"{module.ModuleID}.dll");
                     if (File.Exists(assemblyPath) == true)
@@ -59,7 +53,7 @@ namespace rdy.Extensions
 
                 if (module.Assembly == null)
                 {
-                    Log.Logger.Error("LoadModule: {ModuleID} 어셈블리를 찾지 못했습니다. DLL 없음 또는 ModuleID와 어셈블리 이름 불일치, moduleBasePath: {ModuleBasePath}", module.ModuleID, module.BasePath);
+                    Log.Logger.Error("LoadModule: {ModuleID} 어셈블리를 찾지 못했습니다. rdy는 정적 포함 모듈과 IsBundledWithHost 모듈만 로드합니다. rdy.csproj ProjectReference와 ServiceCollectionExtensions의 staticModuleAssemblies를 확인하세요, moduleBasePath: {ModuleBasePath}", module.ModuleID, module.BasePath);
                     continue;
                 }
 
@@ -128,83 +122,6 @@ namespace rdy.Extensions
                     mvcBuilder.PartManager.ApplicationParts.Add(part);
                 }
             }
-        }
-
-        private static void TryLoadModuleAssembly(string moduleID, ModuleInfo module)
-        {
-            var moduleBasePath = module.BasePath.Replace("\\", "/");
-            var binariesFolder = new DirectoryInfo(moduleBasePath);
-
-            Log.Logger.Information($"LoadModule: {moduleID}, moduleBasePath: {moduleBasePath}");
-
-            if (binariesFolder.Exists == true)
-            {
-                var files = binariesFolder.GetFileSystemInfos("*.dll", SearchOption.AllDirectories);
-                foreach (var file in files)
-                {
-                    Assembly? assembly = null;
-                    try
-                    {
-                        if (file.FullName.Replace("\\", "/").IndexOf($"/runtimes/") > -1)
-                        {
-
-                        }
-                        else
-                        {
-                            var filePath = file.FullName.Replace("\\", "/").Replace(moduleBasePath, "");
-                            if (ShouldSkipLoading(module.LoadPassAssemblyPath, PathExtensions.Join(module.BasePath, filePath)) == false)
-                            {
-                                assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(file.FullName.Replace("\\", "/"));
-                            }
-                        }
-                    }
-                    catch (FileLoadException fileLoadException)
-                    {
-                        assembly = Assembly.Load(new AssemblyName(Path.GetFileNameWithoutExtension(file.Name)));
-
-                        if (assembly == null)
-                        {
-                            Log.Logger.Error(fileLoadException, $"LoadModule: {moduleID}, moduleBasePath: {moduleBasePath}");
-                            throw;
-                        }
-
-                        var assemblyName = assembly.GetName().Name;
-                        var loadedAssemblyVersion = assembly.GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version;
-                        var tryToLoadAssemblyVersion = FileVersionInfo.GetVersionInfo(file.FullName.Replace("\\", "/")).FileVersion;
-
-                        if (tryToLoadAssemblyVersion != loadedAssemblyVersion)
-                        {
-                            Log.Logger.Warning($"파일 {file.FullName.Replace("\\", "/")} {tryToLoadAssemblyVersion}을(를) 로드할 수 없습니다. 이미 {assemblyName} {loadedAssemblyVersion}이(가) 로드되었습니다.");
-                        }
-                    }
-
-                    if (assembly != null && assembly.GetName().Name == module.ModuleID)
-                    {
-                        module.Assembly = assembly;
-                    }
-                }
-            }
-        }
-
-        private static bool ShouldSkipLoading(List<string> paths, string filePath)
-        {
-            foreach (var path in paths)
-            {
-                if (path == filePath)
-                {
-                    return true;
-                }
-
-                if (path.EndsWith("/**") == true)
-                {
-                    var directoryPath = path.Replace("/**", "");
-                    if (filePath.StartsWith(directoryPath) == true)
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
         }
     }
 }
