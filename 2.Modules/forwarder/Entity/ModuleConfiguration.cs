@@ -19,6 +19,7 @@ namespace forwarder.Entity
         public static string ProxyPassword = "";
         public static string ProxyBypass = "";
         public static bool IgnoreHTTPSErrors = false;
+        public static bool AutomaticDecompression = false;
         public static int RequestTimeoutMS = 30000;
         public static int MaxRedirects = 10;
         public static Dictionary<string, string> ForwardUrls = [];

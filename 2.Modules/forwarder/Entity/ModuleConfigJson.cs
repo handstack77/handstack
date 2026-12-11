@@ -38,6 +38,8 @@ namespace forwarder.Entity
 
         public bool IgnoreHTTPSErrors { get; set; }
 
+        public bool AutomaticDecompression { get; set; }
+
         public int RequestTimeoutMS { get; set; }
 
         public int MaxRedirects { get; set; }
@@ -59,6 +61,7 @@ namespace forwarder.Entity
             ProxyPassword = "";
             ProxyBypass = "";
             IgnoreHTTPSErrors = false;
+            AutomaticDecompression = false;
             RequestTimeoutMS = 30000;
             MaxRedirects = 10;
             ForwardUrls = [];

@@ -16,6 +16,7 @@
         "ProxyPassword": "",
         "ProxyBypass": "localhost,127.0.0.1",
         "IgnoreHTTPSErrors": false,
+        "AutomaticDecompression": false,
         "RequestTimeoutMS": 30000,
         "MaxRedirects": 10,
         "ForwardUrls": {

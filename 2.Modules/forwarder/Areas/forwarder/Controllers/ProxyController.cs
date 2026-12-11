@@ -45,7 +45,6 @@ namespace forwarder.Areas.forwarder.Controllers
         private static readonly HashSet<string> IgnoredResponseHeaders = new(StringComparer.OrdinalIgnoreCase)
         {
             "Connection",
-            "Content-Encoding",
             "Content-Length",
             "Keep-Alive",
             "Transfer-Encoding"
@@ -122,7 +121,7 @@ namespace forwarder.Areas.forwarder.Controllers
 
         private static void UpdateHtmlBaseTagIfNeeded(HttpRequest request, ForwardProxyResult response)
         {
-            if (IsBrowserRequest(request) == false || IsHtmlResponse(response) == false || response.Body.Length == 0)
+            if (IsBrowserRequest(request) == false || IsHtmlResponse(response) == false || response.Body.Length == 0 || IsEncodedResponse(response) == true)
             {
                 return;
             }
@@ -191,6 +190,16 @@ namespace forwarder.Areas.forwarder.Controllers
 
             var userAgent = request.Headers.UserAgent.ToString();
             return userAgent.Contains("Mozilla/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsEncodedResponse(ForwardProxyResult response)
+        {
+            var contentEncoding = response.Headers
+                .FirstOrDefault(header => string.Equals(header.Key, "Content-Encoding", StringComparison.OrdinalIgnoreCase))
+                .Value;
+
+            return string.IsNullOrWhiteSpace(contentEncoding) == false
+                && string.Equals(contentEncoding.Trim(), "identity", StringComparison.OrdinalIgnoreCase) == false;
         }
 
         private static bool IsHtmlResponse(ForwardProxyResult response)
@@ -267,6 +276,11 @@ namespace forwarder.Areas.forwarder.Controllers
             foreach (var header in request.Headers)
             {
                 if (IgnoredRequestHeaders.Contains(header.Key) == true)
+                {
+                    continue;
+                }
+
+                if (ModuleConfiguration.AutomaticDecompression == true && string.Equals(header.Key, "Accept-Encoding", StringComparison.OrdinalIgnoreCase) == true)
                 {
                     continue;
                 }

@@ -76,6 +76,7 @@ namespace forwarder
             ModuleConfiguration.ProxyPassword = moduleConfig.ProxyPassword;
             ModuleConfiguration.ProxyBypass = moduleConfig.ProxyBypass;
             ModuleConfiguration.IgnoreHTTPSErrors = moduleConfig.IgnoreHTTPSErrors;
+            ModuleConfiguration.AutomaticDecompression = moduleConfig.AutomaticDecompression;
             ModuleConfiguration.RequestTimeoutMS = moduleConfig.RequestTimeoutMS;
             ModuleConfiguration.MaxRedirects = moduleConfig.MaxRedirects;
             ModuleConfiguration.ForwardUrls = BuildForwardUrls(moduleConfig.ForwardUrls);
@@ -180,6 +181,7 @@ namespace forwarder
             {
                 AllowAutoRedirect = ModuleConfiguration.MaxRedirects > 0,
                 MaxAutomaticRedirections = Math.Max(1, ModuleConfiguration.MaxRedirects),
+                AutomaticDecompression = ModuleConfiguration.AutomaticDecompression == true ? DecompressionMethods.All : DecompressionMethods.None,
                 UseCookies = false
             };
 
