@@ -14,6 +14,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
 ENV ASPNETCORE_URLS=http://0.0.0.0:8520
+ENV Deploy__StorageRoot=/data/deploy
+VOLUME ["/data/deploy"]
 EXPOSE 8520
 
 COPY --from=build /app/publish .

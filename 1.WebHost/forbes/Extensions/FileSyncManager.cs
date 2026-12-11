@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using HandStack.Core.ExtensionMethod;
 
@@ -14,9 +15,16 @@ namespace forbes.Extensions
 
         private const char QueueDelimiter = '|';
 
+        private const int MaxWatcherRecoveryAttempts = 60;
+
         private readonly bool isSyncEnabled = true;
         private bool isDisposed;
-        private readonly FileSystemWatcher fileSystemWatcher;
+        private bool isStarted;
+        private int isRecovering;
+        private readonly object watcherLock = new();
+        private readonly string sourceRootDirectory;
+        private readonly string filter;
+        private FileSystemWatcher fileSystemWatcher;
         private readonly ConcurrentQueue<string> queue = new();
         private readonly ConcurrentDictionary<string, DateTime> lastEventTimes = new();
 
@@ -27,6 +35,8 @@ namespace forbes.Extensions
 
         public FileSyncManager(string sourceRootDirectory, string filter, string? fileSyncAccessToken)
         {
+            this.sourceRootDirectory = sourceRootDirectory;
+            this.filter = filter;
             fileSystemWatcher = new FileSystemWatcher(sourceRootDirectory);
             if (fileSyncAccessToken != null && string.IsNullOrWhiteSpace(fileSyncAccessToken))
             {
@@ -37,43 +47,104 @@ namespace forbes.Extensions
 
             if (!string.IsNullOrWhiteSpace(filter))
             {
-                fileSystemWatcher.InternalBufferSize = 65536;
-                ConfigureFilters(filter);
-
-                fileSystemWatcher.IncludeSubdirectories = true;
-                fileSystemWatcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size;
-
-                fileSystemWatcher.Created += (s, e) => EnqueueChange(WatcherChangeTypes.Created, e.FullPath);
-                fileSystemWatcher.Deleted += (s, e) => EnqueueChange(WatcherChangeTypes.Deleted, e.FullPath);
-                fileSystemWatcher.Changed += (s, e) =>
-                {
-                    var key = $"{WatcherChangeTypes.Changed}{QueueDelimiter}{e.FullPath}";
-                    var now = DateTime.Now;
-
-                    if (lastEventTimes.TryGetValue(key, out var lastEventTime) && (now - lastEventTime).TotalMilliseconds < 100)
-                    {
-                        return;
-                    }
-
-                    lastEventTimes[key] = now;
-                    queue.Enqueue(key);
-                };
-
-                fileSystemWatcher.Renamed += (s, e) =>
-                {
-                    EnqueueChange(WatcherChangeTypes.Deleted, e.OldFullPath);
-                    if (File.Exists(e.FullPath))
-                    {
-                        EnqueueChange(WatcherChangeTypes.Created, e.FullPath);
-                    }
-                };
-                fileSystemWatcher.Error += (s, e) => Console.Error.WriteLine(e.GetException().ToString());
+                ConfigureWatcher(fileSystemWatcher);
 
                 Task.Run(ProcessQueue);
             }
         }
 
-        private void ConfigureFilters(string filter)
+        private void ConfigureWatcher(FileSystemWatcher watcher)
+        {
+            watcher.InternalBufferSize = 65536;
+            ConfigureFilters(watcher, filter);
+
+            watcher.IncludeSubdirectories = true;
+            watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.LastWrite;
+
+            watcher.Created += (s, e) => EnqueueChange(WatcherChangeTypes.Created, e.FullPath);
+            watcher.Deleted += (s, e) => EnqueueChange(WatcherChangeTypes.Deleted, e.FullPath);
+            watcher.Changed += (s, e) =>
+            {
+                var key = $"{WatcherChangeTypes.Changed}{QueueDelimiter}{e.FullPath}";
+                var now = DateTime.Now;
+
+                if (lastEventTimes.TryGetValue(key, out var lastEventTime) && (now - lastEventTime).TotalMilliseconds < 100)
+                {
+                    return;
+                }
+
+                lastEventTimes[key] = now;
+                queue.Enqueue(key);
+            };
+
+            watcher.Renamed += (s, e) =>
+            {
+                EnqueueChange(WatcherChangeTypes.Deleted, e.OldFullPath);
+                if (File.Exists(e.FullPath))
+                {
+                    EnqueueChange(WatcherChangeTypes.Created, e.FullPath);
+                }
+            };
+            watcher.Error += (s, e) =>
+            {
+                TraceLogger.Error($"FileSync 감시 오류로 감시기를 다시 만듭니다. 경로: {sourceRootDirectory}, 메시지: {e.GetException().Message}");
+                _ = RecoverWatcherAsync();
+            };
+        }
+
+        private async Task RecoverWatcherAsync()
+        {
+            if (Interlocked.Exchange(ref isRecovering, 1) == 1)
+            {
+                return;
+            }
+
+            try
+            {
+                for (var attempt = 1; attempt <= MaxWatcherRecoveryAttempts; attempt++)
+                {
+                    await Task.Delay(Math.Min(attempt, 10) * 1000);
+
+                    lock (watcherLock)
+                    {
+                        if (isDisposed)
+                        {
+                            return;
+                        }
+
+                        try
+                        {
+                            var recoveredWatcher = new FileSystemWatcher(sourceRootDirectory);
+                            ConfigureWatcher(recoveredWatcher);
+
+                            var previousWatcher = fileSystemWatcher;
+                            fileSystemWatcher = recoveredWatcher;
+                            previousWatcher.Dispose();
+
+                            if (isStarted)
+                            {
+                                recoveredWatcher.EnableRaisingEvents = true;
+                            }
+
+                            TraceLogger.Info($"FileSync 감시기를 다시 시작했습니다. 경로: {sourceRootDirectory}, 시도: {attempt}");
+                            return;
+                        }
+                        catch (Exception exception)
+                        {
+                            TraceLogger.Error($"FileSync 감시기 재시작 실패. 경로: {sourceRootDirectory}, 시도: {attempt}, 메시지: {exception.Message}");
+                        }
+                    }
+                }
+
+                TraceLogger.Error($"FileSync 감시기 재시작을 {MaxWatcherRecoveryAttempts}회 시도했지만 실패해 감시를 중단합니다. 경로: {sourceRootDirectory}");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref isRecovering, 0);
+            }
+        }
+
+        private static void ConfigureFilters(FileSystemWatcher watcher, string filter)
         {
             if (filter.IndexOf(QueueDelimiter) > -1)
             {
@@ -83,14 +154,14 @@ namespace forbes.Extensions
                     var trimItem = item.Trim();
                     if (!string.IsNullOrWhiteSpace(trimItem))
                     {
-                        fileSystemWatcher.Filters.Add(trimItem);
+                        watcher.Filters.Add(trimItem);
                     }
                 }
 
                 return;
             }
 
-            fileSystemWatcher.Filter = filter;
+            watcher.Filter = filter;
         }
 
         private void EnqueueChange(WatcherChangeTypes watcherChangeTypes, string fullPath)
@@ -175,12 +246,20 @@ namespace forbes.Extensions
                 return;
             }
 
-            fileSystemWatcher.EnableRaisingEvents = true;
+            lock (watcherLock)
+            {
+                isStarted = true;
+                fileSystemWatcher.EnableRaisingEvents = true;
+            }
         }
 
         public void Stop()
         {
-            fileSystemWatcher.EnableRaisingEvents = false;
+            lock (watcherLock)
+            {
+                isStarted = false;
+                fileSystemWatcher.EnableRaisingEvents = false;
+            }
         }
 
         ~FileSyncManager()
@@ -201,12 +280,14 @@ namespace forbes.Extensions
                 return;
             }
 
-            if (disposing)
+            lock (watcherLock)
             {
-                fileSystemWatcher.Dispose();
+                isDisposed = true;
+                if (disposing)
+                {
+                    fileSystemWatcher.Dispose();
+                }
             }
-
-            isDisposed = true;
         }
     }
 }

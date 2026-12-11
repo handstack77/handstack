@@ -118,7 +118,7 @@ namespace agent.Controllers
             }
 
             var bytes = await System.IO.File.ReadAllBytesAsync(manifestPath, cancellationToken);
-            var downloadFileName = $"{targetAckId}-manifest-{DateTime.Now:yyyyMMddHHss}.txt";
+            var downloadFileName = $"{targetAckId}-manifest-{DateTime.Now:yyyyMMddHHmmss}.txt";
             await WriteTargetsAuditAsync(HttpContext, "targets.manifest", targetAckId, true, StatusCodes.Status200OK, $"manifest={downloadFileName}", cancellationToken);
             return File(bytes, "text/plain; charset=utf-8", downloadFileName);
         }

@@ -24,6 +24,7 @@ namespace deploy.Services
         private readonly IOptionsMonitor<DeployOptions> optionsMonitor = optionsMonitor;
         private readonly string executableBasePath = Path.GetFullPath(AppContext.BaseDirectory);
         private readonly ILogger<UpdatePackageRepositoryService> logger = logger;
+        private bool isStorageFallbackLogged;
 
         private DeployOptions CurrentOptions => optionsMonitor.CurrentValue;
 
@@ -31,7 +32,7 @@ namespace deploy.Services
         {
             get
             {
-                var storageRoot = ResolvePath(CurrentOptions.StorageRoot, executableBasePath);
+                var storageRoot = ResolveStorageRoot();
                 Directory.CreateDirectory(storageRoot);
                 return storageRoot;
             }
@@ -104,33 +105,62 @@ namespace deploy.Services
                     throw new InvalidOperationException("배포 패키지 파일명에서 버전을 확인할 수 없습니다. 예: deploy-2026.04.001.zip");
                 }
 
-                var destinationFilePath = Path.Combine(PackagesRootPath, safeFileName);
-                using (var stream = new FileStream(destinationFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+                var packagesRootPath = PackagesRootPath;
+                var destinationFilePath = Path.Combine(packagesRootPath, safeFileName);
+                var temporaryFilePath = $"{destinationFilePath}.{Guid.NewGuid():N}.tmp";
+                string sha256;
+                long size;
+                try
                 {
-                    file.CopyTo(stream);
+                    using (var stream = new FileStream(temporaryFilePath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+                    {
+                        file.CopyTo(stream);
+                        stream.Flush(true);
+                        size = stream.Length;
+                        stream.Position = 0;
+                        sha256 = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+                    }
+
+                    File.Move(temporaryFilePath, destinationFilePath, true);
+                }
+                catch
+                {
+                    if (File.Exists(temporaryFilePath) == true)
+                    {
+                        File.Delete(temporaryFilePath);
+                    }
+
+                    throw;
                 }
 
-                using var hashStream = File.OpenRead(destinationFilePath);
                 var package = new UpdateCatalogPackage
                 {
                     Version = version,
                     FileName = safeFileName,
-                    Sha256 = Convert.ToHexString(SHA256.HashData(hashStream)).ToLowerInvariant(),
-                    Size = new FileInfo(destinationFilePath).Length,
+                    Sha256 = sha256,
+                    Size = size,
                     ReleaseDate = releaseDate ?? DateTimeOffset.UtcNow,
                     ReleaseNotes = releaseNotes?.Trim() ?? "",
                     UploadedAt = DateTimeOffset.UtcNow
                 };
 
                 var catalog = LoadCatalog();
-                catalog.Packages.RemoveAll(item => string.Equals(item.Version, version, StringComparison.OrdinalIgnoreCase) == true);
+                var replacedPackages = catalog.Packages
+                    .Where(item => UpdateVersionComparer.Compare(item.Version, version) == 0)
+                    .ToList();
+                catalog.Packages.RemoveAll(item => UpdateVersionComparer.Compare(item.Version, version) == 0);
                 catalog.Packages.Add(package);
                 catalog.Packages = catalog.Packages
                     .OrderBy(item => item.Version, Comparer<string>.Create(UpdateVersionComparer.Compare))
                     .ToList();
 
                 var json = JsonSerializer.Serialize(catalog, UpdateJson.DefaultSerializerOptions);
-                File.WriteAllText(CatalogFilePath, json + Environment.NewLine);
+                WriteAllTextAtomic(CatalogFilePath, json + Environment.NewLine);
+
+                foreach (var replacedPackage in replacedPackages)
+                {
+                    DeleteReplacedPackageFile(packagesRootPath, replacedPackage.FileName, destinationFilePath);
+                }
 
                 if (logger.IsEnabled(LogLevel.Information))
                 {
@@ -254,6 +284,77 @@ namespace deploy.Services
             var json = File.ReadAllText(CatalogFilePath);
             return JsonSerializer.Deserialize<UpdateCatalogDocument>(json, UpdateJson.DefaultSerializerOptions)
                 ?? new UpdateCatalogDocument();
+        }
+
+        private string ResolveStorageRoot()
+        {
+            if (string.IsNullOrWhiteSpace(CurrentOptions.StorageRoot) == false)
+            {
+                return ResolvePath(CurrentOptions.StorageRoot.Trim(), executableBasePath);
+            }
+
+            var handstackHome = Environment.GetEnvironmentVariable("HANDSTACK_HOME");
+            if (string.IsNullOrWhiteSpace(handstackHome) == false)
+            {
+                return Path.GetFullPath(Path.Combine(handstackHome.Trim(), "deploy"));
+            }
+
+            var fallbackPath = Path.Combine(executableBasePath, "storage");
+            if (isStorageFallbackLogged == false)
+            {
+                isStorageFallbackLogged = true;
+                logger.LogWarning(
+                    "Deploy:StorageRoot와 HANDSTACK_HOME이 모두 비어 실행 디렉터리 하위 저장소를 사용합니다. 재빌드나 컨테이너 재생성 때 패키지가 사라질 수 있습니다. StoragePath={StoragePath}",
+                    fallbackPath);
+            }
+
+            return fallbackPath;
+        }
+
+        private static void WriteAllTextAtomic(string path, string content)
+        {
+            var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                File.WriteAllText(temporaryPath, content);
+                File.Move(temporaryPath, path, true);
+            }
+            catch
+            {
+                if (File.Exists(temporaryPath) == true)
+                {
+                    File.Delete(temporaryPath);
+                }
+
+                throw;
+            }
+        }
+
+        private void DeleteReplacedPackageFile(string packagesRootPath, string replacedFileName, string currentFilePath)
+        {
+            if (string.IsNullOrWhiteSpace(replacedFileName) == true)
+            {
+                return;
+            }
+
+            var comparison = OperatingSystem.IsWindows() == true ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            var replacedFilePath = Path.GetFullPath(Path.Combine(packagesRootPath, replacedFileName));
+            var rootFullPath = Path.GetFullPath(packagesRootPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            if (replacedFilePath.StartsWith(rootFullPath, comparison) == false
+                || string.Equals(replacedFilePath, Path.GetFullPath(currentFilePath), comparison) == true
+                || File.Exists(replacedFilePath) == false)
+            {
+                return;
+            }
+
+            try
+            {
+                File.Delete(replacedFilePath);
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Replaced update package file delete failed. FileName={FileName}", replacedFileName);
+            }
         }
 
         private static string BuildPackageUri(string publicBaseUri, string fileName)

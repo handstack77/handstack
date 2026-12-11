@@ -10,7 +10,7 @@ namespace deploy.Options
 
         public string ManagementKey { get; set; } = "";
 
-        public string StorageRoot { get; set; } = "storage";
+        public string StorageRoot { get; set; } = "";
 
         public string DefaultChannel { get; set; } = "stable";
 

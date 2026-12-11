@@ -24,11 +24,11 @@
 | `GET` | `/targets/{targetAckId}/status` | 대상 프로세스의 현재 상태를 반환합니다. |
 | `GET` | `/targets/{targetAckId}/manifest` | 대상의 `PackageMakeCommand`를 실행해 생성된 `deploy-filelist.txt`를 다운로드합니다. |
 | `POST` | `/targets/{targetAckId}/start` | 대상 프로세스를 시작합니다. |
-| `POST` | `/targets/{targetAckId}/stop` | 대상 프로세스를 중지합니다. |
+| `POST` | `/targets/{targetAckId}/stop` | 대상 프로세스를 중지합니다. `HostAccessID`가 있으면 ack의 `/stop`을 먼저 호출해 정상 종료를 기다린 뒤, `StopTimeoutSeconds` 안에 끝나지 않을 때만 강제 종료합니다. |
 | `POST` | `/targets/{targetAckId}/restart` | 대상 프로세스를 재시작합니다. |
 | `GET` | `/settings/{targetAckId}/diagnostics` | 대상 `ack` 런타임 진단 정보를 조회합니다. 프로세스가 실행 중이어야 합니다. |
 | `GET` | `/settings/{targetAckId}` | 대상의 `appsettings.json` 전체 내용을 조회합니다. |
-| `POST` | `/settings/{targetAckId}` | 요청 본문의 `AppSettings` 객체를 포함한 JSON을 저장합니다. |
+| `POST` | `/settings/{targetAckId}` | 요청 본문의 `AppSettings` 객체를 포함한 JSON을 저장합니다. 본문의 최상위 섹션(`AppSettings`, `Serilog` 등)만 교체하고 본문에 없는 섹션은 파일의 기존 값을 유지하며, 임시 파일에 쓴 뒤 교체합니다. |
 | `GET` | `/modules/{targetAckId}/{moduleId}` | 대상의 `module.json` 전체 내용을 조회합니다. |
 | `POST` | `/modules/{targetAckId}/{moduleId}` | 요청 본문의 `module.json` JSON을 저장합니다. |
 | `GET` | `/stats` | 호스트의 CPU, 메모리, 디스크, 네트워크 통계를 반환합니다. |
@@ -59,7 +59,8 @@
 - `ManagementHeaderName`: 기본 `X-Management-Key`
 - `ManagementKey`: 중앙 서버에서 호출할 인증 키
 - `Targets`: 제어 대상 `ack` 프로세스 목록
-- `Targets[*].PackageMakeCommand`: `/targets/{targetAckId}/manifest`에서 실행할 publish-package make 명령
+- `Targets[*].PackageMakeCommand`: `/targets/{targetAckId}/manifest`에서 실행할 publish-package make 명령. 다운로드 파일 이름은 `{targetAckId}-manifest-yyyyMMddHHmmss.txt`입니다.
+- `Targets[*].HostAccessID`, `Targets[*].StopTimeoutSeconds`: stop/restart의 정상 종료 요청과 대기 시간. ack 주소는 `Arguments`의 `--port` → `StatusProbeUrl` 포트 → 8421 순서로 정하며 `http://127.0.0.1:{port}/stop?hostAccessID=`를 호출합니다. `HostAccessID`가 비어 있으면 정상 종료 요청 없이 기존처럼 종료합니다.
 - `HostBridge`: `/bridge/targets/*` API 활성화 여부, 브리지 헤더명, 브리지 키 설정
 - `AuditLog`: `/targets` API 요청 감사 로그(`logger/api/log/insert`) 설정
 
@@ -69,7 +70,7 @@
 
 `/settings`, `/modules` API는 파일 저장 후 ACK 런타임 적용 API를 호출합니다.
 
-- `/settings/{targetAckId}`: `appsettings.json` 저장 + `/globalconfiguration/apply` 호출
+- `/settings/{targetAckId}`: `appsettings.json` 저장(최상위 섹션 단위 병합, 임시 파일 교체) + `/globalconfiguration/apply` 호출
 - `/modules/{targetAckId}/{module-id}`: `module.json` 저장 + MediatR(`EventAction`, `SubscribeAction`)는 `/moduleconfiguration/mediatr/{module-id}/apply` 호출
 - 응답의 `restartRequiredKeys`/`restartRequiredPaths`로 재시작 필요 항목을 확인할 수 있습니다.
 

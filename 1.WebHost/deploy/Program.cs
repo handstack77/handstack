@@ -1,12 +1,14 @@
 ﻿using System;
 using System.Text;
 
+using deploy.Controllers;
 using deploy.Options;
 using deploy.Security;
 using deploy.Services;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,9 +44,11 @@ namespace deploy
                 .Bind(builder.Configuration.GetSection(DeployOptions.SectionName))
                 .ValidateOnStart();
 
-            builder.Services.AddControllers().AddJsonOptions(options =>
+            builder.Services.AddControllers();
+
+            builder.Services.Configure<FormOptions>(options =>
             {
-                options.JsonSerializerOptions.PropertyNamingPolicy = null;
+                options.MultipartBodyLengthLimit = UpdatePackagesController.MaxUploadBytes;
             });
 
             builder.Services.AddSingleton<ManagementKeyValidator>();

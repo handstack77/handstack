@@ -168,20 +168,40 @@
         }
 
         function renderPackages(items) {
-            packageRows.innerHTML = '';
+            packageRows.replaceChildren();
             if (!items.length) {
-                packageRows.innerHTML = '<tr><td colspan="4">등록된 패키지가 없습니다.</td></tr>';
+                const emptyRow = document.createElement('tr');
+                const emptyCell = document.createElement('td');
+                emptyCell.colSpan = 4;
+                emptyCell.textContent = '등록된 패키지가 없습니다.';
+                emptyRow.appendChild(emptyCell);
+                packageRows.appendChild(emptyRow);
                 return;
             }
 
             for (const item of items) {
                 const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td class="mono">${item.version}</td>
-                    <td class="mono"><a href="/release/packages/${encodeURIComponent(item.fileName)}" target="_blank">${item.fileName}</a><br />${item.size} bytes</td>
-                    <td>${item.releaseDate || '-'}</td>
-                    <td>${item.releaseNotes || '-'}</td>
-                `;
+
+                const versionCell = document.createElement('td');
+                versionCell.className = 'mono';
+                versionCell.textContent = item.version;
+
+                const packageCell = document.createElement('td');
+                packageCell.className = 'mono';
+                const link = document.createElement('a');
+                link.href = `/release/packages/${encodeURIComponent(item.fileName)}`;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.textContent = item.fileName;
+                packageCell.append(link, document.createElement('br'), `${item.size} bytes`);
+
+                const dateCell = document.createElement('td');
+                dateCell.textContent = item.releaseDate || '-';
+
+                const notesCell = document.createElement('td');
+                notesCell.textContent = item.releaseNotes || '-';
+
+                tr.append(versionCell, packageCell, dateCell, notesCell);
                 packageRows.appendChild(tr);
             }
         }

@@ -166,6 +166,45 @@ namespace forbes.Extensions
             }
         }
 
+        public async Task<byte[]?> GetFileBytesAsync(string owner, string repositoryName, string branch, string path)
+        {
+            if (!TryGetClient(out GitHubClient? client)
+                || !ValidateRepository(owner, repositoryName)
+                || !ValidateBranchAndPath(branch, path))
+            {
+                return null;
+            }
+
+            try
+            {
+                IReadOnlyList<RepositoryContent> contents = await client.Repository.Content.GetAllContentsByRef(owner, repositoryName, path, branch);
+                RepositoryContent? file = contents.SingleOrDefault();
+                if (file is null)
+                {
+                    LogError($"GetFileBytesAsync 실패. 파일을 찾을 수 없습니다. owner: {owner}, repo: {repositoryName}, branch: {branch}, path: {path}");
+                    return null;
+                }
+
+                byte[] bytes = DecodeContentBytes(file);
+                if (bytes.Length == 0 && file.Size > 0)
+                {
+                    bytes = await client.Repository.Content.GetRawContentByRef(owner, repositoryName, path, branch);
+                    if (bytes.Length == 0)
+                    {
+                        LogError($"GetFileBytesAsync 실패. 원격 파일 크기는 {file.Size}바이트인데 내용을 받지 못했습니다. owner: {owner}, repo: {repositoryName}, branch: {branch}, path: {path}");
+                        return null;
+                    }
+                }
+
+                return bytes;
+            }
+            catch (Exception exception)
+            {
+                LogError($"GetFileBytesAsync 실패. owner: {owner}, repo: {repositoryName}, branch: {branch}, path: {path}", exception);
+                return null;
+            }
+        }
+
         public async Task<GitHubRepositoryListing> GetRepositoryContentsRecursiveAsync(string owner, string repositoryName, string branch, string rootPath)
         {
             if (!TryGetClient(out GitHubClient? client)
@@ -280,6 +319,45 @@ namespace forbes.Extensions
             catch (Exception exception)
             {
                 LogError($"UpsertFileAsync 실패. owner: {owner}, repo: {repositoryName}, branch: {branch}, path: {path}", exception);
+            }
+        }
+
+        public async Task UpsertFileBytesAsync(string owner, string repositoryName, string branch, string path, byte[] newContent, string commitMessage)
+        {
+            if (!TryGetClient(out GitHubClient? client)
+                || !ValidateRepository(owner, repositoryName)
+                || !ValidateBranchAndPath(branch, path)
+                || !ValidateCommitMessage(commitMessage))
+            {
+                return;
+            }
+
+            try
+            {
+                string base64Content = Convert.ToBase64String(newContent ?? []);
+                RepositoryContent? currentFile = null;
+                try
+                {
+                    currentFile = (await client.Repository.Content.GetAllContentsByRef(owner, repositoryName, path, branch)).SingleOrDefault();
+                }
+                catch (NotFoundException)
+                {
+                    currentFile = null;
+                }
+
+                if (currentFile is null)
+                {
+                    var createRequest = new CreateFileRequest(commitMessage, base64Content, branch, false);
+                    await client.Repository.Content.CreateFile(owner, repositoryName, path, createRequest);
+                    return;
+                }
+
+                var updateRequest = new UpdateFileRequest(commitMessage, base64Content, currentFile.Sha, branch, false);
+                await client.Repository.Content.UpdateFile(owner, repositoryName, path, updateRequest);
+            }
+            catch (Exception exception)
+            {
+                LogError($"UpsertFileBytesAsync 실패. owner: {owner}, repo: {repositoryName}, branch: {branch}, path: {path}", exception);
             }
         }
 
@@ -488,26 +566,31 @@ namespace forbes.Extensions
 
         private static string DecodeContent(RepositoryContent repositoryContent)
         {
-            if (string.IsNullOrWhiteSpace(repositoryContent.Content))
+            return Encoding.UTF8.GetString(DecodeContentBytes(repositoryContent));
+        }
+
+        private static byte[] DecodeContentBytes(RepositoryContent repositoryContent)
+        {
+            string? encodedContent = repositoryContent.EncodedContent;
+            if (string.IsNullOrWhiteSpace(encodedContent))
             {
-                return string.Empty;
+                return [];
             }
 
             if (string.Equals(repositoryContent.Encoding, "base64", StringComparison.OrdinalIgnoreCase))
             {
-                string normalized = repositoryContent.Content.Replace("\r", "").Replace("\n", "");
+                string normalized = encodedContent.Replace("\r", "").Replace("\n", "");
                 try
                 {
-                    byte[] bytes = Convert.FromBase64String(normalized);
-                    return Encoding.UTF8.GetString(bytes);
+                    return Convert.FromBase64String(normalized);
                 }
                 catch (FormatException)
                 {
-                    return repositoryContent.Content;
+                    return Encoding.UTF8.GetBytes(encodedContent);
                 }
             }
 
-            return repositoryContent.Content;
+            return Encoding.UTF8.GetBytes(encodedContent);
         }
 
         private async Task<bool> CollectRepositoryContentsRecursiveAsync(

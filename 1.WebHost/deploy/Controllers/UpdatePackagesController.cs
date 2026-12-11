@@ -13,6 +13,8 @@ namespace deploy.Controllers
     [Route("api/update-packages")]
     public sealed class UpdatePackagesController(IUpdatePackageRepositoryService repositoryService, ILogger<UpdatePackagesController> logger) : DeployControllerBase
     {
+        public const long MaxUploadBytes = 1024L * 1024L * 1024L;
+
         private readonly IUpdatePackageRepositoryService repositoryService = repositoryService;
         private readonly ILogger<UpdatePackagesController> logger = logger;
 
@@ -27,7 +29,7 @@ namespace deploy.Controllers
         }
 
         [HttpPost]
-        [RequestSizeLimit(1024L * 1024L * 1024L)]
+        [RequestSizeLimit(MaxUploadBytes)]
         [ServiceFilter(typeof(ManagementKeyActionFilter))]
         public IActionResult UploadPackage([FromForm] string? releaseNotes, [FromForm] DateTimeOffset? releaseDate, [FromForm] IFormFile? file)
         {

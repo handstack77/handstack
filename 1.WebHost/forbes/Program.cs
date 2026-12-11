@@ -287,7 +287,7 @@ namespace forbes
                 var fileSyncManager = new FileSyncManager(watchBasePath, Filter, fileSyncAccessToken);
                 fileSyncManager.MonitoringFile += async (WatcherChangeTypes changeTypes, FileInfo fileInfo) =>
                 {
-                    if (!IsTargetContractFile(ModuleName, fileInfo) || changeTypes == WatcherChangeTypes.Deleted)
+                    if (!IsTargetContractFile(ModuleName, fileInfo))
                     {
                         return;
                     }
@@ -387,8 +387,8 @@ namespace forbes
                             return;
                         }
 
-                        string fileContent = await File.ReadAllTextAsync(fileInfo.FullName);
-                        await gitHubSyncManager.UpsertFileAsync(
+                        byte[] fileContent = await File.ReadAllBytesAsync(fileInfo.FullName);
+                        await gitHubSyncManager.UpsertFileBytesAsync(
                             gitHubRepositoryOwner,
                             gitHubRepositoryName,
                             gitHubRepositoryBranch,
@@ -609,7 +609,7 @@ namespace forbes
                     remoteRelativePaths.Add(relativePath);
 
                     string localFilePath = Path.Combine(localModulePath, relativePath.TrimStart('/').Replace("/", Path.DirectorySeparatorChar.ToString()));
-                    string? remoteContent = await gitHubSyncManager.GetFileTextContentAsync(
+                    byte[]? remoteContent = await gitHubSyncManager.GetFileBytesAsync(
                         gitHubRepositoryOwner,
                         gitHubRepositoryName,
                         gitHubRepositoryBranch,
@@ -629,13 +629,13 @@ namespace forbes
                     bool shouldWrite = true;
                     if (File.Exists(localFilePath))
                     {
-                        string localContent = await File.ReadAllTextAsync(localFilePath);
-                        shouldWrite = !string.Equals(localContent, remoteContent, StringComparison.Ordinal);
+                        byte[] localContent = await File.ReadAllBytesAsync(localFilePath);
+                        shouldWrite = !localContent.AsSpan().SequenceEqual(remoteContent);
                     }
 
                     if (shouldWrite)
                     {
-                        await File.WriteAllTextAsync(localFilePath, remoteContent);
+                        await File.WriteAllBytesAsync(localFilePath, remoteContent);
                         updatedFileCount++;
                     }
                 }
@@ -657,10 +657,10 @@ namespace forbes
 
                         string relativePath = GetRelativePath(localFilePath, localModulePath);
                         string gitHubPath = BuildGitHubRepositoryPath(gitHubRepositoryBasePath, ModuleName, relativePath);
-                        string fileContent = await File.ReadAllTextAsync(localFilePath);
+                        byte[] fileContent = await File.ReadAllBytesAsync(localFilePath);
                         string commitMessage = BuildGitHubCommitMessage(ModuleName, "초기 동기화 업로드", relativePath, userName, userEmail);
 
-                        await gitHubSyncManager.UpsertFileAsync(
+                        await gitHubSyncManager.UpsertFileBytesAsync(
                             gitHubRepositoryOwner,
                             gitHubRepositoryName,
                             gitHubRepositoryBranch,

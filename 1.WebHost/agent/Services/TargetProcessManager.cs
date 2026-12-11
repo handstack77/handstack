@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -315,6 +316,7 @@ namespace agent.Services
                 var processId = process.Id;
                 var timeoutSeconds = target.StopTimeoutSeconds <= 0 ? 20 : target.StopTimeoutSeconds;
                 var timeout = TimeSpan.FromSeconds(timeoutSeconds);
+                await RequestGracefulStopAsync(target, process, timeout, cancellationToken);
                 var (Stopped, ExitCode) = await StopProcessAsync(process, timeout, target.KillEntireProcessTree, cancellationToken);
 
                 lock (state.SyncRoot)
@@ -1006,6 +1008,65 @@ namespace agent.Services
                 Log.Debug(exception, "프로세스 추적 연결 실패: {TargetId}/{Pid}", targetAckId, process.Id);
             }
         }
+
+        private async Task RequestGracefulStopAsync(TargetProcessOptions target, Process process, TimeSpan timeout, CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(target.HostAccessID) == true || IsRunning(process) == false)
+            {
+                return;
+            }
+
+            var port = ResolveAckPort(target);
+            var stopUrl = $"http://127.0.0.1:{port}/stop?hostAccessID={Uri.EscapeDataString(target.HostAccessID)}";
+            try
+            {
+                var client = httpClientFactory.CreateClient("ack-runtime");
+                using var requestTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                requestTimeout.CancelAfter(TimeSpan.FromSeconds(5));
+                using var response = await client.GetAsync(stopUrl, requestTimeout.Token);
+                if (response.IsSuccessStatusCode == false)
+                {
+                    Log.Warning("정상 종료 요청이 거부되어 강제 종료로 진행합니다. 대상ID={TargetId}, 포트={Port}, HTTP={StatusCode}", target.TargetAckId, port, (int)response.StatusCode);
+                    return;
+                }
+            }
+            catch (Exception exception) when (cancellationToken.IsCancellationRequested == false)
+            {
+                Log.Warning(exception, "정상 종료 요청에 실패해 강제 종료로 진행합니다. 대상ID={TargetId}, 포트={Port}", target.TargetAckId, port);
+                return;
+            }
+
+            if (await WaitForExitAsync(process, timeout, cancellationToken) == true)
+            {
+                Log.Information("정상 종료 요청으로 대상이 종료되었습니다. 대상ID={TargetId}, PID={Pid}", target.TargetAckId, process.Id);
+            }
+            else
+            {
+                Log.Warning("정상 종료 요청 후 {Seconds}초 안에 종료되지 않아 강제 종료합니다. 대상ID={TargetId}, PID={Pid}", timeout.TotalSeconds, target.TargetAckId, process.Id);
+            }
+        }
+
+        private static int ResolveAckPort(TargetProcessOptions target)
+        {
+            if (string.IsNullOrWhiteSpace(target.Arguments) == false)
+            {
+                var match = AckPortRegex().Match(target.Arguments);
+                if (match.Success == true && int.TryParse(match.Groups["port"].Value, out var argumentPort) == true)
+                {
+                    return argumentPort;
+                }
+            }
+
+            if (Uri.TryCreate(target.StatusProbeUrl?.Trim(), UriKind.Absolute, out var probeUri) == true && probeUri.Port > 0)
+            {
+                return probeUri.Port;
+            }
+
+            return 8421;
+        }
+
+        [GeneratedRegex(@"--port(?:=|\s+)(?<port>\d{2,5})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex AckPortRegex();
 
         private static async Task<(bool Stopped, int? ExitCode)> StopProcessAsync(Process process, TimeSpan timeout, bool killEntireProcessTree, CancellationToken cancellationToken)
         {

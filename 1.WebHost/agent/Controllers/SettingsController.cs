@@ -154,7 +154,13 @@ namespace agent.Controllers
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await System.IO.File.WriteAllTextAsync(context.AppSettingsPath, payload.ToJsonString(writeJsonOptions), cancellationToken);
+                var mergedRoot = (JsonObject)context.AppSettingsRoot.DeepClone();
+                foreach (var section in payload)
+                {
+                    mergedRoot[section.Key] = section.Value?.DeepClone();
+                }
+
+                await WriteAllTextAtomicAsync(context.AppSettingsPath, mergedRoot.ToJsonString(writeJsonOptions), cancellationToken);
                 result.Saved = true;
             }
             catch (Exception exception)
@@ -225,6 +231,25 @@ namespace agent.Controllers
 
             result.Message = "appsettings.json을 저장했습니다.";
             return result;
+        }
+
+        private static async Task WriteAllTextAtomicAsync(string path, string content, CancellationToken cancellationToken)
+        {
+            var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                await System.IO.File.WriteAllTextAsync(temporaryPath, content, cancellationToken);
+                System.IO.File.Move(temporaryPath, path, true);
+            }
+            catch
+            {
+                if (System.IO.File.Exists(temporaryPath) == true)
+                {
+                    System.IO.File.Delete(temporaryPath);
+                }
+
+                throw;
+            }
         }
 
         private async Task<RuntimeApplyResult> TryApplyGlobalSettingsAsync(TargetContext context, Dictionary<string, JsonNode> changedValues, CancellationToken cancellationToken)
