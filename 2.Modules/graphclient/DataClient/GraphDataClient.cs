@@ -245,7 +245,7 @@ namespace graphclient.DataClient
             errorMessage = string.Empty;
             if (plan.QueryObject.BaseFieldMappings == null || plan.QueryObject.BaseFieldMappings.Count == 0)
             {
-                return true;
+                return ApplyStatementParameterMetas(plan, out errorMessage);
             }
 
             foreach (var baseFieldMapping in plan.QueryObject.BaseFieldMappings)
@@ -275,6 +275,44 @@ namespace graphclient.DataClient
                 else
                 {
                     parameter.Value = value;
+                }
+            }
+
+            return ApplyStatementParameterMetas(plan, out errorMessage);
+        }
+
+        internal static bool ApplyStatementParameterMetas(GraphQueryPlan plan, out string errorMessage)
+        {
+            errorMessage = string.Empty;
+            foreach (var statementParameter in plan.StatementMap.Parameters)
+            {
+                var parameterName = NormalizeParameterName(statementParameter.Name);
+                var parameter = plan.QueryObject.Parameters.FirstOrDefault(item => string.IsNullOrWhiteSpace(item.ParameterName) == false
+                    && NormalizeParameterName(item.ParameterName).Equals(parameterName, StringComparison.OrdinalIgnoreCase));
+                if (parameter != null && string.IsNullOrWhiteSpace(parameter.Value.ToStringSafe()) == false)
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(statementParameter.DefaultValue) == false)
+                {
+                    if (parameter == null)
+                    {
+                        plan.QueryObject.Parameters.Add(new DynamicParameter()
+                        {
+                            ParameterName = statementParameter.Name,
+                            Value = statementParameter.DefaultValue
+                        });
+                    }
+                    else
+                    {
+                        parameter.Value = statementParameter.DefaultValue;
+                    }
+                }
+                else if (statementParameter.IsRequired == true)
+                {
+                    errorMessage = $"ParameterMap - QueryID: '{plan.QueryObject.QueryID}', '{statementParameter.Name}'에 대한 필수 값 확인 필요";
+                    return false;
                 }
             }
 

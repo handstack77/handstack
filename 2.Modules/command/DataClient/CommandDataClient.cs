@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -165,10 +167,55 @@ namespace command.DataClient
                     }
                 }
 
+                ValidateParameterValue(parameterMap, value);
                 AddParameterAliases(result, parameterMap.Name, value);
             }
 
             return result;
+        }
+
+        private static void ValidateParameterValue(CommandParameterMap parameterMap, object? value)
+        {
+            if (value == null || value == DBNull.Value)
+            {
+                return;
+            }
+
+            var text = Convert.ToString(value, CultureInfo.InvariantCulture);
+            if (string.IsNullOrWhiteSpace(text) == true)
+            {
+                return;
+            }
+
+            if (parameterMap.Length > 0 && text.Length > parameterMap.Length)
+            {
+                throw new InvalidOperationException($"ParameterMap - {parameterMap.Name}의 길이가 최대 {parameterMap.Length}자를 초과했습니다");
+            }
+
+            if (Enum.TryParse<DbType>(parameterMap.DbType, true, out var dbType) == false)
+            {
+                return;
+            }
+
+            var isValid = dbType switch
+            {
+                DbType.Byte or DbType.SByte or DbType.Int16 or DbType.Int32 or DbType.Int64 or DbType.UInt16 or DbType.UInt32 or DbType.UInt64
+                    => long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) || ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _),
+                DbType.Decimal or DbType.Currency or DbType.VarNumeric or DbType.Double or DbType.Single
+                    => decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _) || double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _),
+                DbType.Boolean
+                    => text.Trim().ToLowerInvariant() is "true" or "false" or "y" or "n" or "yes" or "no" or "1" or "0",
+                DbType.Date or DbType.DateTime or DbType.DateTime2 or DbType.DateTimeOffset or DbType.Time
+                    => DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out _),
+                DbType.Guid
+                    => Guid.TryParse(text, out _),
+                _ => true,
+            };
+
+            if (isValid == false)
+            {
+                throw new InvalidOperationException($"ParameterMap - {parameterMap.Name}의 값이 {parameterMap.DbType} 형식이 아닙니다");
+            }
         }
 
         private static bool TryGetParameterValue(List<DynamicParameter> parameters, string parameterName, out object? value)

@@ -267,7 +267,7 @@ namespace dbclient.Extensions
                             {
                                 foreach (var item in items)
                                 {
-                                    if (header == null || $"{header?.Element("use")?.InnerText}".ToBoolean() == true)
+                                    if ((header == null || $"{header?.Element("use")?.InnerText}".ToBoolean() == true) && GetAttributeValue(item, "use").ParseBool(true) == true)
                                     {
                                         var statementMap = new StatementMap
                                         {
@@ -287,6 +287,7 @@ namespace dbclient.Extensions
                                         statementMap.Description = GetAttributeValue(item, "desc");
                                         statementMap.NativeDataClient = GetAttributeValue(item, "native").ParseBool();
                                         statementMap.Timeout = GetAttributeValue(item, "timeout").ParseInt(-1);
+                                        statementMap.TransactionLog = GetAttributeValue(item, "transactionlog").ToBoolean();
                                         statementMap.SQL = item.InnerHtml;
 
                                         var beforetransaction = item.Attributes["before"]?.Value;
@@ -888,7 +889,7 @@ namespace dbclient.Extensions
                             {
                                 foreach (var item in items)
                                 {
-                                    if (header == null || $"{header?.Element("use")?.InnerText}".ToBoolean() == true)
+                                    if ((header == null || $"{header?.Element("use")?.InnerText}".ToBoolean() == true) && GetAttributeValue(item, "use").ParseBool(true) == true)
                                     {
                                         var statementMap = new StatementMap
                                         {
@@ -908,6 +909,7 @@ namespace dbclient.Extensions
                                         statementMap.Description = GetAttributeValue(item, "desc");
                                         statementMap.NativeDataClient = GetAttributeValue(item, "native").ParseBool();
                                         statementMap.Timeout = GetAttributeValue(item, "timeout").ParseInt(-1);
+                                        statementMap.TransactionLog = GetAttributeValue(item, "transactionlog").ToBoolean();
                                         statementMap.SQL = item.InnerHtml;
 
                                         var beforetransaction = item.Attributes["before"]?.Value;

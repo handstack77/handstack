@@ -117,7 +117,7 @@ namespace function.DataClient
                     var moduleScriptMap = transactionDynamicObject.Value.ModuleScriptMap;
 
                     var dynamicParameters = new List<DynamicParameter>();
-                    if (queryObject.Parameters.Count > 0)
+                    if (queryObject.Parameters.Count > 0 || moduleScriptMap.ModuleParameters.Count > 0)
                     {
                         if (queryObject.BaseFieldMappings != null && queryObject.BaseFieldMappings.Count > 0)
                         {

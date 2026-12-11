@@ -58,6 +58,7 @@
 - `{#Name}`은 큰따옴표가 포함된 문자열 값으로 치환하고, `\`, `"`, 개행, 탭을 이스케이프합니다.
 - 기존 `${Name}`, `#{Name}` 패턴은 하위 호환으로 계속 지원합니다.
 - 계약 파라미터가 있고 요청 값이 없으면 `value` 기본값을 사용합니다. 기본값이 `NULL`이고 `required`가 `Y`이면 실패합니다.
+- 요청 값은 `length`(양수일 때 최대 글자 수)와 `type`(`Int32`·`Decimal`·`Boolean`·`DateTime`·`Guid` 등 `DbType` 이름)에 맞아야 하며, 어긋나면 `ParameterMap - 이름의 길이가 최대 N자를 초과했습니다` 또는 `…형식이 아닙니다`로 거부합니다. 빈 값과 알 수 없는 `type`은 검사하지 않습니다.
 
 ## Web 요청 옵션
 - `<querystrings>`는 URL query string으로 매핑됩니다. `GET`, `DELETE`, `HEAD`, `POST`, `PUT`, `PATCH` 모두 동일하게 query string에 추가합니다.

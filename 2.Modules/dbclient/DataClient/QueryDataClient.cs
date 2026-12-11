@@ -649,86 +649,7 @@ namespace dbclient.DataClient
 
                                     if (ds != null)
                                     {
-                                        for (var j = 0; j < ds.Tables.Count; j++)
-                                        {
-                                            var table = ds.Tables[j];
-                                            if (table.Columns.Count == 0)
-                                            {
-                                                continue;
-                                            }
-
-                                            if (dynamicObject.BaseFieldRelations != null && dynamicObject.BaseFieldRelations.Count > 0)
-                                            {
-                                                var baseFieldRelation = dynamicObject.BaseFieldRelations[j];
-                                                if (baseFieldRelation != null && baseFieldRelation.BaseSequence >= 0 && ((ds.Tables.Count - 1) >= baseFieldRelation.BaseSequence))
-                                                {
-                                                    var baseTable = ds.Tables[baseFieldRelation.BaseSequence];
-                                                    if (baseTable != null)
-                                                    {
-                                                        var baseColumnID = string.IsNullOrWhiteSpace(baseFieldRelation.RelationFieldID) ? "_Children" : baseFieldRelation.RelationFieldID;
-                                                        if (baseTable.Columns.Contains(baseColumnID) == false && baseFieldRelation.RelationMappings.Count > 0)
-                                                        {
-                                                            baseTable.Columns.Add(baseColumnID, typeof(object));
-
-                                                            var dvChildren = table.AsDataView();
-                                                            foreach (DataRow row in baseTable.Rows)
-                                                            {
-                                                                var rowFilters = new List<string>() { "1<2" };
-                                                                foreach (var item in baseFieldRelation.RelationMappings)
-                                                                {
-                                                                    if (baseTable.Columns.Contains(item.BaseFieldID) == true && table.Columns.Contains(item.ChildrenFieldID) == true)
-                                                                    {
-                                                                        rowFilters.Add($" AND {item.BaseFieldID} = '{row[item.ChildrenFieldID]}'");
-                                                                    }
-                                                                }
-
-                                                                if (rowFilters.Count > 1)
-                                                                {
-                                                                    dvChildren.RowFilter = string.Join("", rowFilters);
-
-                                                                    DataTable? dtChildren = null;
-                                                                    if (baseFieldRelation.ColumnNames.Count > 0)
-                                                                    {
-                                                                        dtChildren = dvChildren.ToTable(false, baseFieldRelation.ColumnNames.ToArray());
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        dtChildren = dvChildren.ToTable();
-                                                                        foreach (var item in baseFieldRelation.RelationMappings)
-                                                                        {
-                                                                            dtChildren.Columns.Remove(item.ChildrenFieldID);
-                                                                        }
-                                                                    }
-
-                                                                    row[baseColumnID] = dtChildren;
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        for (var j = 0; j < ds.Tables.Count; j++)
-                                        {
-                                            var table = ds.Tables[j];
-                                            if (table.Columns.Count == 0)
-                                            {
-                                                continue;
-                                            }
-
-                                            if (dynamicObject.BaseFieldRelations != null && dynamicObject.BaseFieldRelations.Count > 0)
-                                            {
-                                                var baseFieldRelation = dynamicObject.BaseFieldRelations[j];
-                                                if (baseFieldRelation != null)
-                                                {
-                                                    if (baseFieldRelation.DisposeResult == true)
-                                                    {
-                                                        ds.Tables.Remove(table);
-                                                    }
-                                                }
-                                            }
-                                        }
+                                        ApplyBaseFieldRelations(ds, dynamicObject.BaseFieldRelations);
 
                                         for (var j = 0; j < ds.Tables.Count; j++)
                                         {
@@ -996,6 +917,110 @@ TransactionException:
             {
                 CloseDatabaseConnections(databaseTransactionObjects);
             }
+        }
+
+        internal static void EnsureRequiredParameter(DbParameterMap dbParameterMap, DynamicParameter? dynamicParameter)
+        {
+            if (dbParameterMap.IsRequired == true
+                && (dynamicParameter == null || string.IsNullOrWhiteSpace(dynamicParameter.Value.ToStringSafe()) == true)
+                && (string.IsNullOrWhiteSpace(dbParameterMap.DefaultValue) == true || dbParameterMap.DefaultValue.Equals("NULL", StringComparison.CurrentCultureIgnoreCase) == true))
+            {
+                throw new InvalidOperationException($"ParameterMap - {dbParameterMap.Name}에 대한 필수 값 확인 필요");
+            }
+        }
+
+        internal static void ApplyBaseFieldRelations(DataSet ds, List<BaseFieldRelation?>? baseFieldRelations)
+        {
+            if (baseFieldRelations == null || baseFieldRelations.Count == 0)
+            {
+                return;
+            }
+
+            for (var j = 0; j < ds.Tables.Count && j < baseFieldRelations.Count; j++)
+            {
+                var table = ds.Tables[j];
+                if (table.Columns.Count == 0)
+                {
+                    continue;
+                }
+
+                var baseFieldRelation = baseFieldRelations[j];
+                if (baseFieldRelation == null || baseFieldRelation.BaseSequence < 0 || baseFieldRelation.BaseSequence >= ds.Tables.Count)
+                {
+                    continue;
+                }
+
+                var baseTable = ds.Tables[baseFieldRelation.BaseSequence];
+                var baseColumnID = string.IsNullOrWhiteSpace(baseFieldRelation.RelationFieldID) ? "_Children" : baseFieldRelation.RelationFieldID;
+                if (baseTable.Columns.Contains(baseColumnID) == true || baseFieldRelation.RelationMappings.Count == 0)
+                {
+                    continue;
+                }
+
+                baseTable.Columns.Add(baseColumnID, typeof(object));
+
+                var relationMappings = baseFieldRelation.RelationMappings
+                    .Where(item => table.Columns.Contains(item.BaseFieldID) == true && baseTable.Columns.Contains(item.ChildrenFieldID) == true)
+                    .ToList();
+                if (relationMappings.Count == 0)
+                {
+                    continue;
+                }
+
+                var dvChildren = table.AsDataView();
+                foreach (DataRow row in baseTable.Rows)
+                {
+                    dvChildren.RowFilter = string.Join(" AND ", relationMappings.Select(item => $"{EscapeRowFilterColumn(item.BaseFieldID)} = '{EscapeRowFilterValue(row[item.ChildrenFieldID])}'"));
+
+                    DataTable dtChildren;
+                    if (baseFieldRelation.ColumnNames.Count > 0)
+                    {
+                        dtChildren = dvChildren.ToTable(false, baseFieldRelation.ColumnNames.ToArray());
+                    }
+                    else
+                    {
+                        dtChildren = dvChildren.ToTable();
+                        foreach (var item in relationMappings)
+                        {
+                            if (dtChildren.Columns.Contains(item.BaseFieldID) == true)
+                            {
+                                dtChildren.Columns.Remove(item.BaseFieldID);
+                            }
+                        }
+                    }
+
+                    row[baseColumnID] = dtChildren;
+                }
+            }
+
+            var disposeTables = new List<DataTable>();
+            for (var j = 0; j < ds.Tables.Count && j < baseFieldRelations.Count; j++)
+            {
+                if (ds.Tables[j].Columns.Count > 0 && baseFieldRelations[j]?.DisposeResult == true)
+                {
+                    disposeTables.Add(ds.Tables[j]);
+                }
+            }
+
+            foreach (var disposeTable in disposeTables)
+            {
+                ds.Tables.Remove(disposeTable);
+            }
+        }
+
+        private static string EscapeRowFilterColumn(string columnName)
+        {
+            return "[" + columnName.Replace("\\", "\\\\").Replace("]", "\\]") + "]";
+        }
+
+        private static string EscapeRowFilterValue(object? value)
+        {
+            if (value == null || value == DBNull.Value)
+            {
+                return "";
+            }
+
+            return (Convert.ToString(value) ?? "").Replace("'", "''");
         }
 
         private static object? GetScalarValue(DataRow? dataRow)
@@ -2708,86 +2733,7 @@ TransactionException:
                                     using var ds = DataTableHelper.DataReaderToDataSet(mainReader, "Table" + statementMap.Seq.ToString(), 1);
                                     if (ds != null)
                                     {
-                                        for (var j = 0; j < ds.Tables.Count; j++)
-                                        {
-                                            var table = ds.Tables[j];
-                                            if (table.Columns.Count == 0)
-                                            {
-                                                continue;
-                                            }
-
-                                            if (dynamicObject.BaseFieldRelations != null && dynamicObject.BaseFieldRelations.Count > 0)
-                                            {
-                                                var baseFieldRelation = dynamicObject.BaseFieldRelations[j];
-                                                if (baseFieldRelation != null && baseFieldRelation.BaseSequence >= 0 && ((ds.Tables.Count - 1) >= baseFieldRelation.BaseSequence))
-                                                {
-                                                    var baseTable = ds.Tables[baseFieldRelation.BaseSequence];
-                                                    if (baseTable != null)
-                                                    {
-                                                        var baseColumnID = string.IsNullOrWhiteSpace(baseFieldRelation.RelationFieldID) ? "_Children" : baseFieldRelation.RelationFieldID;
-                                                        if (baseTable.Columns.Contains(baseColumnID) == false && baseFieldRelation.RelationMappings.Count > 0)
-                                                        {
-                                                            baseTable.Columns.Add(baseColumnID, typeof(object));
-
-                                                            var dvChildren = table.AsDataView();
-                                                            foreach (DataRow row in baseTable.Rows)
-                                                            {
-                                                                var rowFilters = new List<string>() { "1<2" };
-                                                                foreach (var item in baseFieldRelation.RelationMappings)
-                                                                {
-                                                                    if (baseTable.Columns.Contains(item.BaseFieldID) == true && table.Columns.Contains(item.ChildrenFieldID) == true)
-                                                                    {
-                                                                        rowFilters.Add($" AND {item.BaseFieldID} = '{row[item.ChildrenFieldID]}'");
-                                                                    }
-                                                                }
-
-                                                                if (rowFilters.Count > 1)
-                                                                {
-                                                                    dvChildren.RowFilter = string.Join("", rowFilters);
-
-                                                                    DataTable? dtChildren = null;
-                                                                    if (baseFieldRelation.ColumnNames.Count > 0)
-                                                                    {
-                                                                        dtChildren = dvChildren.ToTable(false, baseFieldRelation.ColumnNames.ToArray());
-                                                                    }
-                                                                    else
-                                                                    {
-                                                                        dtChildren = dvChildren.ToTable();
-                                                                        foreach (var item in baseFieldRelation.RelationMappings)
-                                                                        {
-                                                                            dtChildren.Columns.Remove(item.ChildrenFieldID);
-                                                                        }
-                                                                    }
-
-                                                                    row[baseColumnID] = dtChildren;
-                                                                }
-                                                            }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        for (var j = 0; j < ds.Tables.Count; j++)
-                                        {
-                                            var table = ds.Tables[j];
-                                            if (table.Columns.Count == 0)
-                                            {
-                                                continue;
-                                            }
-
-                                            if (dynamicObject.BaseFieldRelations != null && dynamicObject.BaseFieldRelations.Count > 0)
-                                            {
-                                                var baseFieldRelation = dynamicObject.BaseFieldRelations[j];
-                                                if (baseFieldRelation != null)
-                                                {
-                                                    if (baseFieldRelation.DisposeResult == true)
-                                                    {
-                                                        ds.Tables.Remove(table);
-                                                    }
-                                                }
-                                            }
-                                        }
+                                        ApplyBaseFieldRelations(ds, dynamicObject.BaseFieldRelations);
 
                                         for (var j = 0; j < ds.Tables.Count; j++)
                                         {
@@ -3164,8 +3110,9 @@ TransactionException:
                                             {
                                                 if (codeHelpParameter.Length > 0)
                                                 {
-                                                    var parameterName = codeHelpParameter.Split(':')[0].Trim();
-                                                    var parameterValue = codeHelpParameter.Split(':')[1].Trim();
+                                                    var separatorIndex = codeHelpParameter.IndexOf(':');
+                                                    var parameterName = (separatorIndex < 0 ? codeHelpParameter : codeHelpParameter.Substring(0, separatorIndex)).Trim();
+                                                    var parameterValue = (separatorIndex < 0 ? "" : codeHelpParameter.Substring(separatorIndex + 1)).Trim();
 
                                                     businessParameters.Add(
                                                         parameterName,
@@ -3203,18 +3150,14 @@ TransactionException:
                                         var keyString = "";
                                         commandText = DatabaseMapper.RecursiveParameters(commandText.ToStringSafe(), adHocParameters, keyString);
 
-                                        var businessDatabase = new DatabaseFactory(businessConnectionInfo.Item1, businessConnectionInfo.Item2);
-                                        if (businessDatabase.Connection != null)
+                                        using (var businessDatabase = new DatabaseFactory(businessConnectionInfo.Item1, businessConnectionInfo.Item2))
                                         {
-                                            using (var businessReader = await businessDatabase.Connection.ExecuteReaderAsync(commandText, businessParameters))
-                                            using (var dsCodes = DataTableHelper.DataReaderToDataSet(businessReader))
+                                            if (businessDatabase.Connection != null)
                                             {
-                                                try
+                                                using (var businessReader = await businessDatabase.Connection.ExecuteReaderAsync(commandText, businessParameters))
+                                                using (var dsCodes = DataTableHelper.DataReaderToDataSet(businessReader))
                                                 {
-                                                    if (dsCodes == null || dsCodes.Tables.Count == 0)
-                                                    {
-                                                    }
-                                                    else
+                                                    if (dsCodes != null && dsCodes.Tables.Count > 0)
                                                     {
                                                         responseCodeObject.DataSource = dsCodes.Tables[0];
                                                         if (dsCodes.Tables.Count > 1)
@@ -3222,12 +3165,6 @@ TransactionException:
                                                             responseCodeObject.Comment = dsCodes.Tables[1].Columns.Contains("Comment") ? dsCodes.Tables[1].Rows[0]["Comment"].ToStringSafe() : responseCodeObject.Comment;
                                                         }
                                                     }
-                                                }
-                                                finally
-                                                {
-                                                    businessReader.Close();
-                                                    businessDatabase.Connection.Close();
-                                                    businessDatabase.Dispose();
                                                 }
                                             }
                                         }
@@ -4684,6 +4621,8 @@ TransactionException:
                 {
                     var dynamicParameter = GetDbParameterMap(dbParameterMap.Name, queryObject.Parameters);
                     dynamicParameter = ApplySourceParameter(dbParameterMap, dynamicParameter, queryObject.Parameters);
+                    EnsureRequiredParameter(dbParameterMap, dynamicParameter);
+
                     if (dynamicParameter == null && dbParameterMap.DefaultValue.Equals("NULL", StringComparison.CurrentCultureIgnoreCase))
                     {
                         continue;

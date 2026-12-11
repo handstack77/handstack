@@ -10,6 +10,7 @@ using Xunit;
 
 namespace DbClient.Tests
 {
+    [Collection("ContractBasePath")]
     public class StatementTimeoutTests : IDisposable
     {
         private readonly string directory = Path.Combine(Path.GetTempPath(), "dbclient-timeout-" + Guid.NewGuid().ToString("N"));

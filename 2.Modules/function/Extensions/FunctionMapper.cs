@@ -61,6 +61,11 @@ namespace function.Extensions
                     ArgumentNullException.ThrowIfNull(queryID);
 
                     var itemKeys = queryID.Split("|");
+                    if (itemKeys.Length < 3)
+                    {
+                        return null;
+                    }
+
                     var applicationID = itemKeys[0];
                     var projectID = itemKeys[1];
                     var transactionID = itemKeys[2];
