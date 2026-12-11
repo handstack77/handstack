@@ -118,7 +118,7 @@ namespace transact.Events
                                 {
                                     if (businessContracts.ContainsKey(businessFile) == true)
                                     {
-                                        businessContracts.Remove(businessFile);
+                                        businessContracts.TryRemove(businessFile, out _);
                                     }
 
                                     fileInfo = new FileInfo(businessFile);
@@ -127,7 +127,7 @@ namespace transact.Events
                                     businessContract.TransactionID = string.IsNullOrWhiteSpace(businessContract.TransactionID) ? fileInfo.Name.Replace(fileInfo.Extension, "") : businessContract.TransactionID;
                                     businessContract.TransactionProjectID = string.IsNullOrWhiteSpace(businessContract.TransactionProjectID) ? businessContract.ProjectID : businessContract.TransactionProjectID;
 
-                                    businessContracts.Add(businessFile, businessContract, TimeSpan.FromDays(36500));
+                                    businessContracts[businessFile] = businessContract;
 
                                     logger.Information("[{LogCategory}] " + $"Add Contract FilePath: {businessFile}", "Transaction/Refresh");
                                     actionResult = true;

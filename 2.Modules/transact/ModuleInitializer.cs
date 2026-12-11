@@ -121,7 +121,7 @@ namespace transact
                         {
                             if (string.IsNullOrWhiteSpace(item.Key) == false && string.IsNullOrWhiteSpace(item.Value) == false)
                             {
-                                ModuleConfiguration.RoutingCommandUri.Add(item.Key, item.Value, TimeSpan.FromDays(36500));
+                                ModuleConfiguration.RoutingCommandUri[item.Key] = item.Value;
                             }
                         }
 

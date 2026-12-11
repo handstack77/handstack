@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -26,7 +27,11 @@ namespace transact.Extensions
 {
     public static class TransactionMapper
     {
-        public static ExpiringDictionary<string, BusinessContract> BusinessMappings = [];
+        private const string DynamicKeyPrefix = "DYNAMIC|";
+
+        public static readonly ConcurrentDictionary<string, BusinessContract> BusinessMappings = new();
+
+        public static readonly ExpiringDictionary<string, BusinessContract> DynamicMappings = [];
 
         public static BusinessContract? GetBusinessContract(string applicationID, string projectID, string transactionID)
         {
@@ -38,13 +43,23 @@ namespace transact.Extensions
                     && item.Value.TransactionID == transactionID).Value;
             }
 
+            if (businessContract == null)
+            {
+                lock (DynamicMappings)
+                {
+                    businessContract = DynamicMappings.FirstOrDefault(item => item.Value.ApplicationID == applicationID
+                        && item.Value.ProjectID == projectID
+                        && item.Value.TransactionID == transactionID).Value;
+                }
+            }
+
             return businessContract;
         }
 
         public static string? GetRoutingCommandUri(string routeSegmentID)
         {
             ArgumentNullException.ThrowIfNull(routeSegmentID);
-            var result = ModuleConfiguration.RoutingCommandUri[routeSegmentID];
+            ModuleConfiguration.RoutingCommandUri.TryGetValue(routeSegmentID, out var result);
 
             if (result == null)
             {
@@ -52,7 +67,7 @@ namespace transact.Extensions
                 if (itemKeys.Length == 4)
                 {
                     var publicRouteSegmentID = $"{itemKeys[0]}|*|{itemKeys[2]}|{itemKeys[3]}";
-                    result = ModuleConfiguration.RoutingCommandUri[publicRouteSegmentID];
+                    ModuleConfiguration.RoutingCommandUri.TryGetValue(publicRouteSegmentID, out result);
                 }
             }
 
@@ -89,16 +104,21 @@ namespace transact.Extensions
         public static bool IsDynamicContract(string applicationID, string projectID, string transactionID)
         {
             var result = false;
+            var hasFileContract = false;
             lock (BusinessMappings)
             {
-                var findContracts = from item in BusinessMappings
-                                    where item.Value.ApplicationID == applicationID && item.Value.ProjectID == projectID && item.Value.TransactionID == transactionID
-                                    select item;
+                hasFileContract = BusinessMappings.Values.Any(item => item.ApplicationID == applicationID && item.ProjectID == projectID && item.TransactionID == transactionID);
+            }
 
-                if (findContracts.Count() == 1)
+            if (hasFileContract == false)
+            {
+                lock (DynamicMappings)
                 {
-                    var contract = findContracts.FirstOrDefault();
-                    result = contract.Key.StartsWith("DYNAMIC|");
+                    var findContracts = from item in DynamicMappings
+                                        where item.Value.ApplicationID == applicationID && item.Value.ProjectID == projectID && item.Value.TransactionID == transactionID
+                                        select item;
+
+                    result = findContracts.Count() == 1;
                 }
             }
 
@@ -108,30 +128,42 @@ namespace transact.Extensions
         public static bool Upsert(string key, BusinessContract businessContract, TimeSpan? expiryDuration = null)
         {
             var result = false;
-            lock (BusinessMappings)
+            try
             {
-                try
+                if (businessContract != null)
                 {
-                    if (businessContract != null)
+                    if (key.StartsWith(DynamicKeyPrefix, StringComparison.Ordinal) == true)
                     {
-                        if (BusinessMappings.ContainsKey(key) == true)
+                        lock (DynamicMappings)
                         {
-                            BusinessMappings.Remove(key);
-                        }
+                            if (DynamicMappings.ContainsKey(key) == true)
+                            {
+                                DynamicMappings.Remove(key);
+                            }
 
-                        BusinessMappings.Add(PathExtensions.Combine(key), businessContract, expiryDuration);
-                        result = true;
+                            DynamicMappings.Add(PathExtensions.Combine(key), businessContract, expiryDuration);
+                        }
                     }
                     else
                     {
-                        result = false;
+                        lock (BusinessMappings)
+                        {
+                            BusinessMappings.TryRemove(key, out _);
+                            BusinessMappings[PathExtensions.Combine(key)] = businessContract;
+                        }
                     }
+
+                    result = true;
                 }
-                catch (Exception exception)
+                else
                 {
-                    Log.Logger.Error("[{LogCategory}] " + $"{key} 업무 계약 추가 오류 - {exception.ToMessage()}", "TransactionMapper/Add");
                     result = false;
                 }
+            }
+            catch (Exception exception)
+            {
+                Log.Logger.Error("[{LogCategory}] " + $"{key} 업무 계약 추가 오류 - {exception.ToMessage()}", "TransactionMapper/Add");
+                result = false;
             }
 
             return result;
@@ -146,7 +178,7 @@ namespace transact.Extensions
                 {
                     if (BusinessMappings.ContainsKey(filePath) == true)
                     {
-                        BusinessMappings.Remove(filePath);
+                        BusinessMappings.TryRemove(filePath, out _);
                         result = true;
                     }
                     else
@@ -174,6 +206,15 @@ namespace transact.Extensions
                                     select item;
 
                 result = findContracts.Count();
+            }
+
+            lock (DynamicMappings)
+            {
+                var findDynamicContracts = from item in DynamicMappings.Values
+                                           where item.ApplicationID == applicationID && item.ProjectID == projectID && item.TransactionID == transactionID
+                                           select item;
+
+                result += findDynamicContracts.Count();
             }
 
             return result;
@@ -270,7 +311,7 @@ namespace transact.Extensions
 
                                     if (BusinessMappings.ContainsKey(businessFile) == false && HasCount(businessContract.ApplicationID, businessContract.ProjectID, businessContract.TransactionID) == 0)
                                     {
-                                        BusinessMappings.Add(PathExtensions.Combine(businessFile), businessContract, TimeSpan.FromDays(36500));
+                                        BusinessMappings[PathExtensions.Combine(businessFile)] = businessContract;
                                     }
                                     else
                                     {

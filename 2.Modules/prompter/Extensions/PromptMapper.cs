@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
@@ -30,8 +31,8 @@ namespace prompter.Extensions
     public static partial class PromptMapper
     {
         private static readonly Random random = new();
-        public static readonly ExpiringDictionary<DataSourceTanantKey, DataSourceMap> DataSourceMappings = [];
-        public static readonly ExpiringDictionary<string, PromptMap> PromptMappings = [];
+        public static readonly ConcurrentDictionary<DataSourceTanantKey, DataSourceMap> DataSourceMappings = new();
+        public static readonly ConcurrentDictionary<string, PromptMap> PromptMappings = new();
 
         static PromptMapper()
         {
@@ -77,14 +78,14 @@ namespace prompter.Extensions
                 var queryID = BuildQueryID(promptMap);
                 if (PromptMappings.ContainsKey(queryID) == false)
                 {
-                    PromptMappings.Add(queryID, promptMap, TimeSpan.FromDays(36500));
+                    PromptMappings[queryID] = promptMap;
 
                     result = true;
                 }
                 else if (forceUpdate == true)
                 {
-                    PromptMappings.Remove(queryID);
-                    PromptMappings.Add(queryID, promptMap, TimeSpan.FromDays(36500));
+                    PromptMappings.TryRemove(queryID, out _);
+                    PromptMappings[queryID] = promptMap;
 
                     result = true;
                 }
@@ -589,7 +590,7 @@ namespace prompter.Extensions
 
                 if (PromptMappings.ContainsKey(queryID) == true)
                 {
-                    result = PromptMappings.Remove(queryID);
+                    result = PromptMappings.TryRemove(queryID, out _);
                 }
             }
 
@@ -1200,7 +1201,7 @@ namespace prompter.Extensions
                 DataSourceMappings.Clear();
                 foreach (var candidate in candidates)
                 {
-                    DataSourceMappings.Add(candidate.Key, candidate.Value, TimeSpan.FromDays(36500));
+                    DataSourceMappings[candidate.Key] = candidate.Value;
                 }
             }
 

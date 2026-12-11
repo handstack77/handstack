@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
 using System.IO;
@@ -28,8 +29,8 @@ namespace function.Extensions
 {
     public static class FunctionMapper
     {
-        public static ExpiringDictionary<string, ModuleSourceMap> FunctionSourceMappings = [];
-        public static ExpiringDictionary<string, ModuleScriptMap> ScriptMappings = [];
+        public static ConcurrentDictionary<string, ModuleSourceMap> FunctionSourceMappings = new();
+        public static ConcurrentDictionary<string, ModuleScriptMap> ScriptMappings = new();
 
         static FunctionMapper()
         {
@@ -275,7 +276,7 @@ namespace function.Extensions
 
                                 if (ScriptMappings.ContainsKey(mappingQueryID) == false)
                                 {
-                                    ScriptMappings.Add(mappingQueryID, moduleScriptMap, TimeSpan.FromDays(36500));
+                                    ScriptMappings[mappingQueryID] = moduleScriptMap;
                                 }
                                 else
                                 {
@@ -327,7 +328,7 @@ namespace function.Extensions
 
                 if (ScriptMappings.ContainsKey(queryID) == true)
                 {
-                    result = ScriptMappings.Remove(queryID);
+                    result = ScriptMappings.TryRemove(queryID, out _);
                 }
             }
 
@@ -538,12 +539,12 @@ namespace function.Extensions
 
                                         if (ScriptMappings.ContainsKey(queryID) == false)
                                         {
-                                            ScriptMappings.Add(queryID, moduleScriptMap, TimeSpan.FromDays(36500));
+                                            ScriptMappings[queryID] = moduleScriptMap;
                                         }
                                         else if (forceUpdate == true)
                                         {
-                                            ScriptMappings.Remove(queryID);
-                                            ScriptMappings.Add(queryID, moduleScriptMap, TimeSpan.FromDays(36500));
+                                            ScriptMappings.TryRemove(queryID, out _);
+                                            ScriptMappings[queryID] = moduleScriptMap;
                                         }
                                         else
                                         {
@@ -847,12 +848,12 @@ namespace function.Extensions
 
                             if (ScriptMappings.ContainsKey(queryID) == false)
                             {
-                                ScriptMappings.Add(queryID, moduleScriptMap, TimeSpan.FromDays(36500));
+                                ScriptMappings[queryID] = moduleScriptMap;
                             }
                             else if (forceUpdate == true)
                             {
-                                ScriptMappings.Remove(queryID);
-                                ScriptMappings.Add(queryID, moduleScriptMap, TimeSpan.FromDays(36500));
+                                ScriptMappings.TryRemove(queryID, out _);
+                                ScriptMappings[queryID] = moduleScriptMap;
                             }
                             else
                             {
@@ -1061,7 +1062,7 @@ namespace function.Extensions
                                                     deletePythonCache(functionScriptFile, moduleScriptMap);
                                                 }
 
-                                                ScriptMappings.Add(queryID, moduleScriptMap, TimeSpan.FromDays(36500));
+                                                ScriptMappings[queryID] = moduleScriptMap;
                                             }
                                             else
                                             {
@@ -1153,7 +1154,7 @@ namespace function.Extensions
                 FunctionSourceMappings.Clear();
                 foreach (var candidate in candidates)
                 {
-                    FunctionSourceMappings.Add(candidate.Key, candidate.Value, TimeSpan.FromDays(36500));
+                    FunctionSourceMappings[candidate.Key] = candidate.Value;
                 }
             }
 

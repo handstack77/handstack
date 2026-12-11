@@ -50,7 +50,7 @@ namespace transact.Entity
         public static bool IsCodeDataCache = false;
         public static int CodeDataCacheTimeout = 20;
         public static FrozenDictionary<string, FrozenSet<string>> AllowRequestTransactions = FrozenDictionary<string, FrozenSet<string>>.Empty;
-        public static ExpiringDictionary<string, string> RoutingCommandUri = [];
+        public static ConcurrentDictionary<string, string> RoutingCommandUri = new();
         public static ExpiringList<PublicTransaction>? PublicTransactions = [];
         public static ExpiringList<string> RequestGlobalIDList = new(TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(1));
         public static ConcurrentDictionary<string, byte> CacheKeys = new();
