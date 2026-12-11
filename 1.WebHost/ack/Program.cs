@@ -200,8 +200,7 @@ namespace ack
                     if (SocketExtensions.PortInUse(listenPort) == true)
                     {
                         Log.Error($"{listenPort} 포트는 이미 사용중입니다. 참고 명령어) {ApplicationManager.PortInUseHintCommand(listenPort)}");
-                        exitCode = -1;
-                        return;
+                        return -1;
                     }
 
                     GlobalConfiguration.ExternalIPAddress = await GetExternalIPAddress();
@@ -278,11 +277,13 @@ namespace ack
                     Console.InputEncoding = Encoding.UTF8;
 
                     await applicationManager.StartAsync(listenPort, args, configuration);
+                    return 0;
                 }
                 catch (Exception exception)
                 {
                     Log.Fatal(exception, "프로그램 실행 중 오류가 발생했습니다");
-                    exitCode = -1;
+                    Console.Error.WriteLine($"프로그램 실행 중 오류가 발생했습니다: {exception.GetType().Name}: {exception.Message}");
+                    return -1;
                 }
             });
 

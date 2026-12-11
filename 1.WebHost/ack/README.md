@@ -56,6 +56,8 @@ curl "http://localhost:8421/stop?hostAccessID=<HOST_ACCESS_ID_HASH>"
 - `--showenv`: 시작 시 적용 환경 설정 출력
 - `--debug`, `--delay`: 디버깅 지연 실행
 
+시작에 실패하면 종료 코드 `-1`을 반환합니다(Linux·Docker에서는 `255`). 잘못된 실행 인자, `appsettings.json` 누락·파싱 오류, 수신 포트 사용 중, 호스트 구성 예외가 해당합니다. 로거 구성 전의 실패는 표준 오류에 `프로그램 실행 중 오류가 발생했습니다: <예외 종류>: <메시지>`를 출력합니다. systemd `Restart=on-failure`, Docker `restart: on-failure`, `docker inspect`의 `ExitCode`로 시작 실패를 감지할 수 있습니다.
+
 ## 5) 환경설정
 
 기본 설정 파일:
