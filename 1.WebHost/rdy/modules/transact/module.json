@@ -30,12 +30,45 @@
         "TrustedProxyIP": "1.1.1.1",
         "HasTrustedCheckIP": false,
         "UseApiAuthorize": false,
+        "McpDelegation": {
+            "Enabled": false,
+            "RequireForExecute": false,
+            "Issuer": "https://localhost:8423",
+            "Audience": "handstack-transact",
+            "PublicKeyPath": "",
+            "ContractRoots": {
+                "transact": [ "../contracts/transact" ],
+                "dbclient": [ "../contracts/dbclient" ],
+                "graphclient": [ "../contracts/graphclient" ],
+                "function": [ "../contracts/function" ],
+                "command": [ "../contracts/command" ],
+                "prompter": [ "../contracts/prompter" ]
+            }
+        },
         "DynamicWorkflowTransaction": "MOD|MOD010",
         "DynamicWorkflowServices": "GP01,GP02",
         "BypassAuthorizeIP": [
             "localhost",
             "127.0.0.1"
         ],
+        "SecurityHardening": {
+            "EnforceRealClientIP": false,
+            "TrustedLocalhostBypass": true,
+            "LockdownMetadataEndpoints": false,
+            "RateLimit": {
+                "Enabled": true,
+                "PerIpPerMinute": 600,
+                "PerTokenPerMinute": 1200,
+                "Mode": "AuditOnly"
+            },
+            "MaxRoutes": 16,
+            "MaxDataMapSetCount": 256,
+            "MaxDecompressedBytes": 10485760,
+            "SanitizeErrorText": false,
+            "RegexTimeoutMilliseconds": 200,
+            "MaxConcurrentPushTasks": 64,
+            "EnforceWorkflowContractGuard": true
+        },
         "AllowRequestTransactions": {
             "HDS": [ "*" ]
         },
