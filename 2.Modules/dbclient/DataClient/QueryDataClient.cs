@@ -560,7 +560,7 @@ namespace dbclient.DataClient
                         }
 
                         var transactionCommands = statementMap.BeforeTransactionCommand.Split('|');
-                        var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                        var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                         if (!string.IsNullOrWhiteSpace(beforeCommandResult))
                         {
                             response.ExceptionText = $"ExecuteDynamicSQLMap.BeforeTransactionCommand Error: {beforeCommandResult}";
@@ -832,7 +832,7 @@ namespace dbclient.DataClient
                                     }
 
                                     var transactionCommands = statementMap.FallbackTransactionCommand.Split('|');
-                                    var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                                    var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                                     if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                                     {
                                         response.ExceptionText += $", ExecuteDynamicSQLMap.FallbackTransactionCommand Error: {fallbackCommandResult}";
@@ -892,7 +892,7 @@ namespace dbclient.DataClient
                             }
 
                             var transactionCommands = statementMap.FallbackTransactionCommand.Split('|');
-                            var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                            var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                             if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                             {
                                 response.ExceptionText += $", ExecuteDynamicSQLMap.FallbackTransactionCommand Error: {fallbackCommandResult}";
@@ -917,7 +917,7 @@ namespace dbclient.DataClient
                         if (!string.IsNullOrWhiteSpace(statementMap.AfterTransactionCommand))
                         {
                             var transactionCommands = statementMap.AfterTransactionCommand.Split('|');
-                            var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                            var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                             if (!string.IsNullOrWhiteSpace(afterCommandResult))
                             {
                                 response.ExceptionText = $"ExecuteDynamicSQLMap.AfterTransactionCommand Error: GlobalID={request.GlobalID}, QueryID={dynamicObject.QueryID}, CommandID={statementMap.AfterTransactionCommand}, CommandResult={afterCommandResult}";
@@ -1340,7 +1340,7 @@ TransactionException:
                         }
 
                         var transactionCommands = statementMap.BeforeTransactionCommand.Split('|');
-                        var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                        var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                         if (!string.IsNullOrWhiteSpace(beforeCommandResult))
                         {
                             response.ExceptionText = $"ExecuteDynamicSQLMapToScalar.BeforeTransactionCommand Error: {beforeCommandResult}";
@@ -1482,7 +1482,7 @@ TransactionException:
                                     }
 
                                     var transactionCommands = statementMap.FallbackTransactionCommand.Split('|');
-                                    var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                                    var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                                     if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                                     {
                                         response.ExceptionText += $", ExecuteDynamicSQLMapToScalar.FallbackTransactionCommand Error: {fallbackCommandResult}";
@@ -1532,7 +1532,7 @@ TransactionException:
                             }
 
                             var transactionCommands = statementMap.FallbackTransactionCommand.Split('|');
-                            var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                            var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                             if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                             {
                                 response.ExceptionText += $", ExecuteDynamicSQLMapToScalar.FallbackTransactionCommand Error: {fallbackCommandResult}";
@@ -1557,7 +1557,7 @@ TransactionException:
                         if (!string.IsNullOrWhiteSpace(statementMap.AfterTransactionCommand))
                         {
                             var transactionCommands = statementMap.AfterTransactionCommand.Split('|');
-                            var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                            var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                             if (!string.IsNullOrWhiteSpace(afterCommandResult))
                             {
                                 response.ExceptionText = $"ExecuteDynamicSQLMapToScalar.AfterTransactionCommand Error: GlobalID={request.GlobalID}, QueryID={dynamicObject.QueryID}, CommandID={statementMap.AfterTransactionCommand}, CommandResult={afterCommandResult}";
@@ -1975,7 +1975,7 @@ TransactionException:
                         }
 
                         var transactionCommands = statementMap.BeforeTransactionCommand.Split('|');
-                        var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                        var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                         if (!string.IsNullOrWhiteSpace(beforeCommandResult))
                         {
                             response.ExceptionText = $"ExecuteDynamicSQLMapToNonQuery.BeforeTransactionCommand Error: {beforeCommandResult}";
@@ -2121,7 +2121,7 @@ TransactionException:
                                     }
 
                                     var transactionCommands = statementMap.FallbackTransactionCommand.Split('|');
-                                    var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                                    var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                                     if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                                     {
                                         response.ExceptionText += $", ExecuteDynamicSQLMapToNonQuery.FallbackTransactionCommand Error: {fallbackCommandResult}";
@@ -2171,7 +2171,7 @@ TransactionException:
                             }
 
                             var transactionCommands = statementMap.FallbackTransactionCommand.Split('|');
-                            var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                            var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                             if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                             {
                                 response.ExceptionText += $", ExecuteDynamicSQLMapToNonQuery.FallbackTransactionCommand Error: {fallbackCommandResult}";
@@ -2196,7 +2196,7 @@ TransactionException:
                         if (!string.IsNullOrWhiteSpace(statementMap.AfterTransactionCommand))
                         {
                             var transactionCommands = statementMap.AfterTransactionCommand.Split('|');
-                            var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                            var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                             if (!string.IsNullOrWhiteSpace(afterCommandResult))
                             {
                                 response.ExceptionText = $"ExecuteDynamicSQLMapToNonQuery.AfterTransactionCommand Error: GlobalID={request.GlobalID}, QueryID={dynamicObject.QueryID}, CommandID={statementMap.AfterTransactionCommand}, CommandResult={afterCommandResult}";
@@ -2609,7 +2609,7 @@ TransactionException:
                         }
 
                         var transactionCommands = statementMap.BeforeTransactionCommand.Split('|');
-                        var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                        var beforeCommandResult = await businessApiClient.OnewayTransactionCommandAsync(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                         if (!string.IsNullOrWhiteSpace(beforeCommandResult))
                         {
                             response.ExceptionText = $"ExecuteDynamicSQLMapToXml.BeforeTransactionCommand Error: {beforeCommandResult}";
@@ -2835,7 +2835,7 @@ TransactionException:
                                     }
 
                                     var transactionCommands = statementMap.FallbackTransactionCommand.Split('|');
-                                    var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                                    var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                                     if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                                     {
                                         response.ExceptionText += $", ExecuteDynamicSQLMapToXml.FallbackTransactionCommand Error: {fallbackCommandResult}";
@@ -2885,7 +2885,7 @@ TransactionException:
                             }
 
                             var transactionCommands = statementMap.FallbackTransactionCommand.Split('|');
-                            var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                            var fallbackCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                             if (!string.IsNullOrWhiteSpace(fallbackCommandResult))
                             {
                                 response.ExceptionText += $", ExecuteDynamicSQLMapToXml.FallbackTransactionCommand Error: {fallbackCommandResult}";
@@ -2910,7 +2910,7 @@ TransactionException:
                         if (!string.IsNullOrWhiteSpace(statementMap.AfterTransactionCommand))
                         {
                             var transactionCommands = statementMap.AfterTransactionCommand.Split('|');
-                            var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, dynamicParameters);
+                            var afterCommandResult = businessApiClient.OnewayTransactionCommand(transactionCommands, request.GlobalID, dynamicObject.QueryID, CreateTransactionCommandParameters(dynamicObject, statementMap));
                             if (!string.IsNullOrWhiteSpace(afterCommandResult))
                             {
                                 response.ExceptionText = $"ExecuteDynamicSQLMapToXml.AfterTransactionCommand Error: GlobalID={request.GlobalID}, QueryID={dynamicObject.QueryID}, CommandID={statementMap.AfterTransactionCommand}, CommandResult={afterCommandResult}";
@@ -4584,6 +4584,41 @@ TransactionException:
                 '@' or '#' or ':' => parameterName[1..],
                 _ => parameterName
             };
+        }
+
+        private static List<DynamicParameter> CreateTransactionCommandParameters(QueryObject queryObject, StatementMap statementMap)
+        {
+            var result = new List<DynamicParameter>();
+            foreach (var dbParameterMap in statementMap.DbParameters)
+            {
+                if (dbParameterMap.Direction.IndexOf("Input") < 0 || DatabaseMapper.IsFilterParameter(statementMap, dbParameterMap.Name) == true)
+                {
+                    continue;
+                }
+
+                var dynamicParameter = ApplySourceParameter(dbParameterMap, GetDbParameterMap(dbParameterMap.Name, queryObject.Parameters), queryObject.Parameters);
+                var value = dynamicParameter?.Value.ToStringSafe();
+                if (string.IsNullOrWhiteSpace(value) == true)
+                {
+                    var defaultValue = dbParameterMap.DefaultValue;
+                    if (string.IsNullOrWhiteSpace(defaultValue) == true || defaultValue.StartsWith('@') == true || defaultValue.Equals("NULL", StringComparison.OrdinalIgnoreCase) == true)
+                    {
+                        continue;
+                    }
+
+                    value = defaultValue;
+                }
+
+                result.Add(new DynamicParameter
+                {
+                    ParameterName = GetParameterName(dbParameterMap.Name),
+                    Value = value,
+                    DbType = string.IsNullOrWhiteSpace(dbParameterMap.DbType) == true ? "String" : dbParameterMap.DbType,
+                    Length = dbParameterMap.Length
+                });
+            }
+
+            return result;
         }
 
         private static dynamic? CreateDynamicParameters(DataProviders databaseProvider, StatementMap statementMap)

@@ -518,6 +518,16 @@ namespace HandStack.Web.ApiClient
             return result;
         }
 
+        private static string GetHasExceptionMessage(Dictionary<string, JToken>? transactionResult)
+        {
+            if (transactionResult != null && transactionResult.TryGetValue("HasException", out var hasException))
+            {
+                return (hasException?["ErrorMessage"]).ToStringSafe();
+            }
+
+            return string.Empty;
+        }
+
         private static void AddTransactionHeaders(RestRequest restRequest, IReadOnlyDictionary<string, string>? headers)
         {
             restRequest.AddHeader("Content-Type", "application/json");
@@ -675,7 +685,7 @@ namespace HandStack.Web.ApiClient
                     transactionObject.Inputs.Add(inputs);
 
                     var transactionResult = await TransactionDirect(GlobalConfiguration.BusinessServerUrl, transactionObject);
-                    result = (transactionResult?["HasException"]?["ErrorMessage"]).ToStringSafe();
+                    result = GetHasExceptionMessage(transactionResult);
                 }
             }
             catch (Exception exception)
@@ -743,7 +753,7 @@ namespace HandStack.Web.ApiClient
                         try
                         {
                             var transactionResult = await TransactionDirect(GlobalConfiguration.BusinessServerUrl, transactionObject);
-                            result = (transactionResult?["HasException"]?["ErrorMessage"]).ToStringSafe();
+                            result = GetHasExceptionMessage(transactionResult);
                         }
                         catch (Exception exception)
                         {
@@ -809,7 +819,7 @@ namespace HandStack.Web.ApiClient
                         try
                         {
                             var transactionResult = await TransactionDirect(GlobalConfiguration.BusinessServerUrl, transactionObject);
-                            result = (transactionResult?["HasException"]?["ErrorMessage"]).ToStringSafe();
+                            result = GetHasExceptionMessage(transactionResult);
                         }
                         catch (Exception exception)
                         {
