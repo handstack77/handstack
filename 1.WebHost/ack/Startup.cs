@@ -560,21 +560,12 @@ namespace ack
             services.AddCustomizedMvc(GlobalConfiguration.Modules);
 
             var homePath = new DirectoryInfo(GlobalConfiguration.EntryBasePath).Parent?.FullName.Replace("\\", "/");
+            HostHomeGuard.AcquireInstanceLock(homePath.ToStringSafe());
+
             var baseContractPath = PathExtensions.Combine(homePath.ToStringSafe(), "contracts");
             if (GlobalConfiguration.IsModulePurgeContract == true)
             {
-                if (Directory.Exists(baseContractPath) == true)
-                {
-                    foreach (var file in Directory.GetFiles(baseContractPath))
-                    {
-                        File.Delete(file);
-                    }
-
-                    foreach (var subdirectory in Directory.GetDirectories(baseContractPath))
-                    {
-                        Directory.Delete(subdirectory, true);
-                    }
-                }
+                HostHomeGuard.PurgeContracts(GlobalConfiguration.EntryBasePath, baseContractPath);
             }
 
             var validator = new ModuleLicenseValidator();

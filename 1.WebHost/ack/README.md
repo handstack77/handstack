@@ -60,6 +60,8 @@ curl "http://localhost:8421/stop?hostAccessID=<HOST_ACCESS_ID_HASH>"
 
 시작에 실패하면 종료 코드 `-1`을 반환합니다(Linux·Docker에서는 `255`). 잘못된 실행 인자, `appsettings.json` 누락·파싱 오류, 수신 포트 사용 중, 호스트 구성 예외가 해당합니다. 로거 구성 전의 실패는 표준 오류에 `프로그램 실행 중 오류가 발생했습니다: <예외 종류>: <메시지>`를 출력합니다. systemd `Restart=on-failure`, Docker `restart: on-failure`, `docker inspect`의 `ExitCode`로 시작 실패를 감지할 수 있습니다.
 
+같은 `HANDSTACK_HOME`(`EntryBasePath`의 부모 폴더)을 쓰는 `ack`·`rdy`는 한 번에 하나만 실행할 수 있습니다. 시작할 때 `HANDSTACK_HOME/ack.lock`을 배타적으로 열어 프로세스가 끝날 때까지 유지하며, 이미 열려 있으면 로그에 `[HostHomeGuard]` 오류를 남기고 시작에 실패합니다(종료 코드 `-1`). 프로세스가 죽으면 OS가 잠금을 해제하므로 파일이 남아 있어도 다시 시작할 수 있습니다. 포트만 달리해 여러 `ack`를 띄우려면 서로 다른 `HANDSTACK_HOME`(별도 `app` 폴더 구조)을 사용하세요. `AppSettings:IsModulePurgeContract`가 `true`이면 시작할 때 `HANDSTACK_HOME/contracts`의 내용을 비우는데, 대상이 `EntryBasePath/../contracts`와 정확히 같은 `contracts` 폴더가 아니거나 그 폴더가 심볼릭 링크·정션이거나 `HANDSTACK_HOME`이 파일 시스템 루트이면 아무것도 지우지 않고 시작에 실패합니다.
+
 ## 5) 환경설정
 
 기본 설정 파일:
