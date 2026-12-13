@@ -18,6 +18,10 @@ namespace wwwroot.Entity
     {
         public string AuthorizationKey { get; set; }
 
+        public List<string> AllowClientIP { get; set; }
+
+        public List<string> SecretServerUrls { get; set; }
+
         public string BusinessServerUrl { get; set; }
 
         public string SystemVaultKey { get; set; }
@@ -45,6 +49,8 @@ namespace wwwroot.Entity
         public ModuleConfig()
         {
             AuthorizationKey = "";
+            AllowClientIP = [];
+            SecretServerUrls = [];
             BusinessServerUrl = "";
             SystemVaultKey = "";
             ContractRequestPath = "";

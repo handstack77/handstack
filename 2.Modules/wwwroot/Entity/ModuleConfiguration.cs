@@ -9,6 +9,8 @@ namespace wwwroot.Entity
         public static string ModuleID = "wwwroot";
         public static string Version = "";
         public static string AuthorizationKey = "";
+        public static List<string> AllowClientIP = [];
+        public static List<string> SecretServerUrls = [];
         public static bool IsBundledWithHost = false;
         public static bool IsContractRequestPath = false;
         public static string ContractBasePath = "";

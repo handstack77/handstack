@@ -111,7 +111,7 @@ curl "http://localhost:8421/stop?hostAccessID=<HOST_ACCESS_ID_HASH>"
 환경 변수 오버라이드 예시:
 
 ```powershell
-$env:AppSettings__HostAccessID='CHANGE-ME'
+$env:AppSettings__HostAccessID='<16자 이상의 설치별 난수 값>'
 $env:AppSettings__RunningEnvironment='P'
 ```
 
@@ -297,6 +297,8 @@ $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
 
 - 이전 기본값의 해시(`HANDSTACK_HOSTACCESSID`의 SHA-256, 저장소에 공개돼 있던 값)는 더 이상 관리 API에서 통하지 않습니다. 기본 설정으로 운영하던 설치는 위 머신 ID 해시로 바꾸거나 설치별 값을 설정하세요. 키가 바뀌므로 이전 키로 발급한 BearerToken도 다시 발급해야 합니다.
 - `agent`는 `Targets[*].HostAccessID`가 비어 있으면 같은 방식으로 머신 ID에서 해시를 유도합니다.
+- 컨테이너와 운영 설치는 `HostAccessID`에 16자 이상의 설치별 난수 값을 지정하세요. 컨테이너에 값을 지정하지 않으면 머신 ID가 비어 있는 이미지에서는 키가 호스트명(거래 응답에 포함되는 값)에서 만들어져 외부에서 계산할 수 있습니다. `CHANGE-ME` 같은 예시 문자열도 그대로 키의 입력이 되므로 쓰지 마세요. 현재는 코드에서 강제하지 않습니다.
+- `/secrets` 규칙의 `MachineID`로 보내는 값(시작 로그의 `호스트 하드웨어 ID`)은 `HostAccessID` 해시와 다른 값입니다. 머신 ID(읽지 못하면 호스트명)에 `HANDSTACK_HARDWARE_ID:` 접두사를 붙인 SHA-256이며 `HostAccessID` 설정과 무관합니다. 이전 버전에서 `handstack-secrets.json`에 등록한 `MachineID`(`ManagementHost`와 규칙 키)는 새 값으로 바꿔야 합니다. 머신 ID가 비어 있는 컨테이너는 컨테이너를 다시 만들면 값이 바뀔 수 있습니다.
 
 #### 모듈 직접 호출 접근 제어
 

@@ -131,7 +131,7 @@ namespace rdy
             GlobalConfiguration.ProxyBasePath = appSettings["ProxyBasePath"].ToStringSafe("");
             GlobalConfiguration.IsAntiforgeryToken = appSettings["IsAntiforgeryToken"].ToStringSafe("false").ToBoolean();
 
-            GlobalConfiguration.HardwareID = GetHardwareID();
+            GlobalConfiguration.HardwareID = HostAccessKey.DeriveHardwareID(ReadMachineID, ReadHostName);
 
             environment.EnvironmentName = GlobalConfiguration.RunningEnvironment switch
             {
@@ -2410,61 +2410,6 @@ namespace rdy
         {
             var hostName = Environment.GetEnvironmentVariable("HOSTNAME");
             return string.IsNullOrWhiteSpace(hostName) == true ? Environment.MachineName : hostName;
-        }
-
-        protected string GetHardwareID()
-        {
-            var result = "HANDSTACK_HOSTACCESSID";
-
-            var isRunningInDocker = Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true";
-            if (isRunningInDocker == true)
-            {
-                result = GlobalConfiguration.HostAccessID;
-            }
-            else
-            {
-                if (GlobalConfiguration.HostAccessID == result)
-                {
-                    string? hostID = string.Empty;
-                    try
-                    {
-                        if (OperatingSystem.IsWindows())
-                        {
-                            hostID = GetWindowsHardwareID();
-                        }
-                        else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux) == true)
-                        {
-                            hostID = GetLinuxHardwareID();
-                        }
-                        else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX) == true)
-                        {
-                            hostID = GetMacHardwareID();
-                        }
-                    }
-                    catch
-                    {
-                        if (string.IsNullOrWhiteSpace(hostID))
-                        {
-                            hostID = Environment.GetEnvironmentVariable("HOSTNAME");
-                        }
-
-                        if (string.IsNullOrWhiteSpace(hostID))
-                        {
-                            hostID = Environment.MachineName;
-                        }
-
-                        Log.Logger.Information("[{LogCategory}] " + $"HardwareID 확인 폴백", $"Startup/GetHostAccessID");
-                    }
-
-                    result = string.IsNullOrWhiteSpace(hostID) == false ? hostID : GlobalConfiguration.HostAccessID;
-                }
-                else
-                {
-                    result = GlobalConfiguration.HostAccessID;
-                }
-            }
-
-            return result;
         }
 
         [System.Runtime.Versioning.SupportedOSPlatform("windows")]

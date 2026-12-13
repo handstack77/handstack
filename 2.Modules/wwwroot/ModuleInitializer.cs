@@ -4,6 +4,7 @@ using System.Linq;
 
 using HandStack.Core.ExtensionMethod;
 using HandStack.Web;
+using HandStack.Web.Authorization;
 using HandStack.Web.Entity;
 using HandStack.Web.Extensions;
 using HandStack.Web.Modules;
@@ -50,7 +51,16 @@ namespace wwwroot
                         var moduleConfig = moduleConfigJson.ModuleConfig;
                         ModuleConfiguration.ModuleID = moduleConfigJson.ModuleID;
                         ModuleConfiguration.Version = moduleConfigJson.Version;
-                        ModuleConfiguration.AuthorizationKey = !string.IsNullOrWhiteSpace(moduleConfig.AuthorizationKey) ? moduleConfig.AuthorizationKey : GlobalConfiguration.SystemID + GlobalConfiguration.RunningEnvironment + GlobalConfiguration.HostName;
+                        ModuleConfiguration.AuthorizationKey = ModuleAuthorization.ResolveAuthorizationKey(moduleConfig.AuthorizationKey);
+                        ModuleConfiguration.AllowClientIP = (moduleConfig.AllowClientIP ?? [])
+                            .Where(p => string.IsNullOrWhiteSpace(p) == false)
+                            .Select(p => p.Trim())
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToList();
+                        ModuleConfiguration.SecretServerUrls = (moduleConfig.SecretServerUrls ?? [])
+                            .Where(p => string.IsNullOrWhiteSpace(p) == false)
+                            .Select(p => p.Trim())
+                            .ToList();
                         ModuleConfiguration.FileSyncTokens = moduleConfig.FileSyncTokens?
                             .Where(p => !string.IsNullOrWhiteSpace(p))
                             .Select(p => p.Trim())

@@ -75,6 +75,26 @@ namespace Ack.Tests
 
         [Theory]
         [InlineData(null)]
+        [InlineData("HANDSTACK_HOSTACCESSID")]
+        [InlineData("fixture-installation-secret")]
+        public void HardwareIdNeverEqualsTheHostAccessKey(string? configured)
+        {
+            var key = HostAccessKey.Derive(configured, () => "fixture-machine", Fail);
+            var hardwareID = HostAccessKey.DeriveHardwareID(() => "fixture-machine", Fail);
+
+            Assert.NotEqual(key, hardwareID);
+            Assert.Equal(Sha256Hex("HANDSTACK_HARDWARE_ID:fixture-machine"), hardwareID);
+        }
+
+        [Fact]
+        public void HardwareIdFallsBackToHostNameAndThenToARandomValue()
+        {
+            Assert.Equal(Sha256Hex("HANDSTACK_HARDWARE_ID:fixture-host"), HostAccessKey.DeriveHardwareID(() => "", () => "fixture-host"));
+            Assert.NotEqual(HostAccessKey.DeriveHardwareID(() => null, () => null), HostAccessKey.DeriveHardwareID(() => null, () => null));
+        }
+
+        [Theory]
+        [InlineData(null)]
         [InlineData(" ")]
         [InlineData("HANDSTACK_HOSTACCESSID")]
         public void NoUsableIdentifierYieldsEmptyKeyInsteadOfAPublicConstant(string? hostName)

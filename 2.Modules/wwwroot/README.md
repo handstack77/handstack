@@ -49,6 +49,7 @@
 - `ModuleLogFilePath`: 정적/동기화 모듈 로그 위치
 - `CreateIDPolicy`: `GET`/`POST /wwwroot/api/index/create-id` GlobalID 발급 접근 정책
 - `DevAutoSignIn`: GET 개발 자동 로그인에 사용할 고정 테스트 계정. POST 개발 로그인 요청은 이 값 대신 본문의 사용자 정보를 사용합니다.
+- `AuthorizationKey` / `AllowClientIP` / `SecretServerUrls`: `get-secret` 접근 제어와 허용할 시크릿 서버 목록입니다([Secret 조회](#secret-조회)).
 
 ### 정적 경로의 대소문자 보정
 
@@ -144,6 +145,14 @@ CSS/JS 분기 비교는 대소문자를 구분하므로 파일 확장자는 소�
 - `Enabled`: `true`면 정책을 강제합니다. 기본값은 `false`입니다.
 - `AllowedScreens`: 로그인·로그아웃처럼 인증 전에 발급이 필요한 화면 ID 목록입니다. 여기에 등록한 화면은 사용자·토큰 권한 검증 없이 발급할 수 있습니다.
 - `AuthorizationKeys`: 서버 간 호출 키와 허용 원격 IP 목록입니다. 요청의 `AuthorizationKey` 헤더와 접속 IP가 모두 일치해야 합니다. `Key`는 현재 요구사항에 따라 원문으로 저장되므로 설정 파일의 접근 권한을 제한해야 합니다.
+
+### Secret 조회
+
+`GET /wwwroot/api/index/get-secret?keyName=<키>`는 서버가 `{baseUrl}/secrets/{keyName}`을 호출해 값을 돌려줍니다. 비밀값이 평문으로 나갈 수 있으므로 다음 조건을 적용하며, 맞지 않으면 `400`입니다.
+
+- 호출자: 같은 PC에서 프록시 헤더 없이 들어온 요청, `AuthorizationKey` 헤더 일치, `AllowClientIP`에 등록한 IP 중 하나여야 합니다. `AuthorizationKey`가 비면 다른 모듈처럼 `HostAccessID`에서 유도한 값을 씁니다([모듈 직접 호출 접근 제어](../../1.WebHost/ack/README.md#모듈-직접-호출-접근-제어)).
+- `baseUrl`: 생략하면 자기 서버(`http://localhost:{포트}`)입니다. 그 밖의 주소는 `SecretServerUrls`에 스킴·호스트·포트·경로가 같은 항목이 있어야 합니다. 요청의 `Host` 헤더는 쓰지 않고 리디렉션은 따라가지 않습니다.
+- 값을 받으려면 대상 서버의 `Security:ExposeSecretValues`가 `true`여야 합니다. `true`이면 `/secrets/{name}` 직접 호출에도 값이 노출되므로 접근 범위를 함께 제한하세요.
 
 ## 실행 흐름
 1. `ModuleInitializer`가 `SharedFileConfigPath`의 카탈로그를 읽어 공통 파일 목록을 메모리에 적재합니다.

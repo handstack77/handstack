@@ -9,6 +9,7 @@ using HandStack.Core;
 using HandStack.Core.ExtensionMethod;
 using HandStack.Web;
 using HandStack.Web.ApiClient;
+using HandStack.Web.Authorization;
 using HandStack.Web.Common;
 using HandStack.Web.Entity;
 using HandStack.Web.Extensions;
@@ -27,6 +28,7 @@ using Serilog;
 using Sqids;
 
 using wwwroot.Entity;
+using wwwroot.Extensions;
 
 namespace wwwroot.Areas.wwwroot.Controllers
 {
@@ -35,7 +37,7 @@ namespace wwwroot.Areas.wwwroot.Controllers
     [ApiController]
     public class IndexController(IMediator mediator, ILogger logger, IDistributedCache distributedCache, ISequentialIdGenerator sequentialIdGenerator, SqidsEncoder<int> sqids, IAntiforgery antiforgery) : BaseController
     {
-        private static readonly HttpClient SecretHttpClient = new() { Timeout = TimeSpan.FromSeconds(3) };
+        private static readonly HttpClient SecretHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(3) };
         private readonly IMediator mediator = mediator;
         private readonly ILogger logger = logger;
         private readonly IDistributedCache distributedCache = distributedCache;
@@ -322,16 +324,21 @@ namespace wwwroot.Areas.wwwroot.Controllers
         }
 
         [HttpGet("[action]")]
-        public async Task<string> GetSecret(string? baseUrl, string keyName)
+        public async Task<ActionResult<string>> GetSecret(string? baseUrl, string keyName)
         {
+            if (ModuleAuthorization.IsAllowed(HttpContext, ModuleConfiguration.AuthorizationKey, ModuleConfiguration.AllowClientIP) == false)
+            {
+                return BadRequest();
+            }
+
+            if (SecretServerPolicy.TryCreateRequestUri(baseUrl, keyName, GlobalConfiguration.ServerPort, ModuleConfiguration.SecretServerUrls, out var requestUri) == false)
+            {
+                logger.Warning("[{LogCategory}] 허용되지 않은 Secret 요청. KeyName: {KeyName}", "Index/GetSecret", keyName);
+                return BadRequest();
+            }
+
             try
             {
-                if (string.IsNullOrWhiteSpace(baseUrl))
-                {
-                    baseUrl = Request.GetBaseUrl();
-                }
-
-                var requestUri = $"{baseUrl}/secrets/{keyName}";
                 using var request = new HttpRequestMessage(HttpMethod.Get, requestUri);
 
                 request.Headers.Add("HandStack-MachineID", GlobalConfiguration.HardwareID);

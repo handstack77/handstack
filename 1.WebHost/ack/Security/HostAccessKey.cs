@@ -8,6 +8,8 @@ namespace ack.Security
     {
         public const string PlaceholderValue = "HANDSTACK_HOSTACCESSID";
 
+        private const string HardwareIDContext = "HANDSTACK_HARDWARE_ID";
+
         public static bool IsPlaceholder(string? configuredValue)
         {
             return string.IsNullOrWhiteSpace(configuredValue) == true
@@ -33,6 +35,12 @@ namespace ack.Security
             }
 
             return ToSha256Hex(hostID);
+        }
+
+        public static string DeriveHardwareID(Func<string?> machineIdProvider, Func<string?> hostNameProvider)
+        {
+            var hostID = ReadUsableIdentifier(machineIdProvider) ?? ReadUsableIdentifier(hostNameProvider);
+            return hostID == null ? CreateRandom() : ToSha256Hex($"{HardwareIDContext}:{hostID}");
         }
 
         public static string CreateRandom()
