@@ -12,6 +12,7 @@ PROJECTS=(
   "2.Modules/dbclient/dbclient.csproj"
   "2.Modules/graphclient/graphclient.csproj"
   "2.Modules/forwarder/forwarder.csproj"
+  "2.Modules/apibridge/apibridge.csproj"
   "2.Modules/function/function.csproj"
   "2.Modules/logger/logger.csproj"
   "2.Modules/repository/repository.csproj"

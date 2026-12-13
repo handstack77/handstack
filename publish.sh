@@ -241,6 +241,7 @@ module_projects=(
     "2.Modules/dbclient/dbclient.csproj:dbclient"
     "2.Modules/graphclient/graphclient.csproj:graphclient"
     "2.Modules/forwarder/forwarder.csproj:forwarder"
+    "2.Modules/apibridge/apibridge.csproj:apibridge"
     "2.Modules/function/function.csproj:function"
     "2.Modules/logger/logger.csproj:logger"
     "2.Modules/repository/repository.csproj:repository"

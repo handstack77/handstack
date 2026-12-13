@@ -139,6 +139,8 @@ dotnet build -p:Optimize=%optimize_flag% %symbol_options% --configuration %confi
 if errorlevel 1 goto :error
 dotnet build -p:Optimize=%optimize_flag% %symbol_options% --configuration %configuration_mode% 2.Modules\forwarder\forwarder.csproj --output "%publish_path%\handstack\modules\forwarder"
 if errorlevel 1 goto :error
+dotnet build -p:Optimize=%optimize_flag% %symbol_options% --configuration %configuration_mode% 2.Modules\apibridge\apibridge.csproj --output "%publish_path%\handstack\modules\apibridge"
+if errorlevel 1 goto :error
 dotnet build -p:Optimize=%optimize_flag% %symbol_options% --configuration %configuration_mode% 2.Modules\function\function.csproj --output "%publish_path%\handstack\modules\function"
 if errorlevel 1 goto :error
 dotnet build -p:Optimize=%optimize_flag% %symbol_options% --configuration %configuration_mode% 2.Modules\logger\logger.csproj --output "%publish_path%\handstack\modules\logger"

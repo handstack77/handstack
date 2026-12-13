@@ -36,18 +36,19 @@
 - `2.Modules/function`, `command`, `prompter`: 각각 Node/C#/Python 함수, CLI/Web 명령, LLM 프롬프트 계약을 실행한다.
 - `2.Modules/repository`, `logger`: 파일 저장소와 공통 로그 수집 기능을 제공한다.
 - `2.Modules/forwarder`: 화이트리스트 기반 HTTP 포워드 프록시다.
+- `2.Modules/apibridge`: .NET 파일 기반 앱 API 서버를 등록·시작·중지·상태 감시하고, 거래(`A`)와 직접 중개(`/apibridge/api/relay/{serverID}/...`)로 요청·응답을 전달한다.
 - `3.Infrastructure/HandStack.Core|Data|Web`: 공통 확장, 데이터 접근, `GlobalConfiguration`과 모듈 계약을 제공한다. 소비 프로젝트는 기본적으로 `3.Infrastructure/Assemblies/{Debug|Release}`의 DLL을 참조한다.
 - `4.Tool/CLI`: `handstack`, `handsonapp`, `bundling`, `edgeproxy`, `dbplatform`, `dotnet-installer`, `ports`, `updater`, `publish-package` 등 개발·운영·배포 도구를 포함한다.
-- `5.Test`: 보안 경계 회귀를 지키는 호스트 3개(ack, agent, deploy)·모듈 3개(dbclient, forwarder, logger)의 xUnit 테스트 프로젝트. 전체 실행은 `./5.Test/Test.ps1`, 범위와 환경 의존성은 `5.Test/README.md`에서 확인한다.
+- `5.Test`: 보안 경계 회귀를 지키는 호스트 3개(ack, agent, deploy)·모듈 5개(apibridge, dbclient, forwarder, graphclient, logger)의 xUnit 테스트 프로젝트. 전체 실행은 `./5.Test/Test.ps1`, 범위와 환경 의존성은 `5.Test/README.md`에서 확인한다.
 
 ## 핵심 아키텍처
 - `ack/Program.cs`는 기본 `appsettings.json`, `ACK_ENVIRONMENT`에 따른 환경별 JSON, 환경 변수를 합치고 `--modules` 또는 `AppSettings:LoadModules`로 로드 대상을 결정한다. `--modules`를 주면 기본 목록을 대체한다. 실행 OS에 맞는 `appsettings.{windows|linux|macos}.json`은 기본 파일 직후에 시작할 때 한 번만 병합하며(배열은 교체), 모듈은 `module.{os}.json`을 `ModuleConfigurationManager`와 각 `ModuleInitializer`가 같은 규칙으로 병합한다. 병합 함수는 `HandStack.Web/PlatformSettings.cs`다.
 - `Startup.ConfigureServices`가 `LoadModuleBasePath`를 해석하고 `ServiceCollectionExtensions.AddModules()`를 호출한다. `ModuleConfigurationManager`는 선택된 이름과 일치하는 `../modules/<module>/module.json`을 읽고, `ack`는 해당 폴더의 DLL을 `AssemblyLoadContext`로 로드한다.
 - 각 DLL에서 `IModuleInitializer` 구현을 찾아 `ConfigureServices`를 호출하고 DI에 등록한 뒤, `Startup.Configure`에서 각 모듈의 `Configure`를 호출한다. MVC 컨트롤러는 ApplicationPart로 합성된다. 런타임 설정 반영을 지원하는 모듈은 `IModuleRuntimeConfiguration`도 구현할 수 있다.
 - `rdy`도 `module.json`을 읽고 `command`, `dbclient`, `function`, `graphclient`, `logger`, `prompter`, `repository`, `transact`, `wwwroot`의 정적 어셈블리를 우선 연결한다. `AppSettings:LoadModules`에 있으나 정적 사전에 없는 모듈은 `ack`와 같이 모듈 디렉터리의 DLL을 `AssemblyLoadContext.Default`로 동적 로드한다.
-- 기본 업무 흐름은 `브라우저/화면 -> wwwroot -> /transact/api/transaction/execute -> 실행 모듈`이다. `transact/module.json`의 기본 라우팅은 `D -> dbclient`, `G -> graphclient`, `F -> function`, `C -> command`, `P -> prompter`이며 `W`는 `WorkflowController` 내부 오케스트레이션이다.
+- 기본 업무 흐름은 `브라우저/화면 -> wwwroot -> /transact/api/transaction/execute -> 실행 모듈`이다. `transact/module.json`의 기본 라우팅은 `D -> dbclient`, `G -> graphclient`, `F -> function`, `C -> command`, `P -> prompter`, `A -> apibridge`이며 `W`는 `WorkflowController` 내부 오케스트레이션이다.
 - 계약 자산은 소스에서 주로 `2.Modules/*/Contracts`에 있고 빌드 결과의 모듈 폴더에 포함된다. 실행 시 모듈 설정과 `IsCopyContract`/`IsPurgeContract` 정책에 따라 `%HANDSTACK_HOME%/contracts`와 `%HANDSTACK_HOME%/modules/*`를 사용한다.
-- 기본 `ack/appsettings.json`의 로드 모듈은 `wwwroot`, `transact`, `dbclient`, `graphclient`, `function`, `command`, `prompter`, `repository`, `logger`, `forwarder`다.
+- 기본 `ack/appsettings.json`의 로드 모듈은 `wwwroot`, `transact`, `dbclient`, `graphclient`, `function`, `command`, `prompter`, `repository`, `logger`, `forwarder`, `apibridge`다.
 
 ## 권장 읽기 순서
 1. `README.md`, `SUMMARY.md`, `handstack.sln`
@@ -72,9 +73,9 @@
 - 배포 후 제어: `handstack start --ack=%HANDSTACK_HOME%/app/ack.exe --arguments="--port=8421"`, `handstack stop --port=8421`
 
 ## 빌드·배포 스크립트의 현재 범위
-- `build.ps1`은 `ack`를 가장 먼저 빌드한 뒤 10개 모듈(`forwarder` 포함), `agent/deploy/forbes`, 9개 CLI를 빌드한다(모듈 PostBuild가 `HANDSTACK_HOME/app`의 DLL과 겹치는 파일을 지우므로 `ack`가 먼저여야 빈 HOME의 첫 빌드부터 같은 산출물이 나온다). `rdy`, `excludedportrange`, `node-cli`는 별도 검증이 필요하다.
-- OS별 스크립트 목록은 현재 완전히 같지 않다. `build.sh`와 `build.bat`은 `forwarder`를 포함하지만 `publish-package`를 제외한다. `ack`는 요청한 모듈이 로드되지 않으면 시작하지 않으므로 기본 `LoadModules`의 모듈은 모두 빌드되어야 한다. 스크립트를 수정할 때 `.ps1/.bat/.sh`의 의도된 동등성을 함께 검토한다.
-- `publish.ps1`은 `ack`, 10개 모듈 전체, `bundling/dotnet-installer/edgeproxy/dbplatform/handsonapp/updater/handstack/ports/publish-package`를 패키징한다. `agent`, `deploy`, `forbes` 구문은 주석 상태이며 `rdy`, `excludedportrange`, `node-cli`도 포함하지 않는다.
+- `build.ps1`은 `ack`를 가장 먼저 빌드한 뒤 11개 모듈(`forwarder`, `apibridge` 포함), `agent/deploy/forbes`, 9개 CLI를 빌드한다(모듈 PostBuild가 `HANDSTACK_HOME/app`의 DLL과 겹치는 파일을 지우므로 `ack`가 먼저여야 빈 HOME의 첫 빌드부터 같은 산출물이 나온다). `rdy`, `excludedportrange`, `node-cli`는 별도 검증이 필요하다.
+- OS별 스크립트 목록은 현재 완전히 같지 않다. `build.sh`와 `build.bat`은 `forwarder`, `apibridge`를 포함하지만 `publish-package`를 제외한다. `ack`는 요청한 모듈이 로드되지 않으면 시작하지 않으므로 기본 `LoadModules`의 모듈은 모두 빌드되어야 한다. 스크립트를 수정할 때 `.ps1/.bat/.sh`의 의도된 동등성을 함께 검토한다.
+- `publish.ps1`은 `ack`, 11개 모듈 전체, `bundling/dotnet-installer/edgeproxy/dbplatform/handsonapp/updater/handstack/ports/publish-package`를 패키징한다. `agent`, `deploy`, `forbes` 구문은 주석 상태이며 `rdy`, `excludedportrange`, `node-cli`도 포함하지 않는다.
 - `publish.bat`/`publish.sh`는 현재 `publish-package`를 포함하지 않는다. 배포 검증은 실제 대상 OS의 스크립트를 기준으로 하고, 다른 변형과 차이가 의도된 것인지 기록한다.
 - `publish.*`는 대상 publish 디렉터리를 먼저 지우고, 빌드 과정은 `HANDSTACK_HOME/contracts`와 모듈/도구 출력에도 영향을 줄 수 있다. 실행 전 절대 경로와 사용자 변경 유무를 확인한다.
 
@@ -111,6 +112,7 @@
 - 정적/계약 동기화 호스트는 `1.WebHost/forbes/README.md`
 - 함수 모듈은 `2.Modules/function/README.md`
 - 프록시 모듈은 `2.Modules/forwarder/README.md`
+- 파일 기반 앱 API 서버 관제·중개 모듈은 `2.Modules/apibridge/README.md`
 - CLI 명령은 `4.Tool/CLI/handstack/README.md`
 
 ## 연계 문서 자동 동기화

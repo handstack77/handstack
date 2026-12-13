@@ -36,6 +36,7 @@ RUN mkdir -p /opt/seed/handstack/app \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/logger/logger.csproj" --output /opt/seed/handstack/modules/logger \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/repository/repository.csproj" --output /opt/seed/handstack/modules/repository \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/forwarder/forwarder.csproj" --output /opt/seed/handstack/modules/forwarder \
+    && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/apibridge/apibridge.csproj" --output /opt/seed/handstack/modules/apibridge \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/transact/transact.csproj" --output /opt/seed/handstack/modules/transact \
     && dotnet build -p:Optimize=$OPTIMIZE_FLAG --configuration "$CONFIGURATION_MODE" "2.Modules/wwwroot/wwwroot.csproj" --output /opt/seed/handstack/modules/wwwroot
 

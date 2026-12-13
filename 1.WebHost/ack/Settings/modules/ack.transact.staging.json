@@ -63,16 +63,19 @@
             "HDS|*|F|D": "https://staging.example-domain.com/function/api/execution",
             "HDS|*|C|D": "https://staging.example-domain.com/command/api/execution",
             "HDS|*|P|D": "https://staging.example-domain.com/prompter/api/query",
+            "HDS|*|A|D": "https://staging.example-domain.com/apibridge/api/execution",
             "HDS|*|D|P": "https://staging.example-domain.com/dbclient/api/query",
             "HDS|*|G|P": "https://staging.example-domain.com/graphclient/api/query",
             "HDS|*|F|P": "https://staging.example-domain.com/function/api/execution",
             "HDS|*|C|P": "https://staging.example-domain.com/command/api/execution",
             "HDS|*|P|P": "https://staging.example-domain.com/prompter/api/query",
+            "HDS|*|A|P": "https://staging.example-domain.com/apibridge/api/execution",
             "HDS|*|D|T": "https://staging.example-domain.com/dbclient/api/query",
             "HDS|*|G|T": "https://staging.example-domain.com/graphclient/api/query",
             "HDS|*|F|T": "https://staging.example-domain.com/function/api/execution",
             "HDS|*|C|T": "https://staging.example-domain.com/command/api/execution",
-            "HDS|*|P|T": "https://staging.example-domain.com/prompter/api/query"
+            "HDS|*|P|T": "https://staging.example-domain.com/prompter/api/query",
+            "HDS|*|A|T": "https://staging.example-domain.com/apibridge/api/execution"
         },
         "EventAction": [],
         "SubscribeAction": [

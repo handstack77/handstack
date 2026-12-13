@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ABR</project>
+        <transaction>ABR010</transaction>
+        <use>Y</use>
+        <desc>apibridge 파일 기반 앱 API 서버 관제</desc>
+    </header>
+    <commands>
+        <management id="LA01" seq="0" action="list" desc="서버 목록">
+            <output type="Grid" />
+        </management>
+        <management id="GA01" seq="0" action="status" server="{@ServerID}" desc="서버 상태">
+            <output type="Form" />
+            <param id="@ServerID" type="String" length="64" value="NULL" required="true" />
+        </management>
+        <management id="GA02" seq="0" action="logs" server="{@ServerID}" desc="서버 로그">
+            <output type="Grid" />
+            <param id="@ServerID" type="String" length="64" value="NULL" required="true" />
+            <param id="@Source" type="String" length="10" value="console" />
+            <param id="@Lines" type="Int32" length="-1" value="200" />
+        </management>
+        <management id="MA01" seq="0" action="start" server="{@ServerID}" desc="서버 시작">
+            <output type="Form" />
+            <param id="@ServerID" type="String" length="64" value="NULL" required="true" />
+        </management>
+        <management id="MA02" seq="0" action="stop" server="{@ServerID}" desc="서버 중지">
+            <output type="Form" />
+            <param id="@ServerID" type="String" length="64" value="NULL" required="true" />
+        </management>
+        <management id="MA03" seq="0" action="restart" server="{@ServerID}" desc="서버 재시작">
+            <output type="Form" />
+            <param id="@ServerID" type="String" length="64" value="NULL" required="true" />
+        </management>
+        <management id="MA04" seq="0" action="drain" server="{@ServerID}" desc="트래픽 빼기">
+            <output type="Form" />
+            <param id="@ServerID" type="String" length="64" value="NULL" required="true" />
+        </management>
+        <management id="MA05" seq="0" action="resume" server="{@ServerID}" desc="트래픽 복구">
+            <output type="Form" />
+            <param id="@ServerID" type="String" length="64" value="NULL" required="true" />
+        </management>
+    </commands>
+</mapper>

@@ -63,16 +63,19 @@
             "HDS|*|F|D": "https://app.example-domain.com/function/api/execution",
             "HDS|*|C|D": "https://app.example-domain.com/command/api/execution",
             "HDS|*|P|D": "https://app.example-domain.com/prompter/api/query",
+            "HDS|*|A|D": "https://app.example-domain.com/apibridge/api/execution",
             "HDS|*|D|P": "https://app.example-domain.com/dbclient/api/query",
             "HDS|*|G|P": "https://app.example-domain.com/graphclient/api/query",
             "HDS|*|F|P": "https://app.example-domain.com/function/api/execution",
             "HDS|*|C|P": "https://app.example-domain.com/command/api/execution",
             "HDS|*|P|P": "https://app.example-domain.com/prompter/api/query",
+            "HDS|*|A|P": "https://app.example-domain.com/apibridge/api/execution",
             "HDS|*|D|T": "https://app.example-domain.com/dbclient/api/query",
             "HDS|*|G|T": "https://app.example-domain.com/graphclient/api/query",
             "HDS|*|F|T": "https://app.example-domain.com/function/api/execution",
             "HDS|*|C|T": "https://app.example-domain.com/command/api/execution",
-            "HDS|*|P|T": "https://app.example-domain.com/prompter/api/query"
+            "HDS|*|P|T": "https://app.example-domain.com/prompter/api/query",
+            "HDS|*|A|T": "https://app.example-domain.com/apibridge/api/execution"
         },
         "EventAction": [],
         "SubscribeAction": [

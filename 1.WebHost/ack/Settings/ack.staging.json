@@ -27,7 +27,8 @@
             "prompter",
             "repository",
             "logger",
-            "forwarder"
+            "forwarder",
+            "apibridge"
         ],
         "ModuleConfigurationUrl": [
         ],

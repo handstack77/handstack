@@ -323,6 +323,7 @@ try {
         @{ Project = '2.Modules/dbclient/dbclient.csproj'; Name = 'dbclient' }
         @{ Project = '2.Modules/graphclient/graphclient.csproj'; Name = 'graphclient' }
         @{ Project = '2.Modules/forwarder/forwarder.csproj'; Name = 'forwarder' }
+        @{ Project = '2.Modules/apibridge/apibridge.csproj'; Name = 'apibridge' }
         @{ Project = '2.Modules/function/function.csproj'; Name = 'function' }
         @{ Project = '2.Modules/logger/logger.csproj'; Name = 'logger' }
         @{ Project = '2.Modules/repository/repository.csproj'; Name = 'repository' }

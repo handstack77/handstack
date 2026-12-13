@@ -1,0 +1,44 @@
+{
+    "ModuleID": "apibridge",
+    "Name": "apibridge",
+    "IsBundledWithHost": false,
+    "Version": "1.0.0",
+    "ModuleConfig": {
+        "SystemID": "HANDSTACK",
+        "AuthorizationKey": "",
+        "BusinessServerUrl": "http://dev.example-domain.com/transact/api/transaction/execute",
+        "IsLogServer": false,
+        "LogServerUrl": "http://dev.example-domain.com/logger/api/log/insert",
+        "IsTransactionLogging": false,
+        "ModuleLogFilePath": "../log/apibridge/module.log",
+        "IsContractFileWatching": true,
+        "ContractBasePath": [
+            "../contracts/apibridge"
+        ],
+        "ServerDefinitionPath": "../contracts/apibridge/servers",
+        "ServerBasePath": "../apiservers",
+        "StateBasePath": "../tmp/apibridge/state",
+        "ServerLogBasePath": "../log/apibridge/servers",
+        "DotNetExecutablePath": "dotnet",
+        "HealthCheckIntervalSeconds": 10,
+        "HealthCheckTimeoutSeconds": 3,
+        "DefaultRequestTimeoutSeconds": 30,
+        "MaxRequestTimeoutSeconds": 300,
+        "MaxResponseBytes": 10485760,
+        "BuildTimeoutSeconds": 300,
+        "MaxLogLines": 2000,
+        "TransactionManagementActions": [
+            "list",
+            "status",
+            "logs",
+            "start",
+            "stop",
+            "restart",
+            "drain",
+            "resume"
+        ],
+        "AllowClientIP": [],
+        "EventAction": [],
+        "SubscribeAction": []
+    }
+}

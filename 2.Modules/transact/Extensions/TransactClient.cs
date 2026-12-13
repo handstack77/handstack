@@ -122,6 +122,7 @@ namespace transact.Extensions
             {
                 switch (transactionInfo.CommandType)
                 {
+                    case "A":
                     case "C":
                     case "D":
                     case "F":

@@ -1,0 +1,28 @@
+{
+    "ServerID": "todo-api",
+    "Name": "할 일 API 예제",
+    "Use": true,
+    "ManagementMode": "Process",
+    "LaunchType": "Source",
+    "WorkingDirectory": "../modules/apibridge/Templates/todo-api",
+    "SourceFile": "api.cs",
+    "ExecutablePath": "",
+    "Arguments": "",
+    "BindAddress": "127.0.0.1",
+    "Port": 5180,
+    "BaseUrl": "",
+    "Environment": {
+        "ASPNETCORE_ENVIRONMENT": "Production"
+    },
+    "AdminToken": "change-this-admin-token",
+    "AutoStart": false,
+    "RestartPolicy": "OnFailure",
+    "MaxRestartCount": 5,
+    "StartTimeoutSeconds": 120,
+    "StopTimeoutSeconds": 30,
+    "RequestTimeoutSeconds": 30,
+    "RelayPathPrefixes": [
+        "/api/"
+    ],
+    "Comment": "apibridge 최적화 템플릿 실행 예제. 운영에서는 AdminToken을 바꾸고 WorkingDirectory를 서버 배포 위치로 지정합니다."
+}

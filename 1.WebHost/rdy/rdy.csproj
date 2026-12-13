@@ -76,6 +76,7 @@
     </ItemGroup>
 
     <ItemGroup Label="static modules">
+        <ProjectReference Include="$(HANDSTACK_SRC)/2.Modules/apibridge/apibridge.csproj" />
         <ProjectReference Include="$(HANDSTACK_SRC)/2.Modules/command/command.csproj" />
         <ProjectReference Include="$(HANDSTACK_SRC)/2.Modules/dbclient/dbclient.csproj" />
         <ProjectReference Include="$(HANDSTACK_SRC)/2.Modules/function/function.csproj" />

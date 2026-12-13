@@ -1,0 +1,81 @@
+@host = http://localhost:8421
+@serverID = todo-api
+
+### 서버 목록
+GET {{host}}/apibridge/api/server/list
+
+### 서버 상태
+GET {{host}}/apibridge/api/server/status?serverID={{serverID}}
+
+### 서버 시작 (LaunchType=Source는 첫 빌드에 시간이 걸립니다)
+POST {{host}}/apibridge/api/server/start?serverID={{serverID}}
+
+### 트래픽 빼기
+POST {{host}}/apibridge/api/server/drain?serverID={{serverID}}
+
+### 트래픽 복구
+POST {{host}}/apibridge/api/server/resume?serverID={{serverID}}
+
+### 서버 로그 (source=console|app)
+GET {{host}}/apibridge/api/server/logs?serverID={{serverID}}&lines=50&source=app
+
+### 직접 중개: 목록
+GET {{host}}/apibridge/api/relay/{{serverID}}/api/todos
+
+### 직접 중개: 등록
+POST {{host}}/apibridge/api/relay/{{serverID}}/api/todos
+Content-Type: application/json; charset=utf-8
+
+{ "title": "apibridge 중개 등록" }
+
+### 직접 중개: 관리 경로는 403
+GET {{host}}/apibridge/api/relay/{{serverID}}/admin/status
+
+### 거래(CommandType A): HDS/TST/TST030 IA01 등록
+POST {{host}}/transact/api/transaction/execute
+Content-Type: application/json; charset=utf-8
+
+{
+    "accessToken": "",
+    "action": "SYN",
+    "kind": "BIZ",
+    "clientTag": "HANDSTACK|localhost|http|D",
+    "loadOptions": { "encryptionType": "P", "encryptionKey": "P", "platform": "http" },
+    "requestID": "APIBRIDGE-HTTP-IA01",
+    "version": "001",
+    "environment": "D",
+    "system": {
+        "programID": "HDS",
+        "moduleID": "apibridge",
+        "version": "1.0.0",
+        "routes": [ { "systemID": "HANDSTACK", "requestTick": 0 } ],
+        "localeID": "ko-KR",
+        "hostName": "localhost",
+        "pathName": "/",
+        "deviceID": "http"
+    },
+    "interface": { "devicePlatform": "browser", "interfaceID": "WEB", "sourceIP": "127.0.0.1", "sourcePort": 0, "sourceMAC": "", "connectionType": "4g", "timeout": 180000 },
+    "transaction": {
+        "globalID": "APIBRIDGE-HTTP-IA01",
+        "businessID": "TST",
+        "transactionID": "TST030",
+        "functionID": "IA01",
+        "commandType": "A",
+        "simulationType": "P",
+        "terminalGroupID": "",
+        "operatorID": "http",
+        "screenID": "TST030",
+        "startTraceID": "",
+        "dataFormat": "J",
+        "compressionYN": "N"
+    },
+    "payLoad": {
+        "property": {},
+        "dataMapInterface": "Row|Form",
+        "dataMapCount": [ 1 ],
+        "dataMapSet": [ [ { "id": "Title", "value": "거래로 등록한 할 일" } ] ]
+    }
+}
+
+### 서버 중지
+POST {{host}}/apibridge/api/server/stop?serverID={{serverID}}

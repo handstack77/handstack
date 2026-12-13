@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>TST</project>
+        <transaction>TST030</transaction>
+        <server>todo-api</server>
+        <use>Y</use>
+        <timeout>30</timeout>
+        <desc>todo-api 파일 기반 앱 중개 예제</desc>
+    </header>
+    <commands>
+        <request id="LA01" seq="0" use="Y" desc="할 일 목록 조회">
+            <method>GET</method>
+            <path>/api/todos</path>
+            <querystrings>
+                <value id="q">{@Keyword}</value>
+            </querystrings>
+            <output type="Grid" path="" />
+            <param id="@Keyword" type="String" length="100" value="NULL" />
+        </request>
+        <request id="GA01" seq="0" use="Y" desc="할 일 한 건 조회">
+            <method>GET</method>
+            <path>/api/todos/{@TodoID}</path>
+            <output type="Form" path="" />
+            <param id="@TodoID" type="Int32" length="-1" value="NULL" required="true" />
+        </request>
+        <request id="IA01" seq="0" use="Y" desc="할 일 등록">
+            <method>POST</method>
+            <path>/api/todos</path>
+            <body type="json">{ "title": {#Title} }</body>
+            <output type="Form" path="" />
+            <param id="@Title" type="String" length="200" value="NULL" required="true" />
+        </request>
+        <request id="UA01" seq="0" use="Y" desc="할 일 완료 처리">
+            <method>PUT</method>
+            <path>/api/todos/{@TodoID}/done</path>
+            <output type="Form" path="" />
+            <param id="@TodoID" type="Int32" length="-1" value="NULL" required="true" />
+        </request>
+        <request id="DA01" seq="0" use="Y" desc="할 일 삭제">
+            <method>DELETE</method>
+            <path>/api/todos/{@TodoID}</path>
+            <output type="Form" path="" />
+            <param id="@TodoID" type="Int32" length="-1" value="NULL" required="true" />
+        </request>
+    </commands>
+</mapper>

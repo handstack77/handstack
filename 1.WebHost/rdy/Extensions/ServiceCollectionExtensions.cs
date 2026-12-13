@@ -21,6 +21,7 @@ namespace rdy.Extensions
 
         private static readonly Dictionary<string, Assembly> staticModuleAssemblies = new()
         {
+            ["apibridge"] = typeof(global::apibridge.ModuleInitializer).Assembly,
             ["command"] = typeof(global::command.ModuleInitializer).Assembly,
             ["dbclient"] = typeof(global::dbclient.ModuleInitializer).Assembly,
             ["function"] = typeof(global::function.ModuleInitializer).Assembly,
