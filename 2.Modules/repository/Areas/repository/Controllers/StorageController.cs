@@ -217,7 +217,7 @@ namespace repository.Controllers
                 return BadRequest(jsonContentResult.Message);
             }
 
-            if (IsSafeFileName(changeFileName) == false)
+            if (StoragePathGuard.IsSafeFileName(changeFileName) == false)
             {
                 jsonContentResult.Message = "UpdateFileName 변경할 파일명 확인 필요";
                 return BadRequest(jsonContentResult.Message);
@@ -550,6 +550,14 @@ namespace repository.Controllers
             if (IsSafeRelativePath(customPath1) == false || IsSafeRelativePath(customPath2) == false || IsSafeRelativePath(customPath3) == false)
             {
                 result.Message = "UploadFile CustomPath 요청 정보 확인 필요";
+                return Content(JsonConvert.SerializeObject(result), "application/json");
+            }
+
+            var clientFileName = Request.HasFormContentType == true ? file?.FileName : WebUtility.UrlDecode(Request.Headers["X-File-Name"].ToString());
+            if (HasUnsafeFileName(saveFileName, clientFileName) == true)
+            {
+                logger.Warning("[{LogCategory}] 허용되지 않는 업로드 파일명, RepositoryID: {RepositoryID}, FileName: {FileName}, ClientFileName: {ClientFileName}", "StorageController/UploadFile", repositoryID, saveFileName, clientFileName);
+                result.Message = "UploadFile 파일명 확인 필요";
                 return Content(JsonConvert.SerializeObject(result), "application/json");
             }
 
@@ -1336,6 +1344,23 @@ namespace repository.Controllers
             {
                 ArgumentNullException.ThrowIfNull(files);
 
+                string?[] fileNames = [saveFileName, .. files.Select(p => p?.FileName)];
+                if (HasUnsafeFileName(fileNames) == true)
+                {
+                    logger.Warning("[{LogCategory}] 허용되지 않는 업로드 파일명, RepositoryID: {RepositoryID}, FileNames: {@FileNames}", "StorageController/UploadFiles", repositoryID, fileNames);
+                    if (responseType == "json")
+                    {
+                        result.Message = "UploadFiles 파일명 확인 필요";
+                        return Content(JsonConvert.SerializeObject(result), "application/json");
+                    }
+
+                    stringBuilder.AppendLine(scriptStart);
+                    stringBuilder.AppendLine("alert('업로드 파일명을 확인해야 합니다');");
+                    stringBuilder.AppendLine("history.go(-1);");
+                    stringBuilder.AppendLine(scriptEnd);
+                    return Content(stringBuilder.ToString(), "text/html", Encoding.UTF8);
+                }
+
                 foreach (var file in files)
                 {
                     if (file == null || file.Length == 0)
@@ -2052,6 +2077,7 @@ namespace repository.Controllers
         }
 
         [HttpGet("[action]")]
+        [HttpDelete("[action]")]
         public async Task<ActionResult> VirtualDeleteFile(string applicationID, string repositoryID, string fileName, string subDirectory)
         {
             ActionResult result = NotFound();
@@ -2061,11 +2087,28 @@ namespace repository.Controllers
                 Result = false
             };
 
+            if (HttpContext.IsAllowAuthorization() == false)
+            {
+                return BadRequest();
+            }
+
+            if (HttpMethods.IsGet(Request.Method) == true && string.Equals(Request.Headers["Sec-Fetch-Site"].ToString(), "cross-site", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                logger.Warning("[{LogCategory}] 다른 사이트에서 보낸 GET 삭제 요청 차단, RepositoryID: {RepositoryID}, FileName: {FileName}", "StorageController/VirtualDeleteFile", repositoryID, fileName);
+                return BadRequest("VirtualDeleteFile 다른 사이트의 GET 삭제 요청은 허용하지 않습니다");
+            }
+
             if (string.IsNullOrWhiteSpace(repositoryID) || string.IsNullOrWhiteSpace(fileName))
             {
                 deleteResult.Message = "VirtualDeleteFile RepositoryID 또는 fileName 필수 요청 정보 필요";
                 result = StatusCode(StatusCodes.Status400BadRequest, deleteResult.Message);
                 return result;
+            }
+
+            if (IsSafeRelativePath(fileName) == false || IsSafeRelativePath(subDirectory) == false)
+            {
+                logger.Warning("[{LogCategory}] 파일 경로 확인 필요, RepositoryID: {RepositoryID}, FileName: {FileName}, SubDirectory: {SubDirectory}", "StorageController/VirtualDeleteFile", repositoryID, fileName, subDirectory);
+                return BadRequest("VirtualDeleteFile 파일 경로 확인 필요");
             }
 
             var repository = moduleApiClient.GetRepository(applicationID, repositoryID);
@@ -2089,8 +2132,6 @@ namespace repository.Controllers
                 result = StatusCode(StatusCodes.Status400BadRequest, deleteResult.Message);
                 return result;
             }
-
-            var repositoryManager = new RepositoryManager();
 
             switch (StorageTypes.Normalize(repository.StorageType))
             {
@@ -2126,16 +2167,12 @@ namespace repository.Controllers
                         persistenceDirectoryPath = PathExtensions.Combine(repository.PhysicalPath, applicationID);
                     }
 
-                    if (string.IsNullOrWhiteSpace(subDirectory))
+                    var childPath = string.IsNullOrWhiteSpace(subDirectory) ? fileName : Path.Combine(subDirectory, fileName);
+                    if (StoragePathGuard.TryResolveChildPath(persistenceDirectoryPath, childPath, out var filePath) == false)
                     {
-                        repositoryManager.PersistenceDirectoryPath = persistenceDirectoryPath;
-                    }
-                    else
-                    {
-                        repositoryManager.PersistenceDirectoryPath = PathExtensions.Combine(persistenceDirectoryPath, subDirectory);
+                        return BadRequest("VirtualDeleteFile 파일 경로 확인 필요");
                     }
 
-                    var filePath = PathExtensions.Combine(repositoryManager.PersistenceDirectoryPath, fileName);
                     try
                     {
                         if (System.IO.File.Exists(filePath) == true)
@@ -2156,6 +2193,11 @@ namespace repository.Controllers
                         logger.Error("[{LogCategory}] " + $"{deleteResult.Message} - {exception.ToMessage()}", "StorageController/VirtualFileDownload");
                     }
                     break;
+            }
+
+            if (deleteResult.Result == true)
+            {
+                result = Content(JsonConvert.SerializeObject(deleteResult), "application/json");
             }
 
             Response.Headers.Append("Access-Control-Expose-Headers", "FileModelType, FileResult");
@@ -2498,7 +2540,7 @@ namespace repository.Controllers
                     repositoryManager.PersistenceDirectoryPath = PathExtensions.Combine(persistenceDirectoryPath, subDirectory);
                 }
 
-                if (TryResolveChildPath(repositoryManager.PersistenceDirectoryPath, fileName, out var filePath) == false)
+                if (StoragePathGuard.TryResolveChildPath(repositoryManager.PersistenceDirectoryPath, fileName, out var filePath) == false)
                 {
                     downloadResult.Message = "VirtualDownloadFile 파일 경로 확인 필요";
                     return BadRequest(downloadResult.Message);
@@ -2712,7 +2754,7 @@ namespace repository.Controllers
                 var customStoragePath = new RepositoryManager().GetCustomFileStoragePath(repositoryItem.CustomPath1, repositoryItem.CustomPath2, repositoryItem.CustomPath3);
                 if (string.IsNullOrWhiteSpace(customStoragePath) == false)
                 {
-                    if (TryResolveChildPath(repository.PhysicalPath, customStoragePath, out var customDirectoryPath) == false)
+                    if (StoragePathGuard.TryResolveChildPath(repository.PhysicalPath, customStoragePath, out var customDirectoryPath) == false)
                     {
                         downloadResult.Message = "파일 경로 확인 필요";
                         return BadRequest(downloadResult.Message);
@@ -2721,7 +2763,7 @@ namespace repository.Controllers
                     persistenceDirectoryPath = customDirectoryPath;
                 }
 
-                if (TryResolveChildPath(persistenceDirectoryPath, Path.GetRelativePath(persistenceDirectoryPath, filePath), out var safeFilePath) == false)
+                if (StoragePathGuard.TryResolveChildPath(persistenceDirectoryPath, Path.GetRelativePath(persistenceDirectoryPath, filePath), out var safeFilePath) == false)
                 {
                     downloadResult.Message = "파일 경로 확인 필요";
                     return BadRequest(downloadResult.Message);
@@ -3011,16 +3053,9 @@ namespace repository.Controllers
 
         private static readonly char[] RelativePathSeparators = new[] { '/', '\\' };
 
-        private static bool IsSafeFileName(string? fileName)
+        private static bool HasUnsafeFileName(params string?[] fileNames)
         {
-            if (string.IsNullOrWhiteSpace(fileName) == true)
-            {
-                return false;
-            }
-
-            return fileName.Trim() is not ("." or "..")
-                && fileName.AsSpan().IndexOfAny(RelativePathSeparators) == -1
-                && fileName.AsSpan().IndexOfAny(Path.GetInvalidFileNameChars()) == -1;
+            return fileNames.Any(p => string.IsNullOrEmpty(p) == false && StoragePathGuard.IsSafeFileName(p) == false);
         }
 
         private static bool IsSafeRelativePath(string? path)
@@ -3034,28 +3069,6 @@ namespace repository.Controllers
                 && path.Split(RelativePathSeparators, StringSplitOptions.RemoveEmptyEntries)
                     .Any(segment => segment == "..") == false
                 && path.AsSpan().IndexOfAny(s_myChars) == -1;
-        }
-
-        private static bool TryResolveChildPath(string basePath, string childPath, out string resolvedPath)
-        {
-            resolvedPath = "";
-            if (string.IsNullOrWhiteSpace(basePath) == true || string.IsNullOrWhiteSpace(childPath) == true)
-            {
-                return false;
-            }
-
-            var normalizedChildPath = childPath.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
-            var fullBasePath = Path.GetFullPath(basePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var fullPath = Path.GetFullPath(Path.Combine(fullBasePath, normalizedChildPath));
-            if (fullPath.Equals(fullBasePath, StringComparison.OrdinalIgnoreCase) == true
-                || fullPath.StartsWith(fullBasePath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == true
-                || fullPath.StartsWith(fullBasePath + Path.AltDirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == true)
-            {
-                resolvedPath = fullPath;
-                return true;
-            }
-
-            return false;
         }
     }
 }

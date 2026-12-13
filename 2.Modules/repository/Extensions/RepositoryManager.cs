@@ -319,8 +319,19 @@ namespace repository.Extensions
             return result;
         }
 
+        public bool IsStorageFilePath(string fileName)
+        {
+            return StoragePathGuard.IsFileUnderDirectory(this.PersistenceDirectoryPath, fileName);
+        }
+
         public string GetSavePath(string itemID)
         {
+            if (IsStorageFilePath(itemID) == false)
+            {
+                logger.Warning("[{LogCategory}] 저장 폴더 밖 파일 경로 차단: {FileName}", "RepositoryManager/GetSavePath", itemID);
+                throw new InvalidOperationException("저장 폴더를 벗어나는 파일 경로 확인 필요");
+            }
+
             var saveFolder = new DirectoryInfo(this.PersistenceDirectoryPath);
 
             if (saveFolder.Exists == false)
@@ -347,6 +358,12 @@ namespace repository.Extensions
         {
             if (!string.IsNullOrWhiteSpace(itemID))
             {
+                if (IsStorageFilePath(itemID) == false)
+                {
+                    logger.Warning("[{LogCategory}] 저장 폴더 밖 파일 삭제 차단: {FileName}", "RepositoryManager/Delete", itemID);
+                    return;
+                }
+
                 var fileName = PathExtensions.Combine(this.PersistenceDirectoryPath, itemID);
                 if (File.Exists(fileName) == true)
                 {

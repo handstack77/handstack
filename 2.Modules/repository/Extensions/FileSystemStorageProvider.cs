@@ -17,16 +17,17 @@ namespace repository.Extensions
 
         public Task DeleteAsync(string blobID)
         {
-            var filePath = repositoryManager.GetSavePath(blobID);
-            if (File.Exists(filePath))
-            {
-                File.Delete(filePath);
-            }
+            repositoryManager.Delete(blobID);
             return Task.CompletedTask;
         }
 
         public Task<StorageDownloadResult?> DownloadAsync(string blobID)
         {
+            if (repositoryManager.IsStorageFilePath(blobID) == false)
+            {
+                return Task.FromResult<StorageDownloadResult?>(null);
+            }
+
             var filePath = repositoryManager.GetSavePath(blobID);
             if (!File.Exists(filePath))
             {
@@ -48,6 +49,11 @@ namespace repository.Extensions
 
         public Task<bool> FileExistsAsync(string blobID)
         {
+            if (repositoryManager.IsStorageFilePath(blobID) == false)
+            {
+                return Task.FromResult(false);
+            }
+
             var filePath = repositoryManager.GetSavePath(blobID);
             return Task.FromResult(File.Exists(filePath));
         }

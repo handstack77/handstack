@@ -19,9 +19,9 @@
 - `POST /repository/api/storage/download-file`
 - `GET /repository/api/storage/http-download-file`
 - `GET /repository/api/storage/virtual-download-file`
-- `GET /repository/api/storage/virtual-delete-file`
-- `POST /repository/api/storage/remove-item`
-- `POST /repository/api/storage/remove-items`
+- `GET`, `DELETE /repository/api/storage/virtual-delete-file`
+- `GET /repository/api/storage/remove-item`
+- `GET /repository/api/storage/remove-items`
 - 주요 구현 클래스
   - `StorageController`
   - `StorageProviderFactory`
@@ -64,6 +64,12 @@
 - 파일 저장은 항상 기존 파일을 비우고 새로 씁니다. 같은 이름으로 짧은 파일을 덮어써도 이전 파일의 뒷부분이 남지 않습니다.
 - 업로드 건수(`UploadCount`)는 이미 등록된 건수와 새로 올리는 건수의 합이 한도를 넘으면 거부합니다. `upload-file`은 이미 한도만큼 있으면 거부하고, `upload-files`는 기존 건수가 있어도 합계가 한도 이하이면 허용하며 기존 건수가 없어도 한 번에 한도를 넘는 건수를 올리면 거부합니다.
 - `IsAutoPath` 폴더 이름(`yyyy`, `yyyy-MM`, `yyyy-MM-dd`)과 항목에 저장하는 `PolicyPath`는 같은 형식입니다. 업로드 한 번에 쓰는 폴더·`PolicyPath`·상대 경로는 같은 시각으로 계산하고, 삭제·이름 변경·클라우드 다운로드는 현재 시각이 아니라 항목에 저장된 `PolicyPath`로 폴더를 찾으므로 월·일 경계를 넘어도 같은 폴더를 가리킵니다. 이전 버전이 저장한 `yyyyMM`/`yyyyMMdd` 값(`PolicyPath`)도 읽을 때 같은 폴더 이름으로 해석합니다.
+
+## 경로와 파일명 보호
+- `upload-file`, `upload-files`는 `FileName` 쿼리, multipart 파일 이름, `X-File-Name` 헤더에 경로 구분자(`/`, `\`), `:`, 운영체제가 금지하는 문자, 끝의 점·공백, Windows 예약 이름(`CON`, `PRN`, `AUX`, `NUL`, `COM0~9`, `LPT0~9` 등)이 있으면 모든 OS에서 `Result: false`로 거부합니다. `upload-files`는 하나라도 해당하면 기존 파일을 지우거나 저장하기 전에 요청 전체를 거부합니다. `action-handler`의 `UpdateFileName`도 같은 규칙입니다.
+- 로컬 파일 시스템 저장소는 최종 경로가 항목의 저장 폴더 밖이면 쓰지 않고, 메타데이터에 이미 저장 폴더 밖을 가리키는 이름이 있으면 파일 삭제를 건너뛰고 경고를 남깁니다.
+- `UploadExtensions`는 서버가 검사하지 않습니다.
+- `virtual-delete-file`은 같은 PC 요청, `AuthorizationKey` 헤더, `module.json`의 `AllowClientIP` 중 하나를 만족해야 합니다. `GET`은 브라우저가 `Sec-Fetch-Site: cross-site`로 표시한 요청을 거부합니다. `subDirectory`와 `fileName`의 `..`, 절대 경로는 400으로 거부하고, 삭제에 성공하면 200과 `DeleteResult` JSON을 돌려줍니다.
 
 ## 빌드 및 작업 명령
 ```powershell

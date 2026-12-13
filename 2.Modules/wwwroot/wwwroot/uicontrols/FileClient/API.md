@@ -74,7 +74,7 @@
 | `fileDownload` | `fileDownload(elIDOrOptions)` | 파일을 다운로드한다. 문자열(`elID`)을 넘기면 그 컨트롤의 현재 값(`ItemID`)을 다운로드하고, `{repositoryID, itemID, fileMD5, tokenID}` 객체를 넘기면 임의의 파일을 다운로드(다중 업로드에서 특정 항목만 받을 때 사용) |
 | `httpDownloadFile` | `httpDownloadFile(repositoryID, itemID, fileMD5, tokenID)` | 숨김 iframe의 `src`를 설정해 브라우저가 직접 처리하는 방식으로 다운로드(팝업 차단 등에 영향받지 않는 대안) |
 | `virtualDownloadFile` | `virtualDownloadFile(repositoryID, fileName, subDirectory)` | 저장소에 등록되지 않은 가상 경로의 파일을 다운로드 |
-| `virtualDeleteFile` | `virtualDeleteFile(repositoryID, fileName, subDirectory)` | 가상 경로의 파일을 삭제 |
+| `virtualDeleteFile` | `virtualDeleteFile(repositoryID, fileName, subDirectory)` | 가상 경로의 파일을 삭제(같은 PC 요청이거나 저장소 모듈 `AllowClientIP`에 등록된 IP만 허용) |
 | `getItem` | `getItem(elID, itemID, callback)` | 업로드된 파일 1건의 상세 정보 조회. `callback(result)` |
 | `getItems` | `getItems(elID, dependencyID, callback)` | `dependencyID`에 속한 업로드 파일 목록 조회. `callback(result)` |
 | `deleteItem` | `deleteItem(elID, itemID, callback)` | 파일 1건 삭제. 삭제 성공 시 컨트롤 값(`ItemID` 목록)에서 해당 항목을 자동으로 제거. `callback(response)` |
