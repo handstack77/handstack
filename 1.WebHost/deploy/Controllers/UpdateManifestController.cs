@@ -2,6 +2,7 @@
 using System.IO;
 using System.Text.Json;
 
+using deploy.Security;
 using deploy.Services;
 
 using deploy.Updates;
@@ -13,9 +14,10 @@ using Microsoft.Extensions.Logging;
 namespace deploy.Controllers
 {
     [ApiController]
-    public sealed class UpdateManifestController(IUpdatePackageRepositoryService repositoryService, ILogger<UpdateManifestController> logger) : DeployControllerBase
+    public sealed class UpdateManifestController(IUpdatePackageRepositoryService repositoryService, PackageSigningService signingService, ILogger<UpdateManifestController> logger) : DeployControllerBase
     {
         private readonly IUpdatePackageRepositoryService repositoryService = repositoryService;
+        private readonly PackageSigningService signingService = signingService;
         private readonly ILogger<UpdateManifestController> logger = logger;
 
         [HttpGet("/release/manifest.json")]
@@ -25,6 +27,7 @@ namespace deploy.Controllers
             {
                 var publicBaseUri = $"{Request.Scheme}://{Request.Host}{Request.PathBase}/{repositoryService.PublicRequestPath}";
                 var manifest = repositoryService.BuildManifest(publicBaseUri);
+                signingService.Sign(manifest);
                 var json = JsonSerializer.Serialize(manifest, UpdateJson.DefaultSerializerOptions);
                 return Content(json, "application/json; charset=utf-8");
             }

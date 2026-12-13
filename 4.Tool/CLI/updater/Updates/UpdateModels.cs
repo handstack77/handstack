@@ -22,6 +22,8 @@ public sealed class UpdateManifestDocument
 
     public long PackageSize { get; set; }
 
+    public string PackageSignature { get; set; } = "";
+
     public bool Mandatory { get; set; }
 
     public bool MaintenanceMode { get; set; }
@@ -42,6 +44,8 @@ public sealed class UpdatePackageDescriptor
     public string PackageSha256 { get; set; } = "";
 
     public long PackageSize { get; set; }
+
+    public string PackageSignature { get; set; } = "";
 
     public string ReleaseNotes { get; set; } = "";
 }
@@ -67,8 +71,6 @@ public sealed class UpdateLaunchPlan
     public string? ErrorReportUri { get; set; }
 
     public bool Mandatory { get; set; }
-
-    public bool MaintenanceMode { get; set; }
 
     public int AckProcessId { get; set; }
 

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Text;
 
 using deploy.Controllers;
@@ -21,9 +22,12 @@ namespace deploy
 {
     public class Program
     {
+        private const string GenerateSigningKeyArgument = "--generate-signing-key";
+
         public static void Main(string[] args)
         {
-            var builder = WebApplication.CreateBuilder(args);
+            var generateSigningKey = args.Contains(GenerateSigningKeyArgument, StringComparer.OrdinalIgnoreCase);
+            var builder = WebApplication.CreateBuilder(args.Where(item => string.Equals(item, GenerateSigningKeyArgument, StringComparison.OrdinalIgnoreCase) == false).ToArray());
 
             var loggerConfiguration = new LoggerConfiguration()
                 .ReadFrom.Configuration(builder.Configuration);
@@ -42,6 +46,9 @@ namespace deploy
             builder.Services
                 .AddOptions<DeployOptions>()
                 .Bind(builder.Configuration.GetSection(DeployOptions.SectionName))
+                .Validate(
+                    options => ManagementKeyPolicy.IsAcceptable(options.ManagementKey),
+                    "Deploy:ManagementKey는 비워 두거나(업로드 거부) 16자 이상의 임의 값이어야 합니다. 예시값(CHANGE-THIS)은 사용할 수 없습니다.")
                 .ValidateOnStart();
 
             builder.Services.AddControllers();
@@ -54,6 +61,7 @@ namespace deploy
             builder.Services.AddSingleton<ManagementKeyValidator>();
             builder.Services.AddScoped<ManagementKeyActionFilter>();
             builder.Services.AddSingleton<IUpdatePackageRepositoryService, UpdatePackageRepositoryService>();
+            builder.Services.AddSingleton<PackageSigningService>();
 
             if (OperatingSystem.IsWindows() == true)
             {
@@ -96,6 +104,19 @@ namespace deploy
             }
 
             var repositoryService = app.Services.GetRequiredService<IUpdatePackageRepositoryService>();
+            var signingService = app.Services.GetRequiredService<PackageSigningService>();
+            if (generateSigningKey == true)
+            {
+                Environment.ExitCode = signingService.GenerateKeyPair() == true ? 0 : 1;
+                Log.CloseAndFlush();
+                return;
+            }
+
+            signingService.Initialize();
+            if (app.Services.GetRequiredService<ManagementKeyValidator>().HasConfiguredKey() == false)
+            {
+                Log.Warning("Deploy:ManagementKey가 비어 있어 패키지 업로드를 거부합니다.");
+            }
 
             Log.Information(
                 "handstack-deploy starting. ContentRootPath={ContentRootPath}, PublicRootPath={PublicRootPath}, PublicRequestPath={PublicRequestPath}",

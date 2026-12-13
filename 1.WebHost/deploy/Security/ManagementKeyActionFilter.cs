@@ -1,51 +1,40 @@
 using System;
 using System.Linq;
-using System.Threading.Tasks;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace deploy.Security
 {
-    public sealed class ManagementKeyActionFilter(ManagementKeyValidator validator) : IAsyncActionFilter
+    public sealed class ManagementKeyActionFilter(ManagementKeyValidator validator) : IAuthorizationFilter
     {
         private readonly ManagementKeyValidator validator = validator;
 
-        public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
+        public void OnAuthorization(AuthorizationFilterContext context)
         {
-            ArgumentNullException.ThrowIfNull(next);
+            ArgumentNullException.ThrowIfNull(context);
 
             if (validator.HasConfiguredKey() == false)
             {
-                await next();
+                context.Result = Reject("Deploy:ManagementKey가 설정되지 않아 업로드를 거부합니다.");
                 return;
             }
 
-            ArgumentNullException.ThrowIfNull(context);
             var request = context.HttpContext.Request;
-            var headerName = validator.ManagementHeaderName;
-            if (request.Headers.TryGetValue(headerName, out var keyValues) == false)
+            if (request.Headers.TryGetValue(validator.ManagementHeaderName, out var keyValues) == false
+                || validator.Validate(keyValues.FirstOrDefault()) == false)
             {
-                context.Result = new UnauthorizedObjectResult(new
-                {
-                    success = false,
-                    message = "관리 키 확인 필요."
-                });
-                return;
+                context.Result = Reject("관리 키 확인 필요.");
             }
+        }
 
-            var key = keyValues.FirstOrDefault();
-            if (validator.Validate(key) == false)
+        private static UnauthorizedObjectResult Reject(string message)
+        {
+            return new UnauthorizedObjectResult(new
             {
-                context.Result = new UnauthorizedObjectResult(new
-                {
-                    success = false,
-                    message = "관리 키 확인 필요."
-                });
-                return;
-            }
-
-            await next();
+                success = false,
+                message
+            });
         }
     }
 }

@@ -11,6 +11,8 @@ namespace deploy.Services
 {
     public interface IUpdatePackageRepositoryService
     {
+        string StorageRootPath { get; }
+
         string PublicRootPath { get; }
 
         string PublicRequestPath { get; }

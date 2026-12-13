@@ -226,10 +226,9 @@ internal static partial class Program
             AckArguments = ackArguments.ToList(),
             VersionFilePath = versionFilePath,
             CurrentVersion = currentVersion.Version,
-            TargetVersion = manifest.Version,
+            TargetVersion = packagesToApply[^1].Version,
             ErrorReportUri = errorUrl,
             Mandatory = manifest.Mandatory,
-            MaintenanceMode = manifest.MaintenanceMode,
             AckProcessId = ackProcessId,
             Packages = packagesToApply
         };
@@ -276,6 +275,8 @@ internal static partial class Program
 
         try
         {
+            VerifyPackageSignatures(plan.Packages);
+
             using var updateLock = UpdateLockHandle.Acquire(plan.InstallRoot);
             Log.Information("[CLI/updater]" + "업데이트 잠금을 획득했습니다. LockFilePath={0}", updateLock.LockFilePath);
 
@@ -419,6 +420,7 @@ internal static partial class Program
                 PackageUri = manifest.PackageUri,
                 PackageSha256 = manifest.PackageSha256,
                 PackageSize = manifest.PackageSize,
+                PackageSignature = manifest.PackageSignature,
                 ReleaseNotes = manifest.ReleaseNotes
             }
         ];
@@ -486,7 +488,7 @@ internal static partial class Program
         var markerFilePath = packageExtractedPath + ExtractedMarkerSuffix;
         if (Directory.Exists(packageExtractedPath) == true)
         {
-            var cachedEntries = IsExtractedCacheTrusted(markerFilePath, package, plan.MaintenanceMode) == true
+            var cachedEntries = IsExtractedCacheTrusted(markerFilePath, package) == true
                 ? TryLoadPackageManifestEntries(packageExtractedPath, null)
                 : null;
             if (cachedEntries != null)
@@ -506,7 +508,7 @@ internal static partial class Program
 
         Log.Information("[CLI/updater]" + "패키지 준비를 시작합니다. Version={0}, PackageUri={1}", package.Version, package.PackageUri);
         var packageFilePath = await DownloadPackageAsync(plan, package, downloadsRoot);
-        ValidatePackage(packageFilePath, package, plan.MaintenanceMode);
+        ValidatePackage(packageFilePath, package);
 
         Directory.CreateDirectory(packageExtractedPath);
         ZipFile.ExtractToDirectory(packageFilePath, packageExtractedPath, true);
@@ -523,7 +525,7 @@ internal static partial class Program
         return new PreparedPackageContext(package, packageExtractedPath, entries);
     }
 
-    private static bool IsExtractedCacheTrusted(string markerFilePath, UpdatePackageDescriptor package, bool maintenanceMode)
+    private static bool IsExtractedCacheTrusted(string markerFilePath, UpdatePackageDescriptor package)
     {
         if (File.Exists(markerFilePath) == false)
         {
@@ -540,17 +542,9 @@ internal static partial class Program
             return false;
         }
 
-        if (marker == null || string.IsNullOrWhiteSpace(marker.PackageSha256) == true)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrWhiteSpace(package.PackageSha256) == false)
-        {
-            return string.Equals(marker.PackageSha256, package.PackageSha256, StringComparison.OrdinalIgnoreCase);
-        }
-
-        return maintenanceMode == true;
+        return marker != null
+            && string.IsNullOrWhiteSpace(marker.PackageSha256) == false
+            && string.Equals(marker.PackageSha256, package.PackageSha256, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void CleanupAfterSuccess(string downloadsRoot, string extractedRoot, string backupBaseRoot, IReadOnlyList<UpdatePackageDescriptor> appliedPackages)
@@ -711,7 +705,34 @@ internal static partial class Program
         return downloadFilePath;
     }
 
-    private static void ValidatePackage(string packageFilePath, UpdatePackageDescriptor package, bool maintenanceMode)
+    private static void VerifyPackageSignatures(IReadOnlyList<UpdatePackageDescriptor> packages)
+    {
+        var publicKeyPath = Path.Combine(AppContext.BaseDirectory, PackageSignature.PublicKeyFileName);
+        if (File.Exists(publicKeyPath) == false)
+        {
+            throw new InvalidOperationException($"업데이트 서명 공개 키가 없어 업데이트를 거부합니다. PublicKeyPath={publicKeyPath}");
+        }
+
+        using var publicKey = ECDsa.Create();
+        publicKey.ImportFromPem(File.ReadAllText(publicKeyPath));
+
+        foreach (var package in packages)
+        {
+            if (package.Version != package.Version.Trim() || UpdateVersionComparer.TryParse(package.Version, out _) == false)
+            {
+                throw new InvalidOperationException($"패키지 버전 형식이 올바르지 않습니다. Version={package.Version}");
+            }
+
+            if (PackageSignature.Verify(publicKey, package.Version, package.PackageSha256, package.PackageSize, package.PackageSignature) == false)
+            {
+                throw new InvalidOperationException($"패키지 서명 검증 실패: Version={package.Version}");
+            }
+        }
+
+        Log.Information("[CLI/updater]" + "패키지 서명 검증이 완료되었습니다. PackageCount={0}", packages.Count);
+    }
+
+    private static void ValidatePackage(string packageFilePath, UpdatePackageDescriptor package)
     {
         if (File.Exists(packageFilePath) == false)
         {
@@ -725,12 +746,6 @@ internal static partial class Program
             {
                 throw new InvalidOperationException($"패키지 크기 검증 실패: expected={package.PackageSize}, actual={actualSize}");
             }
-        }
-
-        if (maintenanceMode == true)
-        {
-            Log.Warning("[CLI/updater]" + "maintenanceMode=true 이므로 SHA-256 검증을 건너뜁니다. Version={0}", package.Version);
-            return;
         }
 
         if (string.IsNullOrWhiteSpace(package.PackageSha256) == true)
@@ -750,12 +765,13 @@ internal static partial class Program
 
     private static void ApplyPackageFiles(string installRoot, string packageVersion, string extractedPath, IReadOnlyList<PackageManifestEntry> entries, string backupRoot, List<AppliedFileChange> appliedChanges)
     {
-        var copyEntries = entries.Where(item => item.ShouldCopy == true).ToList();
-        var deleteEntries = entries.Where(item => item.ShouldCopy == false).ToList();
+        var applicableEntries = entries.Where(item => IsPublicKeyEntry(item) == false).ToList();
+        var copyEntries = applicableEntries.Where(item => item.ShouldCopy == true).ToList();
+        var deleteEntries = applicableEntries.Where(item => item.ShouldCopy == false).ToList();
 
         int copiedCount = 0;
         int deletedCount = 0;
-        int skippedCount = 0;
+        int skippedCount = entries.Count - applicableEntries.Count;
 
         foreach (var entry in copyEntries)
         {
@@ -801,6 +817,11 @@ internal static partial class Program
         }
 
         Log.Information("[CLI/updater]" + "패키지 파일 적용이 완료되었습니다. Version={0}, CopiedCount={1}, DeletedCount={2}, SkippedCount={3}", packageVersion, copiedCount, deletedCount, skippedCount);
+    }
+
+    private static bool IsPublicKeyEntry(PackageManifestEntry entry)
+    {
+        return string.Equals(Path.GetFileName(entry.RelativePath.TrimEnd('.', ' ')), PackageSignature.PublicKeyFileName, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? BackupFileIfPresent(string targetFilePath, string backupRoot, string packageVersion, string relativePath)

@@ -28,7 +28,7 @@ namespace deploy.Services
 
         private DeployOptions CurrentOptions => optionsMonitor.CurrentValue;
 
-        private string StorageRootPath
+        public string StorageRootPath
         {
             get
             {
@@ -304,7 +304,7 @@ namespace deploy.Services
             {
                 isStorageFallbackLogged = true;
                 logger.LogWarning(
-                    "Deploy:StorageRoot와 HANDSTACK_HOME이 모두 비어 실행 디렉터리 하위 저장소를 사용합니다. 재빌드나 컨테이너 재생성 때 패키지가 사라질 수 있습니다. StoragePath={StoragePath}",
+                    "Deploy:StorageRoot와 HANDSTACK_HOME이 모두 비어 실행 디렉터리 하위 저장소를 사용합니다. 재빌드나 컨테이너 재생성 때 패키지와 서명 키가 사라질 수 있습니다. StoragePath={StoragePath}",
                     fallbackPath);
             }
 

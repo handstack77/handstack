@@ -297,6 +297,7 @@ http://localhost:8520
     "ServiceName": "handstack-deploy",
     "ManagementHeaderName": "X-Deploy-Key",
     "ManagementKey": "",
+    "SigningKeyPath": "",
     "StorageRoot": "storage",
     "PublicRootPath": "storage/public",
     "PublicRequestPath": "release",
@@ -310,7 +311,8 @@ http://localhost:8520
 실제 사용되는 항목:
 
 - `ManagementHeaderName`: 업로드 API 헤더 이름
-- `ManagementKey`: 비어 있지 않으면 `POST /api/update-packages` 보호
+- `ManagementKey`: `POST /api/update-packages` 보호. 비어 있으면 업로드를 거부하고, 16자 미만이거나 `CHANGE-THIS`가 들어 있으면 기동에 실패
+- `SigningKeyPath`: 패키지 서명 개인 키 경로. 비우면 `StorageRoot/keys/`에 자동 생성. 자세한 내용은 [deploy README](1.WebHost/deploy/README.md#패키지-서명)
 - `StorageRoot`: 카탈로그와 오류 로그 저장 루트
 - `PublicRootPath`: 공개 정적 파일 루트
 - `PublicRequestPath`: 공개 패키지 URL prefix. 기본값 `release`
@@ -368,7 +370,7 @@ hosts/deploy/
 ```powershell
 curl.exe `
   -X POST "http://localhost:8520/api/update-packages" `
-  -H "X-Deploy-Key: change-this-key" `
+  -H "X-Deploy-Key: $env:Deploy__ManagementKey" `
   -F "releaseNotes=2026.04 rollout" `
   -F "releaseDate=2026-04-02T09:00:00Z" `
   -F "file=@C:\work\artifacts\2026.04.002\packages\deploy-2026.04.002.zip"
@@ -387,6 +389,7 @@ curl.exe `
   "packageUri": "http://localhost:8520/release/packages/deploy-2026.04.002.zip",
   "packageSha256": "abcdef...",
   "packageSize": 12345678,
+  "packageSignature": "....",
   "mandatory": false,
   "maintenanceMode": false,
   "releaseNotes": "2026.04 rollout",
@@ -397,6 +400,7 @@ curl.exe `
       "packageUri": "http://localhost:8520/release/packages/deploy-2026.04.001.zip",
       "packageSha256": "....",
       "packageSize": 11111111,
+      "packageSignature": "....",
       "releaseNotes": "initial release"
     },
     {
@@ -405,6 +409,7 @@ curl.exe `
       "packageUri": "http://localhost:8520/release/packages/deploy-2026.04.002.zip",
       "packageSha256": "....",
       "packageSize": 12345678,
+      "packageSignature": "....",
       "releaseNotes": "2026.04 rollout"
     }
   ]
@@ -467,13 +472,13 @@ curl.exe `
 2. `staging/apply/<timestamp>/downloads/<version>`에 ZIP을 다운로드한다.
 3. `staging/apply/<timestamp>/extracted/<version>`에 ZIP을 압축 해제한다.
 4. ZIP 옆 `.txt` manifest를 찾아 읽는다.
-5. ZIP 크기와 SHA-256을 검증한다.
-   - 단, `maintenanceMode=true`면 SHA-256 검증을 건너뛴다.
+5. ZIP 크기와 SHA-256을 검증한다. `maintenanceMode` 값과 관계없이 항상 검증한다.
+   - 내려받기 전에 `tools/updater/update-public-key.pem`으로 패키지별 `packageSignature`를 확인하며, 공개 키나 서명이 없으면 업데이트를 거부한다. [updater README](4.Tool/CLI/updater/README.md#패키지-서명-검증)
 6. 대상 파일이 이미 있으면 `backup/<timestamp>/<version>/...` 아래에 백업한다.
 7. `C`, `U` 항목은 복사하고 `D` 항목은 삭제한다.
 8. 비어 있는 상위 디렉터리는 정리한다.
 9. 버전별 마이그레이션 스크립트가 있으면 실행한다.
-10. 성공하면 `app/version.json`을 최신 manifest 버전으로 저장한다.
+10. 성공하면 `app/version.json`을 적용한 패키지 중 가장 높은 버전으로 저장한다.
 11. 마지막에 `ack`를 다시 시작한다.
 
 ### 4-4. 허용 경로

@@ -38,7 +38,10 @@ namespace agent.Security
                 return false;
             }
 
-            if (SecureEquals(matchedUser.Password, normalizedPassword) == false)
+            var isPasswordMatched = string.IsNullOrWhiteSpace(matchedUser.PasswordHash) == false
+                ? PasswordHash.Verify(matchedUser.PasswordHash, normalizedPassword)
+                : SecureEquals(matchedUser.Password, normalizedPassword);
+            if (isPasswordMatched == false)
             {
                 errorCode = "invalid_credentials";
                 return false;
