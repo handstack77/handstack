@@ -6,6 +6,7 @@ using System.Net;
 
 using HandStack.Core.ExtensionMethod;
 using HandStack.Web;
+using HandStack.Web.Authorization;
 using HandStack.Web.Entity;
 using HandStack.Web.Modules;
 
@@ -61,7 +62,7 @@ namespace prompter
                         ModuleConfiguration.Version = moduleConfigJson.Version;
                         ModuleConfiguration.ModuleBasePath = GlobalConfiguration.GetBaseDirectoryPath(moduleConfig.ModuleBasePath, module.BasePath);
                         ModuleConfiguration.DatabaseContractPath = GlobalConfiguration.GetBaseDirectoryPath(moduleConfig.DatabaseContractPath, PathExtensions.Combine(ModuleConfiguration.ModuleBasePath, "Contracts", "dbclient"));
-                        ModuleConfiguration.AuthorizationKey = string.IsNullOrEmpty(moduleConfig.AuthorizationKey) == false ? moduleConfig.AuthorizationKey : GlobalConfiguration.SystemID + GlobalConfiguration.RunningEnvironment + GlobalConfiguration.HostName;
+                        ModuleConfiguration.AuthorizationKey = ModuleAuthorization.ResolveAuthorizationKey(moduleConfig.AuthorizationKey);
                         ModuleConfiguration.IsBundledWithHost = moduleConfigJson.IsBundledWithHost;
 
                         ModuleConfiguration.IsContractFileWatching = moduleConfig.IsContractFileWatching;
@@ -183,7 +184,7 @@ namespace prompter
                         ModuleConfiguration.EnableSkillSearch = moduleConfig.EnableSkillSearch;
                         ModuleConfiguration.EnableSkillInstall = moduleConfig.EnableSkillInstall;
 
-                        ModuleConfiguration.AllowClientIP = moduleConfig.AllowClientIP;
+                        ModuleConfiguration.AllowClientIP = moduleConfig.AllowClientIP ?? [];
                         ModuleConfiguration.IsConfigure = true;
                     }
                     else

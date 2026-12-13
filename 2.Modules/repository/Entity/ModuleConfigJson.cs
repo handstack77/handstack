@@ -66,7 +66,7 @@ namespace repository.Entity
             IsContractFileWatching = false;
             MaxImagePixels = 50000000;
             AzureBlobPublicAccess = false;
-            AllowClientIP = ["*"];
+            AllowClientIP = [];
         }
     }
 }

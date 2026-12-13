@@ -11,6 +11,7 @@ using graphclient.Extensions;
 
 using HandStack.Core.ExtensionMethod;
 using HandStack.Web;
+using HandStack.Web.Authorization;
 using HandStack.Web.Modules;
 
 using Mediator;
@@ -67,9 +68,7 @@ namespace graphclient
             var moduleConfig = moduleConfigJson.ModuleConfig;
             ModuleConfiguration.ModuleID = moduleConfigJson.ModuleID;
             ModuleConfiguration.Version = moduleConfigJson.Version;
-            ModuleConfiguration.AuthorizationKey = string.IsNullOrWhiteSpace(moduleConfig.AuthorizationKey)
-                ? GlobalConfiguration.SystemID + GlobalConfiguration.RunningEnvironment + GlobalConfiguration.HostName
-                : moduleConfig.AuthorizationKey;
+            ModuleConfiguration.AuthorizationKey = ModuleAuthorization.ResolveAuthorizationKey(moduleConfig.AuthorizationKey);
             ModuleConfiguration.IsBundledWithHost = moduleConfigJson.IsBundledWithHost;
             ModuleConfiguration.BusinessServerUrl = moduleConfig.BusinessServerUrl;
             ModuleConfiguration.CircuitBreakResetSecond = moduleConfig.CircuitBreakResetSecond;
@@ -118,15 +117,11 @@ namespace graphclient
 
             ModuleConfiguration.DefaultDataSourceID = moduleConfig.DefaultDataSourceID;
             ModuleConfiguration.GraphDataSource = moduleConfig.GraphDataSource ?? [];
-            ModuleConfiguration.AllowClientIP = (moduleConfig.AllowClientIP ?? ["*"])
+            ModuleConfiguration.AllowClientIP = (moduleConfig.AllowClientIP ?? [])
                 .Where(item => string.IsNullOrWhiteSpace(item) == false)
                 .Select(item => item.Trim())
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
-            if (ModuleConfiguration.AllowClientIP.Count == 0)
-            {
-                ModuleConfiguration.AllowClientIP.Add("*");
-            }
 
             ModuleConfiguration.IsConfigure = true;
 

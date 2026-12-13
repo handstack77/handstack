@@ -186,7 +186,7 @@ namespace function.Entity
             PythonFunctionConfig = new PythonFunctionConfig();
             DefaultDataSourceID = "";
             FunctionSource = [];
-            AllowClientIP = ["*"];
+            AllowClientIP = [];
         }
     }
 }

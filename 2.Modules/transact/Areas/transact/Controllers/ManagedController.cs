@@ -45,7 +45,7 @@ namespace transact.Areas.transact.Controllers
         {
             _ = BadRequest();
             ActionResult result;
-            if (HttpContext.IsAllowAuthorization() == false)
+            if (HttpContext.IsAllowMetadataAuthorization() == false)
             {
                 result = BadRequest();
             }
@@ -133,7 +133,7 @@ namespace transact.Areas.transact.Controllers
         {
             _ = BadRequest();
             ActionResult result;
-            if (HttpContext.IsAllowAuthorization() == false)
+            if (HttpContext.IsAllowMetadataAuthorization() == false)
             {
                 result = BadRequest();
             }
@@ -160,7 +160,7 @@ namespace transact.Areas.transact.Controllers
         {
             _ = BadRequest();
             ActionResult result;
-            if (HttpContext.IsAllowAuthorization() == false)
+            if (HttpContext.IsAllowMetadataAuthorization() == false)
             {
                 result = BadRequest();
             }

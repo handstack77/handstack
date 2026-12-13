@@ -41,7 +41,7 @@ namespace graphclient.Entity
 
         public List<GraphDataSource> GraphDataSource { get; set; } = [];
 
-        public List<string> AllowClientIP { get; set; } = ["*"];
+        public List<string> AllowClientIP { get; set; } = [];
 
         public List<string> EventAction { get; set; } = [];
 

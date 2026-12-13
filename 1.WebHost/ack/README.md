@@ -298,6 +298,16 @@ $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
 - 이전 기본값의 해시(`HANDSTACK_HOSTACCESSID`의 SHA-256, 저장소에 공개돼 있던 값)는 더 이상 관리 API에서 통하지 않습니다. 기본 설정으로 운영하던 설치는 위 머신 ID 해시로 바꾸거나 설치별 값을 설정하세요. 키가 바뀌므로 이전 키로 발급한 BearerToken도 다시 발급해야 합니다.
 - `agent`는 `Targets[*].HostAccessID`가 비어 있으면 같은 방식으로 머신 ID에서 해시를 유도합니다.
 
+#### 모듈 직접 호출 접근 제어
+
+`dbclient`, `graphclient`, `function`, `command`, `prompter`, `repository`(`Refresh`), `logger`(`insert`·`list`·`detail`), `transact`(`has`, `refresh`, `retrieve`, `meta`, `get`, `cache-*`, `ManagedController`)의 직접 호출은 `HandStack.Web.Authorization.ModuleAuthorization.IsAllowed`가 판정하며, 아래 셋 중 하나이면 통과하고 아니면 400(일부 실행 API는 200 + 오류 본문)입니다.
+
+1. **같은 PC 요청**: 연결 IP가 루프백이거나 이 서버의 수신 주소와 같고, `X-Forwarded-For`·`Forwarded`·`X-Real-IP` 등 프록시 헤더가 없는 요청. 키가 필요 없습니다. 같은 PC의 리버스 프록시가 프록시 헤더를 붙이지 않고 전달하면 외부 요청도 여기에 해당하므로 헤더를 전달하도록 설정하세요
+2. **`AuthorizationKey` 헤더 일치**: 키는 헤더로만 받고 쿼리·폼 값은 받지 않습니다. 모듈 `module.json`의 `AuthorizationKey`가 비어 있으면 `HostAccessID`에서 유도한 값을 씁니다(`SHA256("HANDSTACK_MODULE_AUTHORIZATION:" + 해시된 HostAccessID)`). 같은 프로세스의 모듈과 `transact`는 같은 값을 쓰므로 설정 없이 동작합니다. 서버가 다르면 `HostAccessID`가 달라 유도 키도 다르므로 서버 간 호출은 양쪽 `AuthorizationKey`를 같은 값으로 명시하세요
+3. **`AllowClientIP` 등록 IP**: 기본값은 빈 목록입니다(예전 기본값 `*` 제거). `"*"`를 명시하면 모든 IP를 허용하는 이전 동작이 됩니다. 요청 IP는 `X-Forwarded-For`를 우선 사용합니다
+
+`transact`의 `SecurityHardening.LockdownMetadataEndpoints`가 `true`이면 `AllowClientIP`의 `*`만 무시합니다. 출하 `graphclient` 설정의 `AllowClientIP`는 `[]`로 바꿨으므로 이전 설치가 `module.json`에 `["*"]`를 둔 채라면 직접 비우세요. 이 정책은 `forwarder`에는 적용되지 않습니다.
+
 ## 7) 로그 확인
 
 `ack`와 `rdy`는 수신 시작 후 시작 완료 요약을 기록합니다. Serilog가 수집한 시작 시점까지의 경고·오류(치명 오류 포함) 건수, 실제 수신 주소 및 와일드카드 수신의 로컬·네트워크 접속 후보를 표시합니다. 초기 로거 구성 전의 콘솔 출력과 별도 로깅 공급자의 이벤트는 집계하지 않으며, 요약 후에도 로그가 이어질 수 있습니다. 네트워크 후보의 외부 접근은 방화벽과 네트워크 설정에 따라 달라집니다.

@@ -24,9 +24,7 @@
             "graphclient.Events.ManagedRequest"
         ],
         "DefaultDataSourceID": "GRAPH01",
-        "AllowClientIP": [
-            "*"
-        ],
+        "AllowClientIP": [],
         "GraphDataSource": [
             {
                 "ApplicationID": "HDS",

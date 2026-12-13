@@ -39,6 +39,7 @@
 - `FallbackLogPath`: 차단 중이거나 저장에 실패한 로그를 한 줄씩 남기는 폴더입니다. 기본값 `../log/logger/fallback`
 - `DataSource.SQLiteKeepDays` / `SQLiteDeleteAfterDays` / `SQLiteArchiveTime`: SQLite 날짜별 파일 관리 (아래 참고)
 - `BusinessServerUrl`: 내부 거래 서버 연결
+- `AuthorizationKey` / `AllowClientIP`: `/logger/api/log/insert`, `list`, `detail` 접근 제어입니다. 같은 PC에서 프록시 헤더 없이 들어온 요청, `AuthorizationKey` 헤더 일치, `AllowClientIP`에 등록한 IP만 통과하며 실패하면 400입니다. 다른 서버의 모듈이 이 logger로 로그를 보내려면 그 서버 IP를 `AllowClientIP`에 등록하세요. 키가 비면 `HostAccessID`에서 유도한 값을 씁니다([모듈 직접 호출 접근 제어](../../1.WebHost/ack/README.md#모듈-직접-호출-접근-제어))
 
 ### SQLite 날짜별 파일 관리
 `DataProvider`가 `SQLite`인 데이터 소스는 항상 로그를 **로그 발생일(CreatedAt) 기준 날짜별 SQLite 파일**에 저장합니다.

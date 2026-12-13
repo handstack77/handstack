@@ -6,6 +6,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 
 using HandStack.Core.ExtensionMethod;
+using HandStack.Web.Authorization;
 using HandStack.Web.Extensions;
 using HandStack.Web.MessageContract.DataObject;
 using HandStack.Web.MessageContract.Message;
@@ -21,47 +22,13 @@ namespace transact.Extensions
     {
         public static bool IsAllowAuthorization(this HttpContext httpContext)
         {
-            string remoteIP = httpContext.GetRemoteIpAddress().ToStringSafe();
-            ArgumentNullException.ThrowIfNull(httpContext);
-            bool isLocalRequest = httpContext.Connection.RemoteIpAddress != null && IPAddress.IsLoopback(httpContext.Connection.RemoteIpAddress);
-            string? authorizationKey;
-            if (isLocalRequest == true)
-            {
-                authorizationKey = httpContext.Request.GetContainValue("AuthorizationKey");
-            }
-            else
-            {
-                authorizationKey = httpContext.Request.GetHeaderValue("AuthorizationKey");
-            }
-
-            var isAllowClientIP = ModuleConfiguration.AllowClientIP.Contains("*") || ModuleConfiguration.AllowClientIP.Contains(remoteIP);
-            return ModuleConfiguration.AuthorizationKey == authorizationKey || isAllowClientIP;
+            return ModuleAuthorization.IsAllowed(httpContext, ModuleConfiguration.AuthorizationKey, ModuleConfiguration.AllowClientIP);
         }
 
         public static bool IsAllowMetadataAuthorization(this HttpContext httpContext)
         {
-            if (ModuleConfiguration.SecurityHardening.LockdownMetadataEndpoints == false)
-            {
-                return httpContext.IsAllowAuthorization();
-            }
-
-            string remoteIP = httpContext.GetRemoteIpAddress().ToStringSafe();
-            ArgumentNullException.ThrowIfNull(httpContext);
-            bool isLocalRequest = httpContext.Connection.RemoteIpAddress != null && IPAddress.IsLoopback(httpContext.Connection.RemoteIpAddress);
-            string? authorizationKey;
-            if (isLocalRequest == true)
-            {
-                authorizationKey = httpContext.Request.GetContainValue("AuthorizationKey");
-            }
-            else
-            {
-                authorizationKey = httpContext.Request.GetHeaderValue("AuthorizationKey");
-            }
-
-            var isAuthorizationKeyMatched = string.IsNullOrWhiteSpace(ModuleConfiguration.AuthorizationKey) == false && ModuleConfiguration.AuthorizationKey == authorizationKey;
-            var isExplicitAllowClientIP = remoteIP != "*" && ModuleConfiguration.AllowClientIP.Contains(remoteIP);
-
-            return isAuthorizationKeyMatched || isExplicitAllowClientIP;
+            var allowWildcard = ModuleConfiguration.SecurityHardening.LockdownMetadataEndpoints == false;
+            return ModuleAuthorization.IsAllowed(httpContext, ModuleConfiguration.AuthorizationKey, ModuleConfiguration.AllowClientIP, allowWildcard);
         }
 
         public static string GetTrustedClientIP(this HttpContext httpContext)

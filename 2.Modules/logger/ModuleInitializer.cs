@@ -6,6 +6,7 @@ using System.Linq;
 using HandStack.Core.ExtensionMethod;
 using HandStack.Data;
 using HandStack.Web;
+using HandStack.Web.Authorization;
 using HandStack.Web.Modules;
 
 using logger.DataClient;
@@ -58,13 +59,18 @@ namespace logger
                         ModuleConfiguration.ModuleID = moduleConfigJson.ModuleID;
                         ModuleConfiguration.Version = moduleConfigJson.Version;
                         ModuleConfiguration.ModuleBasePath = GlobalConfiguration.GetBaseDirectoryPath(moduleConfig.ModuleBasePath, module.BasePath);
-                        ModuleConfiguration.AuthorizationKey = !string.IsNullOrWhiteSpace(moduleConfig.AuthorizationKey) ? moduleConfig.AuthorizationKey : GlobalConfiguration.SystemID + GlobalConfiguration.RunningEnvironment + GlobalConfiguration.HostName;
+                        ModuleConfiguration.AuthorizationKey = ModuleAuthorization.ResolveAuthorizationKey(moduleConfig.AuthorizationKey);
                         ModuleConfiguration.IsBundledWithHost = moduleConfigJson.IsBundledWithHost;
                         ModuleConfiguration.BusinessServerUrl = moduleConfig.BusinessServerUrl;
                         ModuleConfiguration.LogDeleteRepeatSecond = moduleConfig.LogDeleteRepeatSecond;
                         ModuleConfiguration.CircuitBreakResetSecond = moduleConfig.CircuitBreakResetSecond;
                         ModuleConfiguration.CircuitBreakFailureThreshold = moduleConfig.CircuitBreakFailureThreshold > 0 ? moduleConfig.CircuitBreakFailureThreshold : 5;
                         ModuleConfiguration.FallbackLogPath = string.IsNullOrWhiteSpace(moduleConfig.FallbackLogPath) == true ? "../log/logger/fallback" : moduleConfig.FallbackLogPath;
+                        ModuleConfiguration.AllowClientIP = (moduleConfig.AllowClientIP ?? [])
+                            .Where(p => string.IsNullOrWhiteSpace(p) == false)
+                            .Select(p => p.Trim())
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToList();
 
                         ModuleConfiguration.DataSource.Clear();
                         if (moduleConfig.DataSource != null && moduleConfig.DataSource.Count > 0)

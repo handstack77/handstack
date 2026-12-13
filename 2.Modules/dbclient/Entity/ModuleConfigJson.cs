@@ -66,7 +66,7 @@ namespace dbclient.Entity
             ProfileLogFilePath = "";
             DefaultDataSourceID = "";
             DataSource = [];
-            AllowClientIP = ["*"];
+            AllowClientIP = [];
         }
     }
 }

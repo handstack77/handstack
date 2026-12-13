@@ -68,7 +68,7 @@
 | --- | --- | --- |
 | `EnforceRealClientIP` | `false` | `true`면 우회 IP 판정에 조작 가능한 요청 본문 `interface.sourceIP` 대신 실제 소켓/신뢰 프록시(`TrustedProxyIP`) 기반 IP만 신뢰합니다. |
 | `TrustedLocalhostBypass` | `true` | 레거시의 `Host: localhost` 인가 우회 유지 여부입니다. 운영은 `false` 권장. `EnforceRealClientIP=true`면 Host 헤더가 아닌 실제 loopback 소켓일 때만 우회합니다. |
-| `LockdownMetadataEndpoints` | `false` | `true`면 열거/관리 엔드포인트(`/has`, `/refresh`, `/retrieve`, `/meta`, `/get`, `/cache-keys`, `/cache-clear`)에서 `AllowClientIP` 와일드카드(`*`) 단독 통과를 차단하고 `AuthorizationKey` 일치 또는 명시 등록 IP만 허용합니다. |
+| `LockdownMetadataEndpoints` | `false` | `true`면 열거/관리 엔드포인트(`/has`, `/refresh`, `/retrieve`, `/meta`, `/get`, `/cache-keys`, `/cache-clear`)에서 `AllowClientIP` 와일드카드(`*`) 통과를 차단하고 같은 PC 요청, `AuthorizationKey` 일치, 명시 등록 IP만 허용합니다. `ManagedController`의 `reset-contract`, `string-encrypt`, `string-decrypt`도 같은 기준을 따릅니다. |
 | `RateLimit.Enabled` | `false` | IP 및 토큰(없으면 `operatorID`)별 분당 요청 유량 제어 사용 여부입니다. |
 | `RateLimit.PerIpPerMinute` | `600` | IP별 분당 허용 요청 수(0=무제한). |
 | `RateLimit.PerTokenPerMinute` | `1200` | 토큰별 분당 허용 요청 수(0=무제한). |

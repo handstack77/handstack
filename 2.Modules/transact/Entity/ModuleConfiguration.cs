@@ -15,7 +15,7 @@ namespace transact.Entity
         public static string ModuleID = "transact";
         public static string Version = "";
         public static string AuthorizationKey = "";
-        public static FrozenSet<string> AllowClientIP = new List<string>() { "*" }.ToFrozenSet();
+        public static FrozenSet<string> AllowClientIP = FrozenSet<string>.Empty;
         public static bool IsBundledWithHost = false;
         public static bool IsContractFileWatching = true;
         public static readonly string[] ContractFileExtensions = { ".json", ".txn" };

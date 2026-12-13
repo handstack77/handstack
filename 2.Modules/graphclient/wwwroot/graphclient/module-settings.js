@@ -27,9 +27,7 @@ let $module_settings = {
                     "graphclient.Events.ManagedRequest"
                 ],
                 "DefaultDataSourceID": "GRAPH01",
-                "AllowClientIP": [
-                    "*"
-                ],
+                "AllowClientIP": [],
                 "GraphDataSource": [
                     {
                         "ApplicationID": "HDS",
@@ -88,7 +86,7 @@ let $module_settings = {
                 moduleConfig.ContractBasePath = moduleConfig.ContractBasePath || [];
                 moduleConfig.EventAction = moduleConfig.EventAction || [];
                 moduleConfig.SubscribeAction = moduleConfig.SubscribeAction || [];
-                moduleConfig.AllowClientIP = moduleConfig.AllowClientIP || ['*'];
+                moduleConfig.AllowClientIP = moduleConfig.AllowClientIP || [];
                 moduleConfig.GraphDataSource = moduleConfig.GraphDataSource || [];
 
                 syn.$l.get('txtModuleID').value = $this.prop.moduleConfig.ModuleID;

@@ -112,7 +112,7 @@ namespace prompter.Entity
             SkillsApiBearerToken = "";
             EnableSkillSearch = false;
             EnableSkillInstall = false;
-            AllowClientIP = ["*"];
+            AllowClientIP = [];
         }
     }
 }

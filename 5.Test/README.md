@@ -45,10 +45,10 @@ dotnet test 5.Test/2.Modules/Forwarder.Tests/Forwarder.Tests.csproj
 
 | 원본 | 테스트 프로젝트 | 검증 범위 |
 |---|---|---|
-| `1.WebHost/ack` | [Ack.Tests](1.WebHost/Ack.Tests/Ack.Tests.csproj) | 관리 키(HostAccessID) 유도, 기본값·빈 값·머신 ID 읽기 실패에서 공개 상수 해시 거부 |
+| `1.WebHost/ack` | [Ack.Tests](1.WebHost/Ack.Tests/Ack.Tests.csproj) | 관리 키(HostAccessID) 유도, 기본값·빈 값·머신 ID 읽기 실패에서 공개 상수 해시 거부, 모듈 직접 호출 접근 판정(`ModuleAuthorization`: 같은 PC·프록시 헤더·키·IP 목록·와일드카드·유도 키) |
 | `1.WebHost/agent` | [Agent.Tests](1.WebHost/Agent.Tests/Agent.Tests.csproj) | 관리 키 인증 거부·공백 처리·헤더 설정, ack 관리 키 유도(머신 ID·호스트명 폴백) |
 | `1.WebHost/deploy` | [Deploy.Tests](1.WebHost/Deploy.Tests/Deploy.Tests.csproj) | 패키지 설치 경로 허용 목록·상위 경로 이탈 거부, 업데이트 버전 비교(2~4자리) |
-| `2.Modules/dbclient` | [DbClient.Tests](2.Modules/DbClient.Tests/DbClient.Tests.csproj) | SQL 필터 값 바인딩·미등록 필터 거부, 런타임 데이터 원본 추가의 복호화 반영·만료 없음·복호화 실패 거부 |
+| `2.Modules/dbclient` | [DbClient.Tests](2.Modules/DbClient.Tests/DbClient.Tests.csproj) | SQL 필터 값 바인딩·미등록 필터 거부, 런타임 데이터 원본 추가의 복호화 반영·만료 없음·복호화 실패 거부, `AllowClientIP` 기본값이 비어 있고 `IsAllowAuthorization`이 공용 판정을 따르는지 |
 | `2.Modules/forwarder` | [Forwarder.Tests](2.Modules/Forwarder.Tests/Forwarder.Tests.csproj) | IP 허용 목록·BearerToken 누락 거부 |
 | `2.Modules/logger` | [Logger.Tests](2.Modules/Logger.Tests/Logger.Tests.csproj) | 로그 SQL 매개변수화·필수 값 검증, 목록 조회 기간 기본값·날짜 형식 보정 |
 

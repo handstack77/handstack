@@ -59,7 +59,7 @@ namespace command.Entity
             ContractBasePath = [];
             IsTransactionLogging = false;
             ModuleLogFilePath = "";
-            AllowClientIP = ["*"];
+            AllowClientIP = [];
             Security = new ModuleSecurityConfig();
         }
     }

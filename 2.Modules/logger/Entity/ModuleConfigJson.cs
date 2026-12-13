@@ -18,6 +18,8 @@ namespace logger.Entity
     {
         public string AuthorizationKey { get; set; }
 
+        public List<string> AllowClientIP { get; set; }
+
         public string ModuleBasePath { get; set; }
 
         public string BusinessServerUrl { get; set; }
@@ -35,6 +37,7 @@ namespace logger.Entity
         public ModuleConfig()
         {
             AuthorizationKey = "";
+            AllowClientIP = [];
             ModuleBasePath = "";
             BusinessServerUrl = "";
             LogDeleteRepeatSecond = 43200;

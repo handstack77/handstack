@@ -12,6 +12,7 @@ using HandStack.Web.MessageContract.Message;
 
 using logger.Encapsulation;
 using logger.Entity;
+using logger.Extensions;
 
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Http;
@@ -46,6 +47,11 @@ namespace logger.Areas.logger.Controllers
         public async Task<ActionResult> Insert()
         {
             ActionResult result = BadRequest();
+
+            if (HttpContext.IsAllowAuthorization() == false)
+            {
+                return result;
+            }
 
             try
             {
@@ -190,6 +196,11 @@ namespace logger.Areas.logger.Controllers
         {
             ActionResult result = BadRequest();
 
+            if (HttpContext.IsAllowAuthorization() == false)
+            {
+                return result;
+            }
+
             try
             {
                 if (string.IsNullOrWhiteSpace(applicationID))
@@ -230,6 +241,11 @@ namespace logger.Areas.logger.Controllers
         public async Task<ActionResult> Detail(string applicationID, string logNo, string? logDate = null)
         {
             ActionResult result = BadRequest();
+
+            if (HttpContext.IsAllowAuthorization() == false)
+            {
+                return result;
+            }
 
             try
             {

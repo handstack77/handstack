@@ -1,9 +1,4 @@
-﻿using System;
-using System.Linq;
-using System.Net;
-
-using HandStack.Core.ExtensionMethod;
-using HandStack.Web.Extensions;
+﻿using HandStack.Web.Authorization;
 
 using Microsoft.AspNetCore.Http;
 
@@ -15,21 +10,7 @@ namespace repository.Extensions
     {
         public static bool IsAllowAuthorization(this HttpContext httpContext)
         {
-            string remoteIP = httpContext.GetRemoteIpAddress().ToStringSafe();
-            ArgumentNullException.ThrowIfNull(httpContext);
-            bool isLocalRequest = httpContext.Connection.RemoteIpAddress != null && IPAddress.IsLoopback(httpContext.Connection.RemoteIpAddress);
-            string? authorizationKey;
-            if (isLocalRequest == true)
-            {
-                authorizationKey = httpContext.Request.GetContainValue("AuthorizationKey");
-            }
-            else
-            {
-                authorizationKey = httpContext.Request.GetHeaderValue("AuthorizationKey");
-            }
-
-            var isAllowClientIP = ModuleConfiguration.AllowClientIP.Contains("*") || ModuleConfiguration.AllowClientIP.Any(p => p == remoteIP);
-            return ModuleConfiguration.AuthorizationKey == authorizationKey || isAllowClientIP;
+            return ModuleAuthorization.IsAllowed(httpContext, ModuleConfiguration.AuthorizationKey, ModuleConfiguration.AllowClientIP);
         }
     }
 }

@@ -8,6 +8,7 @@ namespace logger.Entity
         public static string ModuleID = "logger";
         public static string Version = "";
         public static string AuthorizationKey = "";
+        public static List<string> AllowClientIP = [];
         public static bool IsBundledWithHost = false;
         public static string BusinessServerUrl = "";
         public static string ModuleBasePath = "";

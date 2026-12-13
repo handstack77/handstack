@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using HandStack.Core.ExtensionMethod;
 using HandStack.Web;
+using HandStack.Web.Authorization;
 using HandStack.Web.Common;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -318,7 +319,7 @@ namespace wwwroot.Areas.wwwroot.Controllers
 
             using var httpRequest = new HttpRequestMessage(HttpMethod.Get, refreshUrl);
             string forwardedAuthorizationKey = string.IsNullOrWhiteSpace(authorizationKey)
-                ? $"{GlobalConfiguration.SystemID}{GlobalConfiguration.RunningEnvironment}{GlobalConfiguration.HostName}"
+                ? ModuleAuthorization.DeriveAuthorizationKey()
                 : authorizationKey;
             if (!string.IsNullOrWhiteSpace(forwardedAuthorizationKey))
             {

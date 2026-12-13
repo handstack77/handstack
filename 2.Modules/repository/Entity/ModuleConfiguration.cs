@@ -11,7 +11,7 @@ namespace repository.Entity
         public static string ModuleID = "repository";
         public static string Version = "";
         public static string AuthorizationKey = "";
-        public static List<string> AllowClientIP = ["*"];
+        public static List<string> AllowClientIP = [];
         public static bool IsBundledWithHost = false;
         public static string DatabaseContractPath = "";
         public static bool IsContractFileWatching = true;

@@ -13,7 +13,7 @@ namespace command.Entity
         public static string ModuleID = "command";
         public static string Version = "";
         public static string AuthorizationKey = "";
-        public static List<string> AllowClientIP = ["*"];
+        public static List<string> AllowClientIP = [];
         public static bool IsBundledWithHost = false;
         public static bool IsContractFileWatching = true;
         public static readonly string[] ContractFileExtensions = { ".xml", ".bas" };

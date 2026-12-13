@@ -138,7 +138,7 @@ namespace transact.Entity
             PublicTransactions = [];
             RoutingCommandUri = [];
             AllowRequestTransactions = [];
-            AllowClientIP = ["*"];
+            AllowClientIP = [];
             SecurityHardening = new SecurityHardeningConfig();
         }
     }

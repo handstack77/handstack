@@ -22,6 +22,7 @@ using HandStack.Data.Client;
 using HandStack.Data.Enumeration;
 using HandStack.Data.ExtensionMethod;
 using HandStack.Web;
+using HandStack.Web.Authorization;
 using HandStack.Web.MessageContract.DataObject;
 using HandStack.Web.Modules;
 
@@ -85,7 +86,7 @@ namespace function
                         var pythonFunctionConfig = moduleConfig.PythonFunctionConfig ?? new PythonFunctionConfig();
                         ModuleConfiguration.ModuleID = moduleConfigJson.ModuleID;
                         ModuleConfiguration.Version = moduleConfigJson.Version;
-                        ModuleConfiguration.AuthorizationKey = !string.IsNullOrWhiteSpace(moduleConfig.AuthorizationKey) ? moduleConfig.AuthorizationKey : GlobalConfiguration.SystemID + GlobalConfiguration.RunningEnvironment + GlobalConfiguration.HostName;
+                        ModuleConfiguration.AuthorizationKey = ModuleAuthorization.ResolveAuthorizationKey(moduleConfig.AuthorizationKey);
                         ModuleConfiguration.IsBundledWithHost = moduleConfigJson.IsBundledWithHost;
                         ModuleConfiguration.ModuleBasePath = GlobalConfiguration.GetBaseDirectoryPath(moduleConfig.ModuleBasePath);
                         ModuleConfiguration.BusinessServerUrl = moduleConfig.BusinessServerUrl;
@@ -189,15 +190,11 @@ namespace function
                             }
                         }
 
-                        ModuleConfiguration.AllowClientIP = (moduleConfig.AllowClientIP ?? ["*"])
+                        ModuleConfiguration.AllowClientIP = (moduleConfig.AllowClientIP ?? [])
                             .Where(p => string.IsNullOrWhiteSpace(p) == false)
                             .Select(p => p.Trim())
                             .Distinct(StringComparer.OrdinalIgnoreCase)
                             .ToList();
-                        if (ModuleConfiguration.AllowClientIP.Count == 0)
-                        {
-                            ModuleConfiguration.AllowClientIP.Add("*");
-                        }
                         ModuleConfiguration.IsConfigure = true;
                     }
                     else
