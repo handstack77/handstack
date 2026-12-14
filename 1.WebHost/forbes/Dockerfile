@@ -14,7 +14,8 @@ RUN dotnet publish "forbes.csproj" -c Release -o /app/publish /p:UseAppHost=fals
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
-ENV ASPNETCORE_URLS=http://0.0.0.0:8420
+ENV Kestrel__Endpoints__Http__Url=http://0.0.0.0:8420
+ENV AllowedHosts=*
 ENV HANDSTACK_HOME=/app
 
 EXPOSE 8420

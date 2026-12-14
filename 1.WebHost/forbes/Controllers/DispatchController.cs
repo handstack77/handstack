@@ -1,18 +1,24 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
 using forbes.Extensions;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace forbes.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [DispatchKeyAuthorization]
     public sealed class DispatchController(IConfiguration configuration) : ControllerBase
     {
         private readonly IConfiguration configuration = configuration;
@@ -99,6 +105,15 @@ namespace forbes.Controllers
                 inputs = ConvertJsonElement(request.Inputs.Value);
             }
 
+            if (string.Equals(gitReference, defaultBranch, StringComparison.Ordinal) == false)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new
+                {
+                    success = false,
+                    message = "ref는 GitHubRepositoryBranch 설정 값만 사용할 수 있습니다."
+                });
+            }
+
             var gitHubSyncManager = GitHubSyncManager.CreateFromConfiguration(configuration);
             bool isTriggered = await gitHubSyncManager.TriggerWorkflowDispatchAsync(
                 owner,
@@ -177,6 +192,28 @@ namespace forbes.Controllers
 
                 default:
                     return element.GetRawText();
+            }
+        }
+    }
+
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class DispatchKeyAuthorizationAttribute : Attribute, IAuthorizationFilter
+    {
+        public void OnAuthorization(AuthorizationFilterContext context)
+        {
+            ArgumentNullException.ThrowIfNull(context);
+
+            var configuration = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+            var expectedKey = (configuration["Dispatch:ManagementKey"] ?? string.Empty).Trim();
+            var providedKey = context.HttpContext.Request.Headers["X-Forbes-Key"].ToString().Trim();
+            if (expectedKey.Length == 0
+                || CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(expectedKey), Encoding.UTF8.GetBytes(providedKey)) == false)
+            {
+                context.Result = new UnauthorizedObjectResult(new
+                {
+                    success = false,
+                    message = "관리 키 확인 필요."
+                });
             }
         }
     }

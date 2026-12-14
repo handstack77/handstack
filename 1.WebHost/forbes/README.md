@@ -18,7 +18,7 @@ dotnet build .\forbes.csproj
 dotnet run --project .\forbes.csproj
 ```
 
-- 기본 주소: `http://localhost:8420`
+- 기본 주소: `http://localhost:8420` (같은 PC에서만 접속)
 - 기본 정적 파일 루트: `.\wwwroot`
 
 레포 전체 설치/빌드가 필요한 경우(레포 루트 기준):
@@ -49,6 +49,8 @@ docker compose up -d --build
 
 접속 주소: `http://localhost:8420`
 
+이미지는 `0.0.0.0:8420`에 바인딩하고 `AllowedHosts=*`를 지정합니다. compose의 `8420:8420`은 호스트의 모든 인터페이스에 포트를 열므로 다른 PC도 접속할 수 있습니다. dispatch API를 쓰려면 compose의 `environment`에 `Dispatch__ManagementKey`를 추가합니다.
+
 ## 4) 실행 옵션
 
 - `--debug`: 디버거 연결 대기 모드 사용
@@ -69,7 +71,11 @@ dotnet run --project .\forbes.csproj -- --debug --delay 20
 - `ContractViewPath`: 계약 뷰 정적 파일 제공 경로(선택). 비우면 `ContractsBasePath/wwwroot/HDS`를 기본값으로 사용하며, 존재할 경우 `/view` 요청 경로로 제공
 - `AllowedOrigins`: 정적 파일 CORS 허용 오리진 목록(선택). 비우면 모든 오리진 차단
 - `CodeMergeMethod`: `Manual` | `FileSync` | `GitHub`
-- `Kestrel:Endpoints:Http:Url`: 서비스 바인딩 주소
+- `Kestrel:Endpoints:Http:Url`: 서비스 바인딩 주소(기본 `http://localhost:8420`)
+- `AllowedHosts`: 허용하는 `Host` 이름(기본 `localhost;127.0.0.1;[::1]`). 목록에 없는 이름의 요청은 400입니다.
+- `Dispatch:ManagementKey`: dispatch API 관리 키(환경 변수 `Dispatch__ManagementKey`). 비어 있으면 dispatch API를 모두 거부합니다.
+
+다른 PC에 제공하려면 `Kestrel:Endpoints:Http:Url`과 `AllowedHosts`(접속에 쓰는 도메인·IP)를 함께 바꿉니다. 리버스 프록시 뒤에서는 프록시가 보내는 `Host` 이름도 `AllowedHosts`에 있어야 합니다.
 
 ### `sync-secrets.json`
 
@@ -121,10 +127,13 @@ dotnet run --project .\forbes.csproj -- --debug --delay 20
 
 기본 베이스 URL: `http://localhost:8420`
 
+dispatch API(`/api/dispatch/*`)는 같은 PC를 포함한 모든 호출에 `X-Forbes-Key` 헤더가 필요합니다. 값이 `Dispatch:ManagementKey`와 다르거나 설정이 비어 있으면 401입니다. 키를 가진 호출자는 저장소의 어떤 `eventType`·`workflowId`든 실행할 수 있습니다.
+
 ### 7.1 repository_dispatch 트리거
 
 ```bash
 curl -X POST "http://localhost:8420/api/dispatch/repository" \
+  -H "X-Forbes-Key: <관리 키>" \
   -H "Content-Type: application/json" \
   -d "{\"eventType\":\"sync_config\",\"clientPayload\":{\"source\":\"external\",\"changedBy\":\"erp\"}}"
 ```
@@ -133,9 +142,12 @@ curl -X POST "http://localhost:8420/api/dispatch/repository" \
 
 ```bash
 curl -X POST "http://localhost:8420/api/dispatch/workflow" \
+  -H "X-Forbes-Key: <관리 키>" \
   -H "Content-Type: application/json" \
   -d "{\"workflowId\":\".github/workflows/manual.yml\",\"ref\":\"main\",\"inputs\":{\"name\":\"erp\"}}"
 ```
+
+`ref`는 생략하거나 `GitHubRepositoryBranch` 설정 값만 쓸 수 있고, 다른 값은 403입니다.
 
 ### 7.3 sync-secrets.json 조회/저장 (로컬 요청 전용)
 
