@@ -896,12 +896,6 @@ namespace ack
             {
                 app.Use(async (context, next) =>
                 {
-                    if (IsStaticContentRequest(context.Request) == false)
-                    {
-                        await next();
-                        return;
-                    }
-
                     if (IsAllowOnlyClientIP(context) == false)
                     {
                         await WriteIPForbiddenResponse(context);
@@ -1072,26 +1066,6 @@ namespace ack
                     }
                 }
             });
-
-            if (GlobalConfiguration.WithOnlyIPs.Count > 0)
-            {
-                app.Use(async (context, next) =>
-                {
-                    if (IsApiControllerRequest(context) == false)
-                    {
-                        await next();
-                        return;
-                    }
-
-                    if (IsAllowOnlyClientIP(context) == false)
-                    {
-                        await WriteIPForbiddenResponse(context);
-                        return;
-                    }
-
-                    await next();
-                });
-            }
 
             if (GlobalConfiguration.WithOrigins.Count > 0)
             {
@@ -2312,39 +2286,6 @@ namespace ack
         private static bool IsAllowOnlyClientIP(HttpContext context)
         {
             return WithOnlyIPFilter.IsAllowed(context);
-        }
-
-        private static bool IsStaticContentRequest(HttpRequest request)
-        {
-            if (HttpMethods.IsGet(request.Method) == false && HttpMethods.IsHead(request.Method) == false)
-            {
-                return false;
-            }
-
-            var path = request.Path.Value;
-            if (string.IsNullOrWhiteSpace(path) == true)
-            {
-                return false;
-            }
-
-            if (path == "/")
-            {
-                return true;
-            }
-
-            return Path.HasExtension(path);
-        }
-
-        private static bool IsApiControllerRequest(HttpContext context)
-        {
-            var actionDescriptor = context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>();
-            if (actionDescriptor == null)
-            {
-                return IsApiRequestPath(context.Request.Path.Value);
-            }
-
-            return actionDescriptor.ControllerTypeInfo.IsDefined(typeof(ApiControllerAttribute), true)
-                || actionDescriptor.MethodInfo.IsDefined(typeof(ApiControllerAttribute), true);
         }
 
         private static bool IsApiRequestPath(string? path)

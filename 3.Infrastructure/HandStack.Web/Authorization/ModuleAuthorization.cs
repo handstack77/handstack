@@ -23,6 +23,7 @@ namespace HandStack.Web.Authorization
             "X-Forwarded-For",
             "X-Forwarded-Host",
             "X-Forwarded-Proto",
+            "X-Original-For",
             "Forwarded",
             "X-Real-IP",
             "X-Client-IP",

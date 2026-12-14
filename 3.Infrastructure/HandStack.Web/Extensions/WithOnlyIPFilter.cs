@@ -3,6 +3,7 @@ using System.IO;
 using System.Net;
 
 using HandStack.Core.ExtensionMethod;
+using HandStack.Web.Authorization;
 using HandStack.Web.Extensions;
 
 using Microsoft.AspNetCore.Http;
@@ -16,6 +17,11 @@ namespace HandStack.Web
         public static bool IsAllowed(HttpContext context)
         {
             if (GlobalConfiguration.WithOnlyIPs.Count == 0 || GlobalConfiguration.WithOnlyIPs.Contains("*") == true)
+            {
+                return true;
+            }
+
+            if (ModuleAuthorization.IsLocalDirectRequest(context) == true)
             {
                 return true;
             }
@@ -62,7 +68,7 @@ namespace HandStack.Web
 
             if (IPAddress.TryParse(result, out var parsedIPAddress) == true)
             {
-                return parsedIPAddress.MapToIPv4().ToString();
+                return parsedIPAddress.ToClientAddress();
             }
 
             return result;

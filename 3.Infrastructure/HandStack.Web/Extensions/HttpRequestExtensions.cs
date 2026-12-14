@@ -258,40 +258,22 @@ namespace HandStack.Web.Extensions
             return result;
         }
 
+        public static string ToClientAddress(this IPAddress ipAddress)
+        {
+            ArgumentNullException.ThrowIfNull(ipAddress);
+
+            return ipAddress.IsIPv4MappedToIPv6 == true ? ipAddress.MapToIPv4().ToString() : ipAddress.ToString();
+        }
+
         public static string? GetRemoteIpAddress(this HttpContext httpContext, bool tryUseXForwardHeader = true)
         {
-            var ip = "0.0.0.0";
+            ArgumentNullException.ThrowIfNull(httpContext);
 
-            if (tryUseXForwardHeader == true)
-            {
-                ArgumentNullException.ThrowIfNull(httpContext);
-
-                ip = httpContext.Request.GetHeaderValueAs<string>("X-Forwarded-For")?.SplitCsv()?.FirstOrDefault();
-            }
-
-            if (string.IsNullOrWhiteSpace(ip) && httpContext?.GetServerVariable("HTTP_X_FORWARDED_FOR") != null)
-            {
-                ip = httpContext?.GetServerVariable("HTTP_X_FORWARDED_FOR")?.ToString();
-            }
-
-            if (string.IsNullOrWhiteSpace(ip) && httpContext?.Connection?.RemoteIpAddress != null)
-            {
-                ip = httpContext.Connection.RemoteIpAddress.MapToIPv4().ToString();
-            }
-
-            if (string.IsNullOrWhiteSpace(ip))
-            {
-                ip = httpContext?.Request.GetHeaderValueAs<string>("REMOTE_ADDR");
-            }
-
-            if (!string.IsNullOrWhiteSpace(ip) && ip.Length > 7 && ip.SubstringSafe(0, 7) == "::ffff:")
-            {
-                ip = ip.SubstringSafe(7);
-            }
+            var ip = httpContext.Connection.RemoteIpAddress?.ToClientAddress();
 
             if (ip == "::1" || ip == "0.0.0.1" || ip == "127.0.0.1" || (string.IsNullOrWhiteSpace(ip) && httpContext?.Connection?.LocalIpAddress != null))
             {
-                ip = httpContext?.Connection.LocalIpAddress?.MapToIPv4().ToString();
+                ip = httpContext?.Connection.LocalIpAddress?.ToClientAddress();
                 if (ip == "::1" || ip == "0.0.0.1" || ip == "127.0.0.1")
                 {
                     var host = Dns.GetHostEntry(Dns.GetHostName());
@@ -311,38 +293,13 @@ namespace HandStack.Web.Extensions
 
         public static string? GetRemoteIpAddress(this HttpContext httpContext, string reportedClientIP, string trustedProxyIP, bool tryUseXForwardHeader = true)
         {
-            var ip = "0.0.0.0";
+            ArgumentNullException.ThrowIfNull(httpContext);
 
-            if (tryUseXForwardHeader == true)
-            {
-                ArgumentNullException.ThrowIfNull(httpContext);
+            var ip = httpContext.Connection.RemoteIpAddress?.ToClientAddress();
 
-                ip = httpContext.Request.GetHeaderValueAs<string>("X-Forwarded-For")?.SplitCsv()?.FirstOrDefault();
-            }
-
-            if (string.IsNullOrWhiteSpace(ip) && httpContext?.GetServerVariable("HTTP_X_FORWARDED_FOR") != null)
-            {
-                ip = httpContext?.GetServerVariable("HTTP_X_FORWARDED_FOR")?.ToString();
-            }
-
-            if (ip == trustedProxyIP)
+            if (string.IsNullOrWhiteSpace(ip) == false && ip == trustedProxyIP)
             {
                 return reportedClientIP;
-            }
-
-            if (string.IsNullOrWhiteSpace(ip) && httpContext?.Connection?.RemoteIpAddress != null)
-            {
-                ip = httpContext.Connection.RemoteIpAddress.MapToIPv4().ToString();
-            }
-
-            if (string.IsNullOrWhiteSpace(ip))
-            {
-                ip = httpContext?.Request.GetHeaderValueAs<string>("REMOTE_ADDR");
-            }
-
-            if (!string.IsNullOrWhiteSpace(ip) && ip.Length > 7 && ip.SubstringSafe(0, 7) == "::ffff:")
-            {
-                ip = ip.SubstringSafe(7);
             }
 
             if (ip == "::1" || ip == "0.0.0.1" || ip == "127.0.0.1")

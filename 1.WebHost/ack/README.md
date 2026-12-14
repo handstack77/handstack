@@ -300,13 +300,19 @@ $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
 - 컨테이너와 운영 설치는 `HostAccessID`에 16자 이상의 설치별 난수 값을 지정하세요. 컨테이너에 값을 지정하지 않으면 머신 ID가 비어 있는 이미지에서는 키가 호스트명(거래 응답에 포함되는 값)에서 만들어져 외부에서 계산할 수 있습니다. `CHANGE-ME` 같은 예시 문자열도 그대로 키의 입력이 되므로 쓰지 마세요. 현재는 코드에서 강제하지 않습니다.
 - `/secrets` 규칙의 `MachineID`로 보내는 값(시작 로그의 `호스트 하드웨어 ID`)은 `HostAccessID` 해시와 다른 값입니다. 머신 ID(읽지 못하면 호스트명)에 `HANDSTACK_HARDWARE_ID:` 접두사를 붙인 SHA-256이며 `HostAccessID` 설정과 무관합니다. 이전 버전에서 `handstack-secrets.json`에 등록한 `MachineID`(`ManagementHost`와 규칙 키)는 새 값으로 바꿔야 합니다. 머신 ID가 비어 있는 컨테이너는 컨테이너를 다시 만들면 값이 바뀔 수 있습니다.
 
+#### 클라이언트 IP 판정
+
+- 판정에는 실제 연결 IP만 씁니다. 클라이언트가 보낸 `X-Forwarded-For`는 직접 읽지 않습니다. 리버스 프록시 뒤에서는 `AppSettings:UseForwardProxy=true`를 설정해야 프록시가 전달한 클라이언트 IP가 반영됩니다. 같은 PC(루프백) 프록시는 기본으로 신뢰하고, 다른 서버의 프록시는 `ForwardProxyIP`에 IP 또는 CIDR로 등록합니다. 설정하지 않으면 모든 요청이 프록시 IP로 보입니다.
+- `AppSettings:WithOnlyIPs`에 값이 있으면 정적 파일·API·관리 엔드포인트·허브를 포함한 모든 경로에 적용하고, 목록에 없는 IP는 403입니다. 프록시 헤더가 없는 같은 PC 요청은 목록과 관계없이 통과합니다. 따라서 같은 PC의 리버스 프록시가 `UseForwardProxy` 없이 프록시 헤더도 붙이지 않고 전달하면 외부 요청이 모두 통과하므로 반드시 설정하세요.
+- IPv6 연결은 IPv6 주소 그대로 비교합니다(IPv4-mapped 주소만 IPv4로 읽습니다). IPv6 클라이언트를 허용하려면 목록에 IPv6 주소를 적습니다.
+
 #### 모듈 직접 호출 접근 제어
 
 `dbclient`, `graphclient`, `function`, `command`, `prompter`, `repository`(`Refresh`), `logger`(`insert`·`list`·`detail`), `transact`(`has`, `refresh`, `retrieve`, `meta`, `get`, `cache-*`, `ManagedController`)의 직접 호출은 `HandStack.Web.Authorization.ModuleAuthorization.IsAllowed`가 판정하며, 아래 셋 중 하나이면 통과하고 아니면 400(일부 실행 API는 200 + 오류 본문)입니다.
 
 1. **같은 PC 요청**: 연결 IP가 루프백이거나 이 서버의 수신 주소와 같고, `X-Forwarded-For`·`Forwarded`·`X-Real-IP` 등 프록시 헤더가 없는 요청. 키가 필요 없습니다. 같은 PC의 리버스 프록시가 프록시 헤더를 붙이지 않고 전달하면 외부 요청도 여기에 해당하므로 헤더를 전달하도록 설정하세요
 2. **`AuthorizationKey` 헤더 일치**: 키는 헤더로만 받고 쿼리·폼 값은 받지 않습니다. 모듈 `module.json`의 `AuthorizationKey`가 비어 있으면 `HostAccessID`에서 유도한 값을 씁니다(`SHA256("HANDSTACK_MODULE_AUTHORIZATION:" + 해시된 HostAccessID)`). 같은 프로세스의 모듈과 `transact`는 같은 값을 쓰므로 설정 없이 동작합니다. 서버가 다르면 `HostAccessID`가 달라 유도 키도 다르므로 서버 간 호출은 양쪽 `AuthorizationKey`를 같은 값으로 명시하세요
-3. **`AllowClientIP` 등록 IP**: 기본값은 빈 목록입니다(예전 기본값 `*` 제거). `"*"`를 명시하면 모든 IP를 허용하는 이전 동작이 됩니다. 요청 IP는 `X-Forwarded-For`를 우선 사용합니다
+3. **`AllowClientIP` 등록 IP**: 기본값은 빈 목록입니다(예전 기본값 `*` 제거). `"*"`를 명시하면 모든 IP를 허용하는 이전 동작이 됩니다. 요청 IP는 아래 "클라이언트 IP 판정" 기준의 연결 IP입니다
 
 `transact`의 `SecurityHardening.LockdownMetadataEndpoints`가 `true`이면 `AllowClientIP`의 `*`만 무시합니다. 출하 `graphclient` 설정의 `AllowClientIP`는 `[]`로 바꿨으므로 이전 설치가 `module.json`에 `["*"]`를 둔 채라면 직접 비우세요. 이 정책은 `forwarder`에는 적용되지 않습니다.
 
