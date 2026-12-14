@@ -145,7 +145,6 @@ namespace ack.Services
             "AppSettings:IsAntiforgeryToken",
             "AppSettings:LoadModuleBasePath",
             "AppSettings:LoadModules",
-            "AppSettings:LoadModuleLicenses",
             "AppSettings:ModuleConfigurationUrl",
             "AppSettings:DiscoveryApiServerUrl",
             "AppSettings:ComressionEnableForHttps",
@@ -155,8 +154,6 @@ namespace ack.Services
             "AppSettings:AuthenticationLoginPath",
             "AppSettings:AuthenticationLogoutPath",
             "AppSettings:SqidsAlphabet",
-            "AppSettings:LicenseKey",
-            "AppSettings:LicenseSignature",
             "AppSettings:WithOrigins"
         ];
 

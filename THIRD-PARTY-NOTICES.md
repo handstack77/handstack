@@ -6,7 +6,7 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 
 | 구분 | 수량 | 출처 |
 | --- | --- | --- |
-| NuGet | 75 | 모든 `*.csproj` 의 PackageReference |
+| NuGet | 74 | 모든 `*.csproj` 의 PackageReference |
 | npm (런타임) | 20 | `1.WebHost/ack/package.json`, `2.Modules/function/package.json`, `2.Modules/wwwroot/package.json` 의 dependencies (직접 의존성, 하위 의존성 제외) |
 | npm (빌드 도구) | 9 | 같은 package.json 의 devDependencies (직접 의존성) |
 | libman | 50 | `2.Modules/wwwroot/libman.json` |
@@ -35,7 +35,6 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 | AWSSDK.S3 | 4.0.104.9 | Apache-2.0 | https://github.com/aws/aws-sdk-net/ |  |
 | Azure.Core | 1.64.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.64.0/sdk/core/Azure.Core/README.md |  |
 | Azure.Storage.Blobs | 12.30.1 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Storage.Blobs_12.30.1/sdk/storage/Azure.Storage.Blobs/README.md |  |
-| BouncyCastle.Cryptography | 2.7.0 | MIT | https://www.bouncycastle.org/stable/nuget/csharp/website |  |
 | BundlerMinifier.Core | 3.2.449 | Apache-2.0 | https://www.nuget.org/packages/BundlerMinifier.Core/3.2.449 | licenseUrl 본문 기준 (https://github.com/madskristensen/BundlerMinifier/blob/master/LICENSE) |
 | ChoETL.JSON.NETStandard | 1.2.1.72 | MIT | https://github.com/Cinchoo/ChoETL | licenseUrl 본문 기준 (https://github.com/Cinchoo/ChoETL/blob/master/LICENSE) |
 | Dapper | 2.1.89 | Apache-2.0 | https://dapperlib.dev/ |  |

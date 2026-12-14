@@ -469,7 +469,6 @@ app.UseStaticFiles(new StaticFileOptions
 list
 configuration
 purgecontracts
-encryptcontracts
 startlog
 start
 stop
@@ -482,14 +481,13 @@ create
 replacetext
 task
 synusage
-publickey
 ```
 
 이 CLI는 다음 역할을 맡습니다.
 
 - `ack`를 시작하거나 중지합니다.
 - 환경설정 파일을 배치합니다.
-- 계약 파일을 정리하고 암호화합니다.
+- 계약 파일을 정리합니다.
 - ZIP 압축 및 해제를 수행합니다.
 - 템플릿 기반으로 앱을 생성합니다.
 - 운영체제별 작업 스크립트를 실행합니다.

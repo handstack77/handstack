@@ -36,7 +36,6 @@ let $app_settings = {
                     "repository",
                     "logger"
                 ],
-                "LoadModuleLicenses": {},
                 "RunningEnvironment": "D",
                 "UseResponseComression": false,
                 "UseForwardProxy": false,
@@ -214,7 +213,6 @@ let $app_settings = {
                 syn.$l.get('txtMaxRequestBodySize').value = $string.isNumber(kestrel.Limits.MaxRequestBodySize) == true ? $string.toNumber(kestrel.Limits.MaxRequestBodySize) : 104857600;
                 syn.$l.get('txtKeepAliveTimeout').value = kestrel.Limits.KeepAliveTimeout;
 
-                $this.method.sectionRender('LoadModuleLicense');
                 $this.method.sectionRender('MinimumLevelOverride');
                 $this.method.sectionRender('WriteTo');
             } catch (error) {
@@ -307,13 +305,6 @@ let $app_settings = {
             }
         },
 
-        btnLoadModuleLicense_click() {
-            $this.method.showModal('LoadModuleLicense', {
-                moduleID: '',
-                title: 'LoadModuleLicense 추가'
-            });
-        },
-
         btnMinimumLevelOverride_click() {
             $this.method.showModal('MinimumLevelOverride', {
                 key: '',
@@ -331,15 +322,7 @@ let $app_settings = {
 
         btnActionEdit_click(evt) {
             var baseTableID = this.closest('table').id;
-            if (baseTableID == 'tblLoadModuleLicense') {
-                var baseEL = this.closest('tr');
-                var moduleID = baseEL.getAttribute('syn-value');
-                $this.method.showModal('LoadModuleLicense', {
-                    moduleID: moduleID,
-                    title: 'LoadModuleLicense 수정'
-                });
-            }
-            else if (baseTableID == 'tblMinimumLevelOverride') {
+            if (baseTableID == 'tblMinimumLevelOverride') {
                 var baseEL = this.closest('tr');
                 var key = baseEL.getAttribute('syn-value');
                 var value = $this.prop.appConfig.Serilog.MinimumLevel.Override[key];
@@ -361,13 +344,7 @@ let $app_settings = {
 
         btnActionDelete_click(evt) {
             var baseTableID = this.closest('table').id;
-            if (baseTableID == 'tblLoadModuleLicense') {
-                var baseEL = this.closest('tr');
-                var moduleID = baseEL.getAttribute('syn-value');
-                delete $this.prop.appConfig.AppSettings.LoadModuleLicenses[moduleID];
-                $this.method.sectionRender('LoadModuleLicense');
-            }
-            else if (baseTableID == 'tblMinimumLevelOverride') {
+            if (baseTableID == 'tblMinimumLevelOverride') {
                 var baseEL = this.closest('tr');
                 var key = baseEL.getAttribute('syn-value');
                 delete $this.prop.appConfig.Serilog.MinimumLevel.Override[key];
@@ -383,44 +360,6 @@ let $app_settings = {
                     $this.method.sectionRender('WriteTo');
                 }
             }
-        },
-
-        btnManageLoadModuleLicense_click(evt) {
-            var baseModuleID = syn.$l.get('txtBaseModuleID_License').value;
-            var moduleID = syn.$l.get('txtModuleID_License').value.trim();
-            var companyName = syn.$l.get('txtCompanyName_License').value.trim();
-            var productName = syn.$l.get('txtProductName_License').value.trim();
-            var signKey = syn.$l.get('txtSignKey_License').value.trim();
-
-            if (moduleID == '' || companyName == '' || productName == '' || signKey == '') {
-                syn.$w.alert('필수 항목을 입력하세요.');
-                return;
-            }
-
-            var licenses = $this.prop.appConfig.AppSettings.LoadModuleLicenses;
-            if (baseModuleID == '') {
-                if (Object.prototype.hasOwnProperty.call(licenses, moduleID) == true) {
-                    syn.$w.notify('information', `중복된 ModuleID를 입력 할 수 없습니다.`);
-                    return;
-                }
-            }
-            else if (baseModuleID != moduleID) {
-                delete licenses[baseModuleID];
-            }
-
-            licenses[moduleID] = {
-                CompanyName: companyName,
-                ProductName: productName,
-                AuthorizedHost: syn.$l.get('txtAuthorizedHost_License').value.trim(),
-                Key: syn.$l.get('txtKey_License').value.trim(),
-                CreatedAt: syn.$l.get('txtCreatedAt_License').value.trim(),
-                ExpiresAt: $string.isNullOrEmpty(syn.$l.get('txtExpiresAt_License').value) == true ? null : syn.$l.get('txtExpiresAt_License').value.trim(),
-                Environment: syn.$l.get('ddlEnvironment_License').value,
-                SignKey: signKey
-            };
-
-            $this.method.sectionRender('LoadModuleLicense');
-            $this.prop.modal.hide();
         },
 
         btnManageMinimumLevelOverride_click(evt) {
@@ -490,53 +429,7 @@ let $app_settings = {
 
     method: {
         showModal(elID, options) {
-            if (elID == 'LoadModuleLicense') {
-                var el = syn.$l.get('mdlLoadModuleLicense');
-                if (el && syn.$m.hasClass(el, 'show') == false) {
-                    options = syn.$w.argumentsExtend({
-                        moduleID: '',
-                        title: ''
-                    }, options || {});
-
-                    syn.$l.get('lblTitle_License').innerText = options.title;
-
-                    var data = null;
-                    if ($string.isNullOrEmpty(options.moduleID) == false) {
-                        data = $this.prop.appConfig.AppSettings.LoadModuleLicenses[options.moduleID];
-                    }
-
-                    if (data) {
-                        syn.$l.get('txtBaseModuleID_License').value = options.moduleID;
-                        syn.$l.get('txtModuleID_License').value = options.moduleID;
-                        syn.$l.get('txtCompanyName_License').value = data.CompanyName;
-                        syn.$l.get('txtProductName_License').value = data.ProductName;
-                        syn.$l.get('txtAuthorizedHost_License').value = data.AuthorizedHost;
-                        syn.$l.get('txtKey_License').value = data.Key;
-                        syn.$l.get('txtCreatedAt_License').value = data.CreatedAt;
-                        syn.$l.get('txtExpiresAt_License').value = $object.isNullOrUndefined(data.ExpiresAt) == true ? '' : data.ExpiresAt;
-                        syn.$l.get('ddlEnvironment_License').value = data.Environment;
-                        syn.$l.get('txtSignKey_License').value = data.SignKey;
-                    }
-                    else {
-                        syn.$l.get('txtBaseModuleID_License').value = '';
-                        syn.$l.get('txtModuleID_License').value = '';
-                        syn.$l.get('txtCompanyName_License').value = '';
-                        syn.$l.get('txtProductName_License').value = '';
-                        syn.$l.get('txtAuthorizedHost_License').value = '';
-                        syn.$l.get('txtKey_License').value = '';
-                        syn.$l.get('txtCreatedAt_License').value = '';
-                        syn.$l.get('txtExpiresAt_License').value = '';
-                        syn.$l.get('ddlEnvironment_License').value = 'Production';
-                        syn.$l.get('txtSignKey_License').value = '';
-                    }
-
-                    $this.prop.modal = new tabler.Modal(el);
-                    $this.prop.modal.show();
-
-                    setTimeout(() => { syn.$l.get('txtModuleID_License').focus(); }, 100);
-                }
-            }
-            else if (elID == 'MinimumLevelOverride') {
+            if (elID == 'MinimumLevelOverride') {
                 var el = syn.$l.get('mdlMinimumLevelOverride');
                 if (el && syn.$m.hasClass(el, 'show') == false) {
                     options = syn.$w.argumentsExtend({
@@ -591,22 +484,7 @@ let $app_settings = {
         },
 
         sectionRender(sectionID) {
-            if (sectionID == 'LoadModuleLicense') {
-                var licenses = $this.prop.appConfig.AppSettings.LoadModuleLicenses;
-                var dataSource = { items: [] };
-
-                for (const [moduleID, data] of Object.entries(licenses)) {
-                    dataSource.items.push({
-                        ModuleID: moduleID,
-                        CompanyName: data.CompanyName,
-                        ProductName: data.ProductName,
-                        Environment: data.Environment
-                    });
-                }
-
-                $this.method.drawHtmlTemplate('tblLoadModuleLicenseItems', 'tplLoadModuleLicenseItem', dataSource);
-            }
-            else if (sectionID == 'MinimumLevelOverride') {
+            if (sectionID == 'MinimumLevelOverride') {
                 var dataSource = { items: [] };
 
                 for (const [key, value] of Object.entries($this.prop.appConfig.Serilog.MinimumLevel.Override)) {

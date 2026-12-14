@@ -21,15 +21,6 @@
           "HandStack.Web.dll": {}
         }
       },
-      "BouncyCastle.Cryptography/2.7.0": {
-        "runtime": {
-          "lib/net6.0/BouncyCastle.Cryptography.dll": {
-            "assemblyVersion": "2.0.0.0",
-            "fileVersion": "2.7.0.16391",
-            "localPath": "BouncyCastle.Cryptography.dll"
-          }
-        }
-      },
       "Dapper/2.1.89": {
         "runtime": {
           "lib/net10.0/Dapper.dll": {
@@ -208,7 +199,6 @@
       },
       "HandStack.Core/1.0.0": {
         "dependencies": {
-          "BouncyCastle.Cryptography": "2.7.0",
           "System.Reactive": "7.0.0"
         },
         "runtime": {
@@ -225,13 +215,6 @@
       "type": "project",
       "serviceable": false,
       "sha512": ""
-    },
-    "BouncyCastle.Cryptography/2.7.0": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw==",
-      "path": "bouncycastle.cryptography/2.7.0",
-      "hashPath": "bouncycastle.cryptography.2.7.0.nupkg.sha512"
     },
     "Dapper/2.1.89": {
       "type": "package",

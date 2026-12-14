@@ -6,7 +6,6 @@ using System.Text;
 
 using HandStack.Core.ExtensionMethod;
 using HandStack.Core.Helpers;
-using HandStack.Core.Licensing;
 using HandStack.Web.Entity;
 using HandStack.Web.Model;
 using HandStack.Web.Modules;
@@ -31,7 +30,6 @@ namespace HandStack.Web
 
         public string Company { get; set; }
 
-        public bool IsRequiredLicense { get; set; }
 
         public bool IsBundledWithHost { get; set; }
 
@@ -47,7 +45,6 @@ namespace HandStack.Web
             Name = "";
             ApplicationID = "HDS";
             Company = "";
-            IsRequiredLicense = false;
             IsBundledWithHost = false;
             IsCopyContract = true;
             IsPurgeContract = false;
@@ -115,7 +112,6 @@ namespace HandStack.Web
         public static List<ModuleInfo> Modules { get; set; } = [];
         public static bool IsPermissionRoles = false;
         public static List<PermissionRoles> PermissionRoles { get; set; } = [];
-        public static Dictionary<string, LicenseItem> LoadModuleLicenses { get; set; } = [];
 
         public static string DefaultCulture => "ko-KR";
         public static string ProxyBasePath = "";

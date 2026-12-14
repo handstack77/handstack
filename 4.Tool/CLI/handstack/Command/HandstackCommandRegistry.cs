@@ -43,7 +43,6 @@ namespace handstack
             ListCommand.Register(rootCommand, context);
             ConfigurationCommand.Register(rootCommand, context);
             PurgeContractsCommand.Register(rootCommand, context);
-            EncryptContractsCommand.Register(rootCommand, context);
             StartLogCommand.Register(rootCommand, context);
             StartCommand.Register(rootCommand, context);
             StopCommand.Register(rootCommand, context);
@@ -56,7 +55,6 @@ namespace handstack
             ReplaceTextCommand.Register(rootCommand, context);
             TaskCommand.Register(rootCommand, context);
             SynUsageCommand.Register(rootCommand, context);
-            PublicKeyCommand.Register(rootCommand, context);
         }
     }
 }

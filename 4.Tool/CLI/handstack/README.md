@@ -46,7 +46,6 @@ handstack <command> [options]
 | `list` | 실행 중인 `ack` 프로세스 조회 | 없음 |
 | `configuration` | ack/모듈 환경 설정 파일 반영 | `--ack`, `--appsettings` |
 | `purgecontracts` | 중복 contract 파일 삭제 | `--ack`, `--directory` |
-| `encryptcontracts` | Contracts 암호화 | `--file`(DLL), `--directory` |
 | `startlog` | ack 시작 명령 문자열만 출력 | `--ack`, `--arguments`, `--appsettings` |
 | `start` | ack 프로세스 시작 | `--ack`, `--arguments`, `--appsettings` |
 | `stop` | ack 프로세스 종료 | `--pid`, `--port`, `--all` 중 하나 |
@@ -59,7 +58,6 @@ handstack <command> [options]
 | `replacetext` | 텍스트 치환 | `--file`, `--find`, `--replace` |
 | `task` | `task.json` 정의 배치 실행 | `--file`, `--value` |
 | `synusage` | syn 함수/컨트롤 사용량 스캔 | `--directory`, `--value` |
-| `publickey` | .NET DLL 공개키 정보 출력 | `--file` |
 
 ## encrypt/decrypt format
 
@@ -105,7 +103,6 @@ handstack task --file=task.json --value=wwwroot:run
 handstack task --file=task.json --value=*:copy
 
 handstack synusage --directory="%HANDSTACK_HOME%/modules/wwwroot/wwwroot/view" --value=uicontrols > result.csv
-handstack publickey --file="C:/projects/MyLib/bin/Release/net10.0/MyLib.dll"
 ```
 
 ## task 명령 참고

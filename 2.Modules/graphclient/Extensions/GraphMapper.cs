@@ -9,7 +9,6 @@ using System.Xml.Linq;
 using graphclient.Entity;
 
 using HandStack.Core.ExtensionMethod;
-using HandStack.Core.Helpers;
 using HandStack.Web;
 using HandStack.Web.Extensions;
 using HandStack.Web.MessageContract.DataObject;
@@ -303,14 +302,6 @@ namespace graphclient.Extensions
             var mapperElement = document.Root ?? throw new InvalidOperationException("mapper 루트 노드 확인 필요");
             var headerElement = mapperElement.Elements().FirstOrDefault(item => item.Name.LocalName == "header") ?? throw new InvalidOperationException("header 노드 확인 필요");
             var commandsElement = mapperElement.Elements().FirstOrDefault(item => item.Name.LocalName == "commands");
-            var signatureKey = GetElementValue(headerElement, "signaturekey");
-            var encryptCommands = GetElementValue(headerElement, "encryptcommands");
-            if (string.IsNullOrWhiteSpace(signatureKey) == false && string.IsNullOrWhiteSpace(encryptCommands) == false)
-            {
-                var licenseItem = GlobalConfiguration.LoadModuleLicenses.Values.FirstOrDefault(item => item.AssemblyToken == signatureKey) ?? throw new InvalidOperationException($"{filePath} 서명키 불일치");
-                var plain = LZStringHelper.DecompressFromUint8Array(encryptCommands.DecryptAESBytes(licenseItem.AssemblyKey.NormalizeKey())) ?? string.Empty;
-                commandsElement = XElement.Parse($"<commands>{plain}</commands>");
-            }
 
             if (commandsElement == null)
             {

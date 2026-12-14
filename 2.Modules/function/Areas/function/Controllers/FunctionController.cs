@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 
 using function.Entity;
@@ -86,54 +84,6 @@ namespace function.Areas.function.Controllers
             if (System.IO.File.Exists(scriptMapFile) == true)
             {
                 var configData = System.IO.File.ReadAllText(scriptMapFile);
-
-                JsonNode? root = JsonNode.Parse(configData, documentOptions: new JsonDocumentOptions
-                {
-                    CommentHandling = JsonCommentHandling.Skip,
-                    AllowTrailingCommas = true
-                });
-                if (root is JsonObject rootNode)
-                {
-                    var hasSignatureKey = rootNode.TryGetPropertyValue("SignatureKey", out var signatureKeyNode) && signatureKeyNode is JsonValue;
-                    var hasEncrypt = rootNode.TryGetPropertyValue("EncryptCommands", out var encryptNode) && encryptNode is JsonValue;
-                    if (hasSignatureKey == true && hasEncrypt == true)
-                    {
-                        var signatureKey = signatureKeyNode!.GetValue<string>();
-                        var licenseItem = GlobalConfiguration.LoadModuleLicenses.Values.FirstOrDefault(li => li.AssemblyToken == signatureKey);
-                        if (licenseItem == null)
-                        {
-                            logger.Error("[{LogCategory}] " + $"{scriptMapFile} 업무 계약 파일 오류 - 서명 키 불일치", "FunctionController/Execute");
-                            return result;
-                        }
-
-                        var cipher = encryptNode!.GetValue<string>();
-                        var plain = LZStringHelper.DecompressFromUint8Array(cipher.DecryptAESBytes(licenseItem.AssemblyKey.NormalizeKey())) ?? string.Empty;
-
-                        JsonNode? restored;
-                        try
-                        {
-                            restored = JsonNode.Parse(plain);
-
-                            if (restored is not JsonArray restoredArr)
-                            {
-                                logger.Error("[{LogCategory}] " + $"Decrypted Services는 {scriptMapFile} 내의 JSON 배열이 아닙니다.", "FunctionController/Execute");
-                                return result;
-                            }
-
-                            rootNode["Services"] = restoredArr;
-                        }
-                        catch (Exception exception)
-                        {
-                            logger.Error(exception, "[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {scriptMapFile}", "FunctionController/Execute");
-                            return result;
-                        }
-
-                        rootNode.Remove("SignatureKey");
-                        rootNode.Remove("EncryptCommands");
-
-                        configData = rootNode.ToJsonString();
-                    }
-                }
 
                 var functionScriptContract = FunctionScriptContract.FromJson(configData);
                 if (functionScriptContract == null)

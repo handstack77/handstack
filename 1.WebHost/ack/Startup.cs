@@ -20,8 +20,6 @@ using ack.Services;
 using ack.Updates;
 
 using HandStack.Core.ExtensionMethod;
-using HandStack.Core.Licensing;
-using HandStack.Core.Licensing.Validation;
 using HandStack.Web;
 using HandStack.Web.ApiClient;
 using HandStack.Web.Authorization;
@@ -179,14 +177,6 @@ namespace ack
             GlobalConfiguration.ContentSecurityPolicy = this.isEnabledCSP == true
                 ? ReadContentSecurityPolicyFile(PathExtensions.Join(GlobalConfiguration.EntryBasePath, "content-security-policy.txt"))
                 : "";
-
-            string sectionLoadModuleLicenses = "AppSettings:LoadModuleLicenses";
-            var section = configuration.GetSection(sectionLoadModuleLicenses);
-
-            if (section.Exists() == true)
-            {
-                GlobalConfiguration.LoadModuleLicenses = configuration.GetDictionarySection<LicenseItem>("AppSettings:LoadModuleLicenses");
-            }
 
             var withOrigins = appSettings.GetSection("WithOrigins")?.AsEnumerable();
             if (withOrigins != null && withOrigins.Any() == true)
@@ -529,35 +519,6 @@ namespace ack
                 });
             }
 
-            if (appSettings.GetSection("LicenseKey").Value != null && appSettings.GetSection("LicenseSignature").Value != null)
-            {
-                var ackLicenseKey = appSettings["LicenseKey"].ToStringSafe();
-                var ackLicenseSignature = appSettings["LicenseSignature"].ToStringSafe();
-                if (string.IsNullOrWhiteSpace(ackLicenseKey) == false && string.IsNullOrWhiteSpace(ackLicenseSignature) == false)
-                {
-                    try
-                    {
-                        var license = License.Load(ackLicenseKey.DecodeBase64());
-
-                        var validationFailure = license.Validate()
-                            .Signature(ackLicenseSignature.ToStringSafe())
-                            .AssertValidLicense();
-
-                        if (validationFailure != null)
-                        {
-                            var errorText = $"ack 프로그램 License 오류: {validationFailure.Message}, {validationFailure.HowToResolve}";
-                            Log.Error("[{LogCategory}] " + errorText, "Startup/ConfigureServices");
-                            throw new UnauthorizedAccessException(errorText);
-                        }
-                    }
-                    catch (Exception exception)
-                    {
-                        Log.Error(exception, "[{LogCategory}] " + "ack 프로그램 LicenseKey, LicenseSignature 확인 필요", "Startup/ConfigureServices");
-                        throw new UnauthorizedAccessException("ack 프로그램 LicenseKey, LicenseSignature 확인 필요");
-                    }
-                }
-            }
-
             services.AddModules();
             services.AddCustomizedMvc(GlobalConfiguration.Modules);
 
@@ -570,25 +531,12 @@ namespace ack
                 HostHomeGuard.PurgeContracts(GlobalConfiguration.EntryBasePath, baseContractPath);
             }
 
-            var validator = new ModuleLicenseValidator();
             foreach (var module in GlobalConfiguration.Modules)
             {
                 if (module.Assembly != null)
                 {
                     try
                     {
-                        if (GlobalConfiguration.LoadModuleLicenses.TryGetValue(module.ModuleID, out var licenseItem) == true)
-                        {
-                            var validationResult = validator.ValidateLicenseAsync(module.ModuleID, licenseItem, enableCache: true, throwOnError: false).Result;
-                            if (validationResult.IsValid == false)
-                            {
-                                Log.Error("[{LogCategory}] " + $"module: {module.ModuleID} LicenseKey, LicenseSignature 확인 필요", "ack Startup/ConfigureServices");
-                                throw new UnauthorizedAccessException($"module: {module.ModuleID} LicenseKey, LicenseSignature 확인 필요");
-                            }
-
-                            licenseItem.Data = validationResult.Data;
-                        }
-
                         var moduleContractPath = PathExtensions.Combine(module.BasePath, "Contracts");
                         if (module.IsCopyContract == true && Directory.Exists(moduleContractPath) == true)
                         {
@@ -609,28 +557,6 @@ namespace ack
 
                 if (module.Assembly != null)
                 {
-                    string assemblyPublicKey = module.Assembly.GetPublicKey();
-                    if (string.IsNullOrWhiteSpace(assemblyPublicKey) == false)
-                    {
-                        if (GlobalConfiguration.LoadModuleLicenses.ContainsKey(module.ModuleID) == false)
-                        {
-                            Log.Error("[{LogCategory}] " + $"module: {module.ModuleID} 라이선스 정보 확인 필요", "ack Startup/ConfigureServices");
-                            throw new Exception($"module: {module.ModuleID} 라이선스 정보 확인 필요");
-                        }
-
-                        if (GlobalConfiguration.LoadModuleLicenses[module.ModuleID].SignKey.Split(".")[1] != assemblyPublicKey)
-                        {
-                            Log.Error("[{LogCategory}] " + $"module: {module.ModuleID} 어셈블리 서명과 라이선스 정보가 일치하지 않습니다", "ack Startup/ConfigureServices");
-                            throw new Exception($"module: {module.ModuleID} 어셈블리 서명과 라이선스 정보가 일치하지 않습니다");
-                        }
-
-                        if (GlobalConfiguration.LoadModuleLicenses.TryGetValue(module.ModuleID, out var licenseItem) == true)
-                        {
-                            licenseItem.AssemblyKey = assemblyPublicKey;
-                            licenseItem.AssemblyToken = module.Assembly.GetPublicKeyToken();
-                        }
-                    }
-
                     var moduleInitializerType = module.Assembly.GetTypes().FirstOrDefault(t => typeof(IModuleInitializer).IsAssignableFrom(t));
                     if (moduleInitializerType != null && (moduleInitializerType != typeof(IModuleInitializer)))
                     {
@@ -1661,23 +1587,6 @@ namespace ack
                 {
                     context.Response.Headers.ContentType = "text/html";
                     await context.Response.WriteAsync(context.GetRemoteIpAddress().ToStringSafe());
-                });
-
-                endpoints.MapGet("/license-keys", async context =>
-                {
-                    if (IsValidHostAccessRequest(context, out var hostAccessID) == false)
-                    {
-                        Log.Warning("[{LogCategory}] HostAccessID 확인 필요: " + hostAccessID.ToStringSafe(), "Startup/license-keys");
-                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-                        return;
-                    }
-
-                    var allKeys = GlobalConfiguration.LoadModuleLicenses.Keys;
-                    var filtered = allKeys?.ToList();
-
-                    context.Response.ContentType = "application/json";
-                    var jsonResponse = JsonConvert.SerializeObject(filtered, Formatting.Indented);
-                    await context.Response.WriteAsync(jsonResponse);
                 });
 
 

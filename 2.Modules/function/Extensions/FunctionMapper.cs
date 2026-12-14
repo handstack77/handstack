@@ -4,8 +4,6 @@ using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -13,7 +11,6 @@ using function.Builder;
 using function.Entity;
 
 using HandStack.Core.ExtensionMethod;
-using HandStack.Core.Helpers;
 using HandStack.Data;
 using HandStack.Web;
 using HandStack.Web.Entity;
@@ -131,54 +128,6 @@ namespace function.Extensions
                     }
 
                     var configData = System.IO.File.ReadAllText(scriptMapFile);
-
-                    JsonNode? root = JsonNode.Parse(configData, documentOptions: new JsonDocumentOptions
-                    {
-                        CommentHandling = JsonCommentHandling.Skip,
-                        AllowTrailingCommas = true
-                    });
-                    if (root is JsonObject rootNode)
-                    {
-                        var hasSignatureKey = rootNode.TryGetPropertyValue("SignatureKey", out var signatureKeyNode) && signatureKeyNode is JsonValue;
-                        var hasEncrypt = rootNode.TryGetPropertyValue("EncryptCommands", out var encryptNode) && encryptNode is JsonValue;
-                        if (hasSignatureKey == true && hasEncrypt == true)
-                        {
-                            var signatureKey = signatureKeyNode!.GetValue<string>();
-                            var licenseItem = GlobalConfiguration.LoadModuleLicenses.Values.FirstOrDefault(li => li.AssemblyToken == signatureKey);
-                            if (licenseItem == null)
-                            {
-                                Log.Logger.Error("[{LogCategory}] " + $"{scriptMapFile} 업무 계약 파일 오류 - 서명 키 불일치", "FunctionMapper/MergeContractFile");
-                                return;
-                            }
-
-                            var cipher = encryptNode!.GetValue<string>();
-                            var plain = LZStringHelper.DecompressFromUint8Array(cipher.DecryptAESBytes(licenseItem.AssemblyKey.NormalizeKey())) ?? string.Empty;
-
-                            JsonNode? restored;
-                            try
-                            {
-                                restored = JsonNode.Parse(plain);
-
-                                if (restored is not JsonArray restoredArr)
-                                {
-                                    Log.Logger.Error("[{LogCategory}] " + $"Decrypted Services는 {scriptMapFile} 내의 JSON 배열이 아닙니다.", "FunctionMapper/MergeContractFile");
-                                    return;
-                                }
-
-                                rootNode["Services"] = restoredArr;
-                            }
-                            catch (Exception exception)
-                            {
-                                Log.Logger.Error(exception, "[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {scriptMapFile}", "FunctionMapper/MergeContractFile");
-                                return;
-                            }
-
-                            rootNode.Remove("SignatureKey");
-                            rootNode.Remove("EncryptCommands");
-
-                            configData = rootNode.ToJsonString();
-                        }
-                    }
 
                     var functionScriptContract = FunctionScriptContract.FromJson(configData);
                     if (functionScriptContract == null)
@@ -386,54 +335,6 @@ namespace function.Extensions
                         }
 
                         var configData = System.IO.File.ReadAllText(scriptMapFile);
-
-                        JsonNode? root = JsonNode.Parse(configData, documentOptions: new JsonDocumentOptions
-                        {
-                            CommentHandling = JsonCommentHandling.Skip,
-                            AllowTrailingCommas = true
-                        });
-                        if (root is JsonObject rootNode)
-                        {
-                            var hasSignatureKey = rootNode.TryGetPropertyValue("SignatureKey", out var signatureKeyNode) && signatureKeyNode is JsonValue;
-                            var hasEncrypt = rootNode.TryGetPropertyValue("EncryptCommands", out var encryptNode) && encryptNode is JsonValue;
-                            if (hasSignatureKey == true && hasEncrypt == true)
-                            {
-                                var signatureKey = signatureKeyNode!.GetValue<string>();
-                                var licenseItem = GlobalConfiguration.LoadModuleLicenses.Values.FirstOrDefault(li => li.AssemblyToken == signatureKey);
-                                if (licenseItem == null)
-                                {
-                                    logger.Error("[{LogCategory}] " + $"{scriptMapFile} 업무 계약 파일 오류 - 서명 키 불일치", "FunctionMapper/AddScriptMap");
-                                    continue;
-                                }
-
-                                var cipher = encryptNode!.GetValue<string>();
-                                var plain = LZStringHelper.DecompressFromUint8Array(cipher.DecryptAESBytes(licenseItem.AssemblyKey.NormalizeKey())) ?? string.Empty;
-
-                                JsonNode? restored;
-                                try
-                                {
-                                    restored = JsonNode.Parse(plain);
-
-                                    if (restored is not JsonArray restoredArr)
-                                    {
-                                        logger.Error("[{LogCategory}] " + $"Decrypted Services는 {scriptMapFile} 내의 JSON 배열이 아닙니다.", "FunctionMapper/AddScriptMap");
-                                        continue;
-                                    }
-
-                                    rootNode["Services"] = restoredArr;
-                                }
-                                catch (Exception exception)
-                                {
-                                    logger.Error(exception, "[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {scriptMapFile}", "FunctionMapper/AddScriptMap");
-                                    continue;
-                                }
-
-                                rootNode.Remove("SignatureKey");
-                                rootNode.Remove("EncryptCommands");
-
-                                configData = rootNode.ToJsonString();
-                            }
-                        }
 
                         var functionScriptContract = FunctionScriptContract.FromJson(configData);
                         if (functionScriptContract == null)
@@ -922,54 +823,6 @@ namespace function.Extensions
                             }
 
                             var configData = System.IO.File.ReadAllText(scriptMapFile);
-
-                            JsonNode? root = JsonNode.Parse(configData, documentOptions: new JsonDocumentOptions
-                            {
-                                CommentHandling = JsonCommentHandling.Skip,
-                                AllowTrailingCommas = true
-                            });
-                            if (root is JsonObject rootNode)
-                            {
-                                var hasSignatureKey = rootNode.TryGetPropertyValue("SignatureKey", out var signatureKeyNode) && signatureKeyNode is JsonValue;
-                                var hasEncrypt = rootNode.TryGetPropertyValue("EncryptCommands", out var encryptNode) && encryptNode is JsonValue;
-                                if (hasSignatureKey == true && hasEncrypt == true)
-                                {
-                                    var signatureKey = signatureKeyNode!.GetValue<string>();
-                                    var licenseItem = GlobalConfiguration.LoadModuleLicenses.Values.FirstOrDefault(li => li.AssemblyToken == signatureKey);
-                                    if (licenseItem == null)
-                                    {
-                                        logger.Error("[{LogCategory}] " + $"{scriptMapFile} 업무 계약 파일 오류 - 서명 키 불일치", "FunctionMapper/LoadContract");
-                                        continue;
-                                    }
-
-                                    var cipher = encryptNode!.GetValue<string>();
-                                    var plain = LZStringHelper.DecompressFromUint8Array(cipher.DecryptAESBytes(licenseItem.AssemblyKey.NormalizeKey())) ?? string.Empty;
-
-                                    JsonNode? restored;
-                                    try
-                                    {
-                                        restored = JsonNode.Parse(plain);
-
-                                        if (restored is not JsonArray restoredArr)
-                                        {
-                                            logger.Error("[{LogCategory}] " + $"Decrypted Services는 {scriptMapFile} 내의 JSON 배열이 아닙니다.", "FunctionMapper/LoadContract");
-                                            continue;
-                                        }
-
-                                        rootNode["Services"] = restoredArr;
-                                    }
-                                    catch (Exception exception)
-                                    {
-                                        logger.Error(exception, "[{LogCategory}] " + $"업무 계약 파일 역 직렬화 오류 - {scriptMapFile}", "FunctionMapper/LoadContract");
-                                        continue;
-                                    }
-
-                                    rootNode.Remove("SignatureKey");
-                                    rootNode.Remove("EncryptCommands");
-
-                                    configData = rootNode.ToJsonString();
-                                }
-                            }
 
                             var functionScriptContract = FunctionScriptContract.FromJson(configData);
                             if (functionScriptContract == null)

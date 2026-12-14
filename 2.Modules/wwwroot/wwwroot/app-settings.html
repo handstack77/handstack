@@ -278,36 +278,6 @@
                                                 </td>
                                             </tr>
                                             <tr>
-                                                <td class="bg-body">
-                                                    LoadModuleLicenses
-                                                    <div class="mt-2">
-                                                        <button type="button" id="btnLoadModuleLicense" syn-events="['click']" class="btn btn-icon bg-muted-lt">
-                                                            <i class="f:18 ti ti-plus"></i>
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div class="table-responsive">
-                                                        <table id="tblLoadModuleLicense" class="table table-vcenter card-table border-x border-y">
-                                                            <thead>
-                                                                <tr>
-                                                                    <th>ModuleID</th>
-                                                                    <th>CompanyName</th>
-                                                                    <th>ProductName</th>
-                                                                    <th>Environment</th>
-                                                                    <th class="w-1">관리</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody id="tblLoadModuleLicenseItems">
-                                                            </tbody>
-                                                        </table>
-                                                        <small class="form-hint mt-2">
-                                                            상용 모듈(reportify, ncloudsender 등)의 라이선스 정보를 모듈 ID 기준으로 관리합니다.
-                                                        </small>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                            <tr>
                                                 <td class="bg-body">RunningEnvironment</td>
                                                 <td>
                                                     <select id="ddlRunningEnvironment" class="form-select">
@@ -749,83 +719,6 @@
             </div>
         </div>
     </div>
-    <div id="mdlLoadModuleLicense" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
-        <input id="txtBaseModuleID_License" type="hidden">
-        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 id="lblTitle_License" class="modal-title"></h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="닫기"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row">
-                        <label class="col-3 col-form-label required">ModuleID</label>
-                        <div class="col">
-                            <input id="txtModuleID_License" type="text" class="form-control">
-                            <small class="form-hint">라이선스를 적용할 모듈 ID를 입력합니다. (예: reportify)</small>
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <label class="col-3 col-form-label required">CompanyName</label>
-                        <div class="col">
-                            <input id="txtCompanyName_License" type="text" class="form-control">
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <label class="col-3 col-form-label required">ProductName</label>
-                        <div class="col">
-                            <input id="txtProductName_License" type="text" class="form-control">
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <label class="col-3 col-form-label">AuthorizedHost</label>
-                        <div class="col">
-                            <input id="txtAuthorizedHost_License" type="text" class="form-control">
-                            <small class="form-hint">인증된 호스트 목록을 쉼표(,)로 구분해서 입력합니다.</small>
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <label class="col-3 col-form-label required">Key</label>
-                        <div class="col">
-                            <textarea id="txtKey_License" class="form-control resize:none" rows="3"></textarea>
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <label class="col-3 col-form-label">CreatedAt</label>
-                        <div class="col">
-                            <input id="txtCreatedAt_License" type="text" class="form-control">
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <label class="col-3 col-form-label">ExpiresAt</label>
-                        <div class="col">
-                            <input id="txtExpiresAt_License" type="text" class="form-control">
-                            <small class="form-hint">만료일이 없는 경우 비워둡니다(null).</small>
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <label class="col-3 col-form-label">Environment</label>
-                        <div class="col">
-                            <select id="ddlEnvironment_License" class="form-select">
-                                <option value="Development">Development</option>
-                                <option value="Staging">Staging</option>
-                                <option value="Production">Production</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="row mt-2">
-                        <label class="col-3 col-form-label required">SignKey</label>
-                        <div class="col">
-                            <textarea id="txtSignKey_License" class="form-control resize:none" rows="3"></textarea>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" id="btnManageLoadModuleLicense" syn-events="['click']" class="btn btn-primary">확인</button>
-                </div>
-            </div>
-        </div>
-    </div>
     <div id="mdlMinimumLevelOverride" class="modal fade" tabindex="-1" role="dialog" aria-modal="true">
         <input id="txtBaseDataID_MinimumLevelOverride" type="hidden">
         <div class="modal-dialog modal-dialog-centered" role="document">
@@ -892,34 +785,6 @@
             </div>
         </div>
     </div>
-    <script id="tplLoadModuleLicenseItem" type="x-tmpl-mustache">
-     {{#items}}
-    <tr syn-value="{{ModuleID}}">
-        <td title="{{ModuleID}}">
-            {{ModuleID}}
-        </td>
-        <td title="{{CompanyName}}">
-            {{CompanyName}}
-        </td>
-        <td title="{{ProductName}}">
-            {{ProductName}}
-        </td>
-        <td title="{{Environment}}">
-            {{Environment}}
-        </td>
-        <td>
-            <div class="btn-list flex-nowrap">
-                <button name="btnActionEdit" type="button" class="btn btn-icon bg-muted-lt">
-                    <i class="f:18 ti ti-edit"></i>
-                </button>
-                <button name="btnActionDelete" type="button" class="btn btn-icon bg-muted-lt">
-                    <i class="f:18 ti ti-minus"></i>
-                </button>
-            </div>
-        </td>
-    </tr>
-     {{/items}}
-    </script>
     <script id="tplKeyValueItem" type="x-tmpl-mustache">
      {{#items}}
     <tr syn-value="{{Key}}">
