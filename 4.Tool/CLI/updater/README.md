@@ -36,6 +36,7 @@ dotnet run --project 4.Tool/CLI/updater/updater.csproj -- `
 - 적용할 패키지마다 `packageSignature`(`버전 + SHA-256 + 크기`의 ECDSA 서명)를 확인한 뒤 내려받고, 내려받은 파일의 크기와 SHA-256을 다시 확인합니다. manifest의 `maintenanceMode`는 검증에 영향을 주지 않습니다.
 - `version.json`에는 manifest 상단의 `version`이 아니라 적용한 서명 패키지 중 가장 높은 버전을 기록합니다.
 - 패키지 안의 `update-public-key.pem`은 복사하거나 삭제하지 않습니다.
+- `handstack-secrets.json`은 서버마다 관리하는 파일이므로 패키지에 들어 있거나 삭제 항목이어도 덮어쓰거나 삭제하지 않습니다.
 - `http://`와 `https://`를 모두 받습니다. `http://`에서는 실패 로그가 평문으로 전송됩니다.
 - 로컬 manifest 파일로 업데이트할 때도 `deploy`가 만든 서명이 필요합니다.
 

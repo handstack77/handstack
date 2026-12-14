@@ -102,6 +102,7 @@
 
     <ItemGroup>
         <Compile Remove="build/**;modules/**" />
+        <Content Update="handstack-secrets.json" CopyToPublishDirectory="Never" />
         <None Include="wwwroot/**" />
         <None Update="wwwroot/**">
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

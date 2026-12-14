@@ -1715,7 +1715,7 @@ namespace ack
                         if (!ClientInfo.TryGetFromHeaders(context.Request.Headers, out var clientInfo))
                         {
                             context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                            await context.Response.WriteAsync("필수 헤더가 누락되었습니다: HandStack-MachineID, HandStack-IP, HandStack-HostID");
+                            await context.Response.WriteAsync("필수 헤더가 누락되었습니다: HandStack-MachineID, HandStack-IP, HandStack-HostName, HandStack-Environment");
                             return;
                         }
 
@@ -1759,12 +1759,19 @@ namespace ack
                 {
                     try
                     {
+                        if (IsValidHostAccessRequest(context, out _) == false)
+                        {
+                            Log.Warning("[{LogCategory}] HostAccessID 확인 필요", "KeyVaultSecret/AddKey");
+                            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                            return;
+                        }
+
                         var secretService = context.RequestServices.GetRequiredService<SecretService>();
 
                         if (!ClientInfo.TryGetFromHeaders(context.Request.Headers, out var clientInfo))
                         {
                             context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                            await context.Response.WriteAsync("필수 헤더가 누락되었습니다: HandStack-MachineID, HandStack-IP, HandStack-HostID");
+                            await context.Response.WriteAsync("필수 헤더가 누락되었습니다: HandStack-MachineID, HandStack-IP, HandStack-HostName, HandStack-Environment");
                             return;
                         }
 
@@ -1822,6 +1829,13 @@ namespace ack
                 {
                     try
                     {
+                        if (IsValidHostAccessRequest(context, out _) == false)
+                        {
+                            Log.Warning("[{LogCategory}] HostAccessID 확인 필요", "KeyVaultSecret/DeleteKey");
+                            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                            return;
+                        }
+
                         var secretService = context.RequestServices.GetRequiredService<SecretService>();
 
                         var keyName = name;
@@ -1835,7 +1849,7 @@ namespace ack
                         if (!ClientInfo.TryGetFromHeaders(context.Request.Headers, out var clientInfo))
                         {
                             context.Response.StatusCode = StatusCodes.Status400BadRequest;
-                            await context.Response.WriteAsync("필수 헤더가 누락되었습니다: HandStack-MachineID, HandStack-IP, HandStack-HostID");
+                            await context.Response.WriteAsync("필수 헤더가 누락되었습니다: HandStack-MachineID, HandStack-IP, HandStack-HostName, HandStack-Environment");
                             return;
                         }
 

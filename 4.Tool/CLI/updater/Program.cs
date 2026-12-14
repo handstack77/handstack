@@ -765,7 +765,12 @@ internal static partial class Program
 
     private static void ApplyPackageFiles(string installRoot, string packageVersion, string extractedPath, IReadOnlyList<PackageManifestEntry> entries, string backupRoot, List<AppliedFileChange> appliedChanges)
     {
-        var applicableEntries = entries.Where(item => IsPublicKeyEntry(item) == false).ToList();
+        foreach (var entry in entries.Where(IsServerOwnedEntry))
+        {
+            Log.Information("[CLI/updater]" + "서버 전용 파일은 덮어쓰거나 삭제하지 않습니다. Version={0}, Path={1}", packageVersion, entry.RelativePath);
+        }
+
+        var applicableEntries = entries.Where(item => IsPublicKeyEntry(item) == false && IsServerOwnedEntry(item) == false).ToList();
         var copyEntries = applicableEntries.Where(item => item.ShouldCopy == true).ToList();
         var deleteEntries = applicableEntries.Where(item => item.ShouldCopy == false).ToList();
 
@@ -822,6 +827,11 @@ internal static partial class Program
     private static bool IsPublicKeyEntry(PackageManifestEntry entry)
     {
         return string.Equals(Path.GetFileName(entry.RelativePath.TrimEnd('.', ' ')), PackageSignature.PublicKeyFileName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsServerOwnedEntry(PackageManifestEntry entry)
+    {
+        return string.Equals(Path.GetFileName(entry.RelativePath.TrimEnd('.', ' ')), "handstack-secrets.json", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? BackupFileIfPresent(string targetFilePath, string backupRoot, string packageVersion, string relativePath)

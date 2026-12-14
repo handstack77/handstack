@@ -297,8 +297,10 @@ $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
 
 - 이전 기본값의 해시(`HANDSTACK_HOSTACCESSID`의 SHA-256, 저장소에 공개돼 있던 값)는 더 이상 관리 API에서 통하지 않습니다. 기본 설정으로 운영하던 설치는 위 머신 ID 해시로 바꾸거나 설치별 값을 설정하세요. 키가 바뀌므로 이전 키로 발급한 BearerToken도 다시 발급해야 합니다.
 - `agent`는 `Targets[*].HostAccessID`가 비어 있으면 같은 방식으로 머신 ID에서 해시를 유도합니다.
-- 컨테이너와 운영 설치는 `HostAccessID`에 16자 이상의 설치별 난수 값을 지정하세요. 컨테이너에 값을 지정하지 않으면 머신 ID가 비어 있는 이미지에서는 키가 호스트명(거래 응답에 포함되는 값)에서 만들어져 외부에서 계산할 수 있습니다. `CHANGE-ME` 같은 예시 문자열도 그대로 키의 입력이 되므로 쓰지 마세요. 현재는 코드에서 강제하지 않습니다.
+- 컨테이너와 운영 설치는 `HostAccessID`에 16자 이상의 설치별 난수 값을 지정하세요. 컨테이너에 값을 지정하지 않으면 머신 ID가 비어 있는 이미지에서는 키가 컨테이너의 실제 호스트명에서 만들어집니다. Docker 기본 호스트명(컨테이너 ID 12자리)은 거래 응답에 나오지 않습니다(응답의 `hostName`은 `AppSettings:HostName` 설정값이며 기본값은 `HOSTNAME`). 그러나 `AppSettings:HostName`을 비우면 실제 호스트명이 응답에 나와 외부에서 키를 계산할 수 있고, `--hostname`으로 알기 쉬운 이름을 지정하면 추측할 수 있습니다. 기본 컨테이너 ID도 48비트라 비밀 값으로는 약합니다. `CHANGE-ME` 같은 예시 문자열도 그대로 키의 입력이 되므로 쓰지 마세요. 현재는 코드에서 강제하지 않습니다.
 - `/secrets` 규칙의 `MachineID`로 보내는 값(시작 로그의 `호스트 하드웨어 ID`)은 `HostAccessID` 해시와 다른 값입니다. 머신 ID(읽지 못하면 호스트명)에 `HANDSTACK_HARDWARE_ID:` 접두사를 붙인 SHA-256이며 `HostAccessID` 설정과 무관합니다. 이전 버전에서 `handstack-secrets.json`에 등록한 `MachineID`(`ManagementHost`와 규칙 키)는 새 값으로 바꿔야 합니다. 머신 ID가 비어 있는 컨테이너는 컨테이너를 다시 만들면 값이 바뀔 수 있습니다.
+- `/secrets` 조회(`GET`)는 `HandStack-*` 헤더가 `handstack-secrets.json` 규칙과 맞으면 허용합니다. 등록(`POST`)·삭제(`DELETE`)는 헤더 규칙에 더해 관리 키(`hostAccessID` 헤더)가 필요하며 없으면 401입니다. 헤더 값은 호출자가 정하는 식별자이므로 조회 범위는 `WithOnlyIPs`와 네트워크 통제로 제한하세요.
+- `handstack-secrets.json`은 빌드 결과에는 포함되지만 `publish` 결과에는 포함되지 않습니다. 서버에는 직접 만들어 두며, 파일이 없으면 시크릿 조회·등록·삭제가 모두 거부됩니다. 이전 배포로 저장소의 기본 파일이 올라간 서버는 값을 바꾸거나 파일을 삭제하세요. `updater`는 이 파일을 덮어쓰거나 삭제하지 않습니다. 이 보호가 없는 이전 `updater`는 변경분 패키지를 적용할 때 서버의 파일을 삭제할 수 있으므로, 먼저 `tools/updater/`를 새 버전으로 교체하거나 패키지를 만들 때 `publish-package`에 `--exclude=**/handstack-secrets.json`을 지정하세요. `1.WebHost/ack/Dockerfile`로 만든 이미지에서도 이 파일을 지우므로 컨테이너에서는 파일을 마운트하거나 복사합니다.
 
 #### 클라이언트 IP 판정
 

@@ -49,6 +49,7 @@ RUN mkdir -p /opt/seed/handstack/contracts \
 RUN wwwroot_js_path="/opt/seed/handstack/modules/wwwroot/wwwroot" \
     && if [ -d "$wwwroot_js_path/lib" ]; then rm -rf "$wwwroot_js_path/lib"; fi \
     && find /opt/seed/handstack -type f \( -name "*.staticwebassets.endpoints.json" -o -name "*.staticwebassets.runtime.json" \) -delete \
+    && rm -f /opt/seed/handstack/app/handstack-secrets.json \
     && for runtimes_dir in $(find /opt/seed/handstack -type d -name runtimes); do \
         for entry in "$runtimes_dir"/*; do \
             [ -e "$entry" ] || continue; \
