@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 using function.Builder;
@@ -69,6 +70,11 @@ namespace function.Extensions
                     var applicationID = itemKeys[0];
                     var projectID = itemKeys[1];
                     var transactionID = itemKeys[2];
+
+                    if (itemKeys.Take(3).Any(key => Regex.IsMatch(key, @"^[A-Za-z0-9_-]+\z") == false))
+                    {
+                        return null;
+                    }
 
                     var filePath = string.Empty;
                     foreach (var basePath in ModuleConfiguration.ContractBasePath)
@@ -778,6 +784,12 @@ namespace function.Extensions
                 header.ApplicationID = string.IsNullOrWhiteSpace(header.ApplicationID) ? (fileInfo.Directory?.Parent?.Name).ToStringSafe() : header.ApplicationID;
                 header.ProjectID = string.IsNullOrWhiteSpace(header.ProjectID) ? (fileInfo.Directory?.Name).ToStringSafe() : header.ProjectID;
                 header.TransactionID = string.IsNullOrWhiteSpace(header.TransactionID) ? fileInfo.Name.Replace(fileInfo.Extension, "") : header.TransactionID;
+
+                if (Regex.IsMatch(header.TransactionID, @"^[A-Za-z0-9_-]+\z") == false)
+                {
+                    logger.Error("[{LogCategory}] {FilePath} transaction 확인 필요", "FunctionMapper/MergeXmlContractFile", xmlFilePath);
+                    return result;
+                }
 
                 var generatedFilePath = MaterializeScriptFile(xmlFilePath, header.TransactionID, scriptSource, fileExtension);
                 if (string.IsNullOrWhiteSpace(featureSQLSource) == false)

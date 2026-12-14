@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 using command.Entity;
@@ -49,6 +50,12 @@ namespace command.Extensions
             var applicationID = items[0];
             var projectID = items[1];
             var transactionID = items[2];
+
+            if (items.Take(3).Any(key => Regex.IsMatch(key, @"^[A-Za-z0-9_-]+\z") == false))
+            {
+                return null;
+            }
+
             foreach (var basePath in ModuleConfiguration.ContractBasePath)
             {
                 foreach (var extension in ModuleConfiguration.ContractFileExtensions)

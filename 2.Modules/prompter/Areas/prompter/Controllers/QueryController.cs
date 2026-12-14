@@ -92,9 +92,11 @@ namespace prompter.Areas.prompter.Controllers
                 {
                     ArgumentNullException.ThrowIfNull(filePath);
 
-                    if (filePath.StartsWith(Path.DirectorySeparatorChar) == true)
+                    filePath = filePath.TrimStart('/', '\\');
+                    if (filePath.Contains(':') == true || filePath.Split('/', '\\').Any(segment => segment.EndsWith('.') == true || segment.EndsWith(' ') == true))
                     {
-                        filePath = filePath.SubstringSafe(1);
+                        logger.Warning("[{LogCategory}] 계약 파일 경로 확인 필요: {FilePath}", "Query/Refresh", filePath);
+                        return Content(JsonConvert.SerializeObject(false), "application/json");
                     }
 
                     logger.Information("[{LogCategory}] " + $"WatcherChangeTypes: {changeType}, FilePath: {filePath}", "Query/Refresh");

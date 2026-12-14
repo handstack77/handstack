@@ -291,7 +291,7 @@ namespace apibridge.Extensions
             return true;
         }
 
-        private static bool IsInsideBasePath(string basePath, string filePath)
+        public static bool IsInsideBasePath(string basePath, string filePath)
         {
             var fullBasePath = Path.GetFullPath(basePath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
             return Path.GetFullPath(filePath).StartsWith(fullBasePath, StringComparison.OrdinalIgnoreCase);

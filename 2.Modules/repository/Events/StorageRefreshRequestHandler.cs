@@ -37,11 +37,11 @@ namespace repository.Events
         {
             var actionResult = false;
             ArgumentNullException.ThrowIfNull(request);
-            var filePath = request.FilePath;
-
-            if (filePath.StartsWith(Path.DirectorySeparatorChar) == true)
+            var filePath = request.FilePath.TrimStart('/', '\\');
+            if (filePath.Contains(':') == true || filePath.Split('/', '\\').Any(segment => segment.EndsWith('.') == true || segment.EndsWith(' ') == true))
             {
-                filePath = filePath.SubstringSafe(1);
+                logger.Warning("[{LogCategory}] 계약 파일 경로 확인 필요: {FilePath}", "Storage/Refresh", filePath);
+                return ValueTask.FromResult(false);
             }
 
             logger.Information("[{LogCategory}] " + $"WatcherChangeTypes: {request.ChangeType}, FilePath: {filePath}", "Storage/Refresh");

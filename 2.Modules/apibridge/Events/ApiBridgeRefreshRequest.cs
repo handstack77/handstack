@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -36,6 +37,12 @@ namespace apibridge.Events
             var extension = Path.GetExtension(fullPath);
             if (ModuleConfiguration.IsContractFileExtension(extension) == false)
             {
+                return ValueTask.FromResult(false);
+            }
+
+            if (ModuleConfiguration.ContractBasePath.Any(basePath => BridgeMapper.IsInsideBasePath(basePath, fullPath)) == false)
+            {
+                logger.Warning("[{LogCategory}] 계약 파일 경로 확인 필요: {FilePath}", "ApiBridge/Refresh", fullPath);
                 return ValueTask.FromResult(false);
             }
 

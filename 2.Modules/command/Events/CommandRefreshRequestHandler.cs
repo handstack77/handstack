@@ -29,10 +29,11 @@ namespace command.Events
         {
             var actionResult = false;
             ArgumentNullException.ThrowIfNull(request);
-            var filePath = request.FilePath;
-            if (filePath.StartsWith(Path.DirectorySeparatorChar) == true || filePath.StartsWith(Path.AltDirectorySeparatorChar) == true)
+            var filePath = request.FilePath.TrimStart('/', '\\');
+            if (filePath.Contains(':') == true || filePath.Split('/', '\\').Any(segment => segment.EndsWith('.') == true || segment.EndsWith(' ') == true))
             {
-                filePath = filePath.SubstringSafe(1);
+                logger.Warning("[{LogCategory}] 계약 파일 경로 확인 필요: {FilePath}", "Command/Refresh", filePath);
+                return ValueTask.FromResult(false);
             }
 
             logger.Information("[{LogCategory}] WatcherChangeTypes: {ChangeType}, FilePath: {FilePath}", "Command/Refresh", request.ChangeType, filePath);
