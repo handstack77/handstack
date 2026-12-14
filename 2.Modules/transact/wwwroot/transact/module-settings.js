@@ -37,7 +37,7 @@ let $module_settings = {
                     "127.0.0.1"
                 ],
                 "SecurityHardening": {
-                    "EnforceRealClientIP": false,
+                    "EnforceRealClientIP": true,
                     "TrustedLocalhostBypass": true,
                     "LockdownMetadataEndpoints": false,
                     "RateLimit": {

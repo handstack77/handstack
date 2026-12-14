@@ -46,27 +46,41 @@ namespace transact.Extensions
             }
 
             var hardening = ModuleConfiguration.SecurityHardening;
+            var isLocalhostBypass = allowLocalhostBypass == true && hardening.TrustedLocalhostBypass == true;
 
-            if (allowLocalhostBypass == true && hardening.TrustedLocalhostBypass == true)
+            if (hardening.EnforceRealClientIP == true)
             {
-                if (hardening.EnforceRealClientIP == true)
+                var isLocalRequest = ModuleAuthorization.IsLocalDirectRequest(httpContext);
+                if (isLocalhostBypass == true && isLocalRequest == true)
                 {
-                    var remoteIpAddress = httpContext.Connection.RemoteIpAddress;
-                    if (remoteIpAddress != null && IPAddress.IsLoopback(remoteIpAddress) == true)
+                    return true;
+                }
+
+                var remoteIpAddress = NormalizeIPAddress(httpContext.Connection.RemoteIpAddress);
+                foreach (var ip in ModuleConfiguration.BypassAuthorizeIP)
+                {
+                    if (string.Equals(ip, "localhost", StringComparison.OrdinalIgnoreCase) == true || (IPAddress.TryParse(ip, out var allowedIpAddress) == true && IPAddress.IsLoopback(allowedIpAddress) == true))
+                    {
+                        if (isLocalRequest == true)
+                        {
+                            return true;
+                        }
+                    }
+                    else if (remoteIpAddress != null && remoteIpAddress.Equals(NormalizeIPAddress(allowedIpAddress)) == true)
                     {
                         return true;
                     }
                 }
-                else if (httpContext.Request.Host.ToString().StartsWith("localhost") == true)
-                {
-                    return true;
-                }
+
+                return false;
             }
 
-            var candidateIP = hardening.EnforceRealClientIP == true
-                ? httpContext.GetTrustedClientIP()
-                : requestSourceIP.ToStringSafe();
+            if (isLocalhostBypass == true && httpContext.Request.Host.ToString().StartsWith("localhost") == true)
+            {
+                return true;
+            }
 
+            var candidateIP = requestSourceIP.ToStringSafe();
             if (string.IsNullOrWhiteSpace(candidateIP) == true)
             {
                 return false;
@@ -81,6 +95,11 @@ namespace transact.Extensions
             }
 
             return false;
+        }
+
+        private static IPAddress? NormalizeIPAddress(IPAddress? ipAddress)
+        {
+            return ipAddress?.IsIPv4MappedToIPv6 == true ? ipAddress.MapToIPv4() : ipAddress;
         }
 
         public static bool IsRateLimited(this HttpContext httpContext, string? operatorID, string? token, out string exceededReason)

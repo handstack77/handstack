@@ -61,13 +61,13 @@
 ## 보안 하드닝 (SecurityHardening)
 `TransactionController.Execute`, `WorkflowController.Execute`는 모든 클라이언트 요청의 진입점입니다. 기존 인증/인가/재시도 방지 위에, 자동화된 대량·지능형 공격(엔드포인트 열거, 요청 포맷 역공학, 차분 오라클, 자원 고갈)에 대응하는 서버측 하드닝을 `module.json`의 `ModuleConfig.SecurityHardening`으로 제공합니다.
 
-- 모든 항목은 **설정 게이트**이며 기본값은 **레거시 동작 유지**입니다. `SecurityHardening`을 지정하지 않으면 이전 버전과 100% 동일하게 동작하고, 클라이언트 코드 변경도 필요 없습니다.
+- 모든 항목은 **설정 게이트**입니다. `EnforceRealClientIP`만 기본값이 강화 동작(`true`)이고 나머지는 **레거시 동작 유지**가 기본값이며, 클라이언트 코드 변경은 필요 없습니다.
 - 운영 배포는 항목별로 점진 활성화하고, `RateLimit`은 `AuditOnly`(로깅만)로 실제 트래픽을 관측한 뒤 상한을 조정하고 `Enforce`(차단)로 전환하는 순서를 권장합니다.
 
 | 설정 | 기본값 | 의미 |
 | --- | --- | --- |
-| `EnforceRealClientIP` | `false` | `true`면 우회 IP 판정에 조작 가능한 요청 본문 `interface.sourceIP` 대신 실제 소켓/신뢰 프록시(`TrustedProxyIP`) 기반 IP만 신뢰합니다. |
-| `TrustedLocalhostBypass` | `true` | 레거시의 `Host: localhost` 인가 우회 유지 여부입니다. 운영은 `false` 권장. `EnforceRealClientIP=true`면 Host 헤더가 아닌 실제 loopback 소켓일 때만 우회합니다. |
+| `EnforceRealClientIP` | `true` | 인증 우회 판정에 요청의 `Host` 헤더와 본문 `interface.sourceIP`를 쓰지 않고 실제 접속 정보만 씁니다. 로컬 요청은 접속 IP가 loopback 또는 서버 자신의 IP이고 프록시 헤더(`X-Forwarded-For` 등)가 없는 요청입니다. `BypassAuthorizeIP`의 다른 IP는 접속 IP와 정확히 같을 때만 인정하며 `*`는 모든 요청을 우회시킵니다. 프록시 뒤의 접속 IP를 판정하려면 ack의 `UseForwardProxy`·`ForwardProxyIP`를 설정합니다. 같은 서버의 리버스 프록시가 프록시 헤더를 붙이지 않으면 모든 요청이 로컬로 보입니다. `false`는 이전 동작(클라이언트가 보낸 값 신뢰)이라 원격 요청이 인증을 건너뛸 수 있으므로 운영에서 쓰지 마세요. |
+| `TrustedLocalhostBypass` | `true` | 로컬 요청의 인가 우회 유지 여부입니다. 토큰 없는 내부 모듈 호출이 이 우회를 사용합니다. `EnforceRealClientIP=false`면 접속 정보 대신 `Host: localhost` 헤더를 봅니다. |
 | `LockdownMetadataEndpoints` | `false` | `true`면 열거/관리 엔드포인트(`/has`, `/refresh`, `/retrieve`, `/meta`, `/get`, `/cache-keys`, `/cache-clear`)에서 `AllowClientIP` 와일드카드(`*`) 통과를 차단하고 같은 PC 요청, `AuthorizationKey` 일치, 명시 등록 IP만 허용합니다. `ManagedController`의 `reset-contract`, `string-encrypt`, `string-decrypt`도 같은 기준을 따릅니다. |
 | `RateLimit.Enabled` | `false` | IP 및 토큰(없으면 `operatorID`)별 분당 요청 유량 제어 사용 여부입니다. |
 | `RateLimit.PerIpPerMinute` | `600` | IP별 분당 허용 요청 수(0=무제한). |

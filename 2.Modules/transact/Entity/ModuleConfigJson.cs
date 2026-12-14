@@ -167,7 +167,7 @@ namespace transact.Entity
 
         public SecurityHardeningConfig()
         {
-            EnforceRealClientIP = false;
+            EnforceRealClientIP = true;
             TrustedLocalhostBypass = true;
             LockdownMetadataEndpoints = false;
             RateLimit = new RateLimitConfig();
