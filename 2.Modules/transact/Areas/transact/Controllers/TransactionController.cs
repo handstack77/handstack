@@ -772,23 +772,20 @@ namespace transact.Areas.transact.Controllers
 
                                 if (isAuthorized == false)
                                 {
-                                    var member = HttpContext.Request.Cookies[$"{GlobalConfiguration.CookiePrefixName}.Member"];
-                                    if (!string.IsNullOrWhiteSpace(member) && TryReadCookieUserAccount(member, out var user))
+                                    var principal = await HttpContext.AuthenticateMemberAsync();
+                                    var userRoles = principal.GetRoleIDs();
+                                    if (userRoles.Count != 0 == true)
                                     {
-                                        if (user != null)
+                                        foreach (var permissionRole in permissionRoles.Where(x => x.RoleID != "Public"))
                                         {
-                                            var userRoles = user.ApplicationRoleID.SplitComma();
-                                            if (userRoles.Count != 0 == true)
+                                            var roles = permissionRole.RoleID.SplitComma();
+                                            if (roles.Intersect(userRoles).Any() == true)
                                             {
-                                                foreach (var permissionRole in permissionRoles.Where(x => x.RoleID != "Public"))
+                                                var allowTransactionPattern = RestServiceExtensions.CreatePermissionRegex($"[\\/]{permissionRole.ApplicationID}[\\/]{permissionRole.ProjectID}[\\/]{permissionRole.TransactionID}");
+                                                isAuthorized = allowTransactionPattern.IsMatch(queryID);
+                                                if (isAuthorized == true)
                                                 {
-                                                    var roles = permissionRole.RoleID.SplitComma();
-                                                    if (roles.Intersect(userRoles).Any() == true)
-                                                    {
-                                                        var allowTransactionPattern = RestServiceExtensions.CreatePermissionRegex($"[\\/]{permissionRole.ApplicationID}[\\/]{permissionRole.ProjectID}[\\/]{permissionRole.TransactionID}");
-                                                        isAuthorized = allowTransactionPattern.IsMatch(queryID);
-                                                        break;
-                                                    }
+                                                    break;
                                                 }
                                             }
                                         }
@@ -1868,26 +1865,6 @@ namespace transact.Areas.transact.Controllers
             catch (Exception exception)
             {
                 logger.Warning(exception, "[{LogCategory}] DataMapSet 역직렬화 오류", "Transaction/Execute");
-                return false;
-            }
-        }
-
-        private bool TryReadCookieUserAccount(string member, out UserAccount? userAccount)
-        {
-            userAccount = null;
-            if (string.IsNullOrWhiteSpace(member))
-            {
-                return false;
-            }
-
-            try
-            {
-                userAccount = JsonConvert.DeserializeObject<UserAccount>(member.DecodeBase64());
-                return userAccount != null;
-            }
-            catch (Exception exception)
-            {
-                logger.Warning(exception, "[{LogCategory}] Member 쿠키 역직렬화 오류", "Transaction/Execute");
                 return false;
             }
         }

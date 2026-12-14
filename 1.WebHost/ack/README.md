@@ -243,6 +243,18 @@ Windows에서는 시작할 때 레지스트리의 Machine, User 환경 변수를
 }
 ```
 
+### PermissionRoles 접근 제어
+
+`AppSettings:IsPermissionRoles`가 `true`면 `wwwroot` 계약 화면(`/view/...`)과 `transact` 거래·워크플로가 `PermissionRoles` 규칙을 검사합니다.
+
+- 역할은 서명된 인증 티켓(`<CookiePrefixName>.AuthenticationScheme`)의 `ApplicationRoleID` 클레임에서 읽고, 이 클레임이 없으면 `Roles` 클레임을 씁니다. 값이 쉼표로 여러 개면 하나만 맞아도 됩니다. `<CookiePrefixName>.Member` 쿠키는 화면 표시용이며 권한 판정에 쓰지 않습니다.
+- 티켓이 없으면 `<CookiePrefixName>.BearerToken` 쿠키를 검증해 티켓을 발급합니다. 같은 `HostAccessID`로 발급했고, `Policy.VerifyTokenID`가 맞고, 만료 전(`ExpiredAt`, 없으면 `CreatedAt`부터 1일)이어야 합니다. 클라이언트 IP는 비교하지 않습니다.
+- `ApplicationRoleID`를 쓰는 로그인 코드는 티켓 클레임과 `BearerToken.Policy.Claims`에 함께 넣어야 합니다. 토큰에 이 클레임이 없으면 `BearerToken.Policy.Roles`를 역할로 씁니다. `VerifyTokenID`는 이 값을 비운 채 직렬화한 토큰 JSON의 SHA-256입니다.
+- 여러 서버에서 같은 로그인을 쓰려면 모든 서버의 `AppSettings:HostAccessID`에 같은 값을 직접 설정합니다. 기본값이면 장비마다 다른 키가 됩니다.
+- `[AuthorizeUser]` 요청도 같은 방식으로 인증합니다.
+- 규칙의 ID는 정규식이며 부분 일치합니다. `TST010` 규칙은 `TST0100`에도 맞습니다.
+- `wwwroot` 규칙은 URL `/view/{ProjectID}/{TransactionID}`와 비교합니다. URL에 ApplicationID가 없으므로 `ApplicationID`에 `HDS` 같은 값을 적으면 맞지 않습니다. 세 ID를 모두 비운 규칙은 그 역할에 모든 화면을 허용합니다.
+
 ## 6) 헬스체크 및 운영 API
 
 기본 점검:

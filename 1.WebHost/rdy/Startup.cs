@@ -18,6 +18,7 @@ using HandStack.Core.Licensing;
 using HandStack.Core.Licensing.Validation;
 using HandStack.Web;
 using HandStack.Web.ApiClient;
+using HandStack.Web.Authorization;
 using HandStack.Web.Entity;
 using HandStack.Web.Extensions;
 using HandStack.Web.Modules;
@@ -770,7 +771,7 @@ namespace rdy
             app.Use(async (context, next) =>
             {
                 var requestPath = context.Request.Path.ToString();
-                if (GlobalConfiguration.IsPermissionRoles == true && requestPath.IndexOf($"/{GlobalConfiguration.ContractRequestPath}/") > -1)
+                if (GlobalConfiguration.IsPermissionRoles == true && requestPath.IndexOf($"/{GlobalConfiguration.ContractRequestPath}/", StringComparison.OrdinalIgnoreCase) > -1)
                 {
                     var isAuthorized = false;
                     var permissionRoles = GlobalConfiguration.PermissionRoles.Where(x => x.ModuleID == "wwwroot");
@@ -809,40 +810,36 @@ namespace rdy
 
                         if (isAuthorized == false)
                         {
-                            var member = context.Request.Cookies[$"{GlobalConfiguration.CookiePrefixName}.Member"];
-                            if (string.IsNullOrWhiteSpace(member) == false)
+                            var principal = await context.AuthenticateMemberAsync();
+                            var userRoles = principal.GetRoleIDs();
+                            if (userRoles.Count != 0 == true)
                             {
-                                var user = JsonConvert.DeserializeObject<UserAccount>(member.DecodeBase64());
-                                if (user != null)
+                                foreach (var permissionRole in permissionRoles.Where(x => x.RoleID != "Public"))
                                 {
-                                    var userRoles = user.ApplicationRoleID.SplitComma();
-                                    if (userRoles.Count != 0 == true)
+                                    var roles = permissionRole.RoleID.SplitComma();
+                                    if (roles.Intersect(userRoles).Any() == true)
                                     {
-                                        foreach (var permissionRole in permissionRoles.Where(x => x.RoleID != "Public"))
+                                        var pattern = "";
+                                        if (string.IsNullOrWhiteSpace(permissionRole.ApplicationID) == false)
                                         {
-                                            var roles = permissionRole.RoleID.SplitComma();
-                                            if (roles.Intersect(userRoles).Any() == true)
-                                            {
-                                                var pattern = "";
-                                                if (string.IsNullOrWhiteSpace(permissionRole.ApplicationID) == false)
-                                                {
-                                                    pattern += $"[\\/]{permissionRole.ApplicationID}";
-                                                }
+                                            pattern += $"[\\/]{permissionRole.ApplicationID}";
+                                        }
 
-                                                if (string.IsNullOrWhiteSpace(permissionRole.ProjectID) == false)
-                                                {
-                                                    pattern += $"[\\/]{permissionRole.ProjectID}";
-                                                }
+                                        if (string.IsNullOrWhiteSpace(permissionRole.ProjectID) == false)
+                                        {
+                                            pattern += $"[\\/]{permissionRole.ProjectID}";
+                                        }
 
-                                                if (string.IsNullOrWhiteSpace(permissionRole.TransactionID) == false)
-                                                {
-                                                    pattern += $"[\\/]{permissionRole.TransactionID}";
-                                                }
+                                        if (string.IsNullOrWhiteSpace(permissionRole.TransactionID) == false)
+                                        {
+                                            pattern += $"[\\/]{permissionRole.TransactionID}";
+                                        }
 
-                                                var allowTransactionPattern = new Regex(pattern);
-                                                isAuthorized = allowTransactionPattern.IsMatch(requestPath);
-                                                break;
-                                            }
+                                        var allowTransactionPattern = new Regex(pattern);
+                                        isAuthorized = allowTransactionPattern.IsMatch(requestPath);
+                                        if (isAuthorized == true)
+                                        {
+                                            break;
                                         }
                                     }
                                 }
