@@ -1085,7 +1085,7 @@ TransactionException:
             var matches = ExtractCodeHelpTemplateExpressions(value);
             if (matches.Count == 0)
             {
-                return value;
+                return PromptMapper.RestoreValues(value);
             }
 
             var parameters = PromptMapper.ExtractParameters(queryObject, excludedParameterNames);
@@ -1100,13 +1100,13 @@ TransactionException:
 
                 if (items.Length == 6 || items.Length == 7)
                 {
-                    var codeHelpID = items[0];
-                    var applicationID = items[1];
-                    var businessID = items[2];
-                    var transactionID = items[3];
-                    var functionID = items[4];
+                    var codeHelpID = PromptMapper.RestoreValues(items[0]);
+                    var applicationID = PromptMapper.RestoreValues(items[1]);
+                    var businessID = PromptMapper.RestoreValues(items[2]);
+                    var transactionID = PromptMapper.RestoreValues(items[3]);
+                    var functionID = PromptMapper.RestoreValues(items[4]);
                     var parametersText = items[5];
-                    var templateID = items.Length == 7 ? items[6] : null;
+                    var templateID = items.Length == 7 ? PromptMapper.RestoreValues(items[6]) : null;
 
                     parametersText = ReplaceStatementValue(parametersText, parameters);
                     var parameterName = GetParameterName(parametersText);
@@ -1129,7 +1129,7 @@ TransactionException:
             }
 
             result.Append(value, currentIndex, value.Length - currentIndex);
-            return result.ToString();
+            return PromptMapper.RestoreValues(result.ToString());
         }
 
         private async Task<List<LLMChatMessage>> CreatePromptMessagesAsync(PromptMap promptMap, QueryObject queryObject, List<LLMChatMessage> chatHistory)
@@ -1166,7 +1166,7 @@ TransactionException:
                     role = string.IsNullOrWhiteSpace(promptMap.Role) == true ? "user" : promptMap.Role;
                 }
 
-                var content = ReplaceStatementValue(messageNode.InnerText.ToStringSafe(), parameters);
+                var content = ReplaceStatementTemplate(messageNode.InnerText.ToStringSafe(), parameters);
                 content = await ReplaceCodeHelpTemplatesAsync(content, queryObject, promptMap.MediaVariables.Select(item => item.Name));
                 if (string.IsNullOrWhiteSpace(content) == true)
                 {
@@ -1346,6 +1346,11 @@ TransactionException:
 
         private static string ReplaceStatementValue(string value, JObject parameters)
         {
+            return PromptMapper.RestoreValues(ReplaceStatementTemplate(value, parameters));
+        }
+
+        private static string ReplaceStatementTemplate(string value, JObject parameters)
+        {
             if (string.IsNullOrEmpty(value) == true)
             {
                 return "";
@@ -1355,13 +1360,14 @@ TransactionException:
             result = MyRegex().Replace(result, match =>
             {
                 var key = match.Groups[1].Value;
-                return parameters[key]?.ToStringSafe() ?? "";
+                return PromptMapper.MaskValue(parameters[key]?.ToStringSafe() ?? "");
             });
 
             if (result.StartsWith('@') == true && result.IndexOf(' ') < 0)
             {
                 var key = result.SubstringSafe(1);
-                result = parameters[key]?.ToStringSafe() ?? result;
+                var replacement = parameters[key]?.ToStringSafe();
+                result = replacement == null ? result : PromptMapper.MaskValue(replacement);
             }
 
             return result;

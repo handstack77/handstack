@@ -1020,33 +1020,73 @@ namespace prompter.Extensions
             return convertString;
         }
 
+        public static string MaskValue(string value)
+        {
+            return value
+                .Replace('@', '\uE000')
+                .Replace('{', '\uE001')
+                .Replace('}', '\uE002')
+                .Replace('|', '\uE003');
+        }
+
+        public static string RestoreValues(string value)
+        {
+            return value
+                .Replace('\uE000', '@')
+                .Replace('\uE001', '{')
+                .Replace('\uE002', '}')
+                .Replace('\uE003', '|');
+        }
+
         public static string RecursiveParameters(string convertString, JObject? parameters, string keyString)
         {
-            if (parameters != null)
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            CollectParameterValues(parameters, values);
+            if (values.Count == 0)
             {
-                foreach (var parameter in parameters)
-                {
-                    if (parameter.Value != null)
-                    {
-                        if (parameter.Value.Type.ToString() == "Object")
-                        {
-                            var nextKeyString = keyString + parameter.Key + "\\.";
-                            convertString = RecursiveParameters(convertString, parameter.Value?.ToObject<JObject>(), nextKeyString);
-                        }
-                        else
-                        {
-                            var name = parameter.Key;
-                            var value = parameter.Value.ToStringSafe();
+                return convertString;
+            }
 
-                            convertString = (convertString ?? throw new ArgumentNullException(nameof(convertString))).Replace("#{" + name + "}", "'" + value + "'");
-                            convertString = convertString.Replace("${" + name + "}", value);
-                        }
+            return PlaceholderRegex().Replace(convertString, match =>
+            {
+                var name = match.Groups[2].Value;
+                if (values.TryGetValue(name, out var value) == false)
+                {
+                    return match.Value;
+                }
+
+                var isQuoted = match.Groups[1].Value == "#";
+                value = MaskValue(value);
+
+                return isQuoted == true ? "'" + value + "'" : value;
+            });
+        }
+
+        private static void CollectParameterValues(JObject? parameters, Dictionary<string, string> values)
+        {
+            if (parameters == null)
+            {
+                return;
+            }
+
+            foreach (var parameter in parameters)
+            {
+                if (parameter.Value != null)
+                {
+                    if (parameter.Value.Type == JTokenType.Object)
+                    {
+                        CollectParameterValues(parameter.Value.ToObject<JObject>(), values);
+                    }
+                    else
+                    {
+                        values.TryAdd(parameter.Key, parameter.Value.ToStringSafe());
                     }
                 }
             }
-
-            return convertString;
         }
+
+        [GeneratedRegex("([#$])\\{([^{}]*)\\}")]
+        private static partial Regex PlaceholderRegex();
 
         public static string ReplaceEvalString(string evalString, JObject parameters)
         {
