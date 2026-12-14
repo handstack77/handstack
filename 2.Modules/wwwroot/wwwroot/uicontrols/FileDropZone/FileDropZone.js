@@ -219,7 +219,7 @@
         return item && item.ItemID ? item : null;
     };
 
-    // 업로드 정책(저장소 설정) 중 서버가 강제하지 않는 확장자를 클라이언트에서 검사한다.
+    // 업로드 정책(저장소 설정)의 확장자를 전송 전에 클라이언트에서도 검사한다.
     const policyExtensions = policy => {
         const text = String(policy.UploadExtensions || '').trim();
         if (text === '' || text === '*/*' || text === '*') {

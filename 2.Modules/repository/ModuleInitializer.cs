@@ -299,6 +299,8 @@ namespace repository
                                         }
                                     }
 
+                                    RepositoryAccess.ApplyFileSandbox(httpContext.Context, httpContext.Context.Response.ContentType);
+
                                     if (isResponse == false)
                                     {
                                         httpContext.Context.Response.Clear();

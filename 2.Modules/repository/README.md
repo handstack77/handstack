@@ -81,10 +81,22 @@
 - `Referrer-Policy: no-referrer` 화면에서는 `protected` 파일을 받을 수 없습니다.
 - 리버스 프록시가 `Host`를 바꾸면 화면 주소를 `WithOrigins`에 등록합니다. 같은 PC의 프록시는 `X-Forwarded-For`를 넘겨야 외부 요청이 같은 PC 요청으로 처리되지 않습니다.
 
+## 업로드 파일의 격리
+
+올린 파일의 스크립트가 앱 권한으로 실행되지 않도록, 가상 경로와 다운로드 API의 파일 응답에 `X-Content-Type-Options: nosniff`와 `Content-Security-Policy: sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads`를 붙입니다. `Content-Type`이 정확히 `application/pdf`이면 브라우저 PDF 보기를 위해 `sandbox`를 붙이지 않습니다.
+
+- HTML·SVG는 화면에 열리고 스크립트도 실행되지만 출처가 분리되어, 앱의 쿠키·`localStorage`에 접근하거나 로그인 상태로 API를 호출할 수 없습니다. 올린 HTML이 그렇게 동작해야 하는 구성은 지원하지 않습니다.
+- `<img>` 표시, 내려받기, 가상 경로의 `?ext=`·`?mimeType=` 재정의는 그대로 동작합니다.
+
+## 콜백과 설정 조회
+
+- `upload-files`의 콜백 HTML은 요청 값과 파일 정보를 JavaScript 문자열로 이스케이프합니다. `postMessage`는 요청 화면(`Origin`)의 호스트·포트가 repository 주소와 같거나 `Origin`이 `WithOrigins`에 있으면 그 주소로, 아니면 같은 출처(`/`)로만 보냅니다.
+- `get-repositorys`는 `PhysicalPath`, `SettingFilePath`, `BlobConnectionString`, `SQLiteConnectionString`, `GcsCredentialFile`, `AwsAccessKey`, `AwsSecretKey`를 빈 값으로 돌려줍니다. 호출 권한은 확인하지 않으므로 나머지 설정(저장소 ID, 버킷·컨테이너 이름 등)은 계속 조회됩니다.
+
 ## 경로와 파일명 보호
 - `upload-file`, `upload-files`는 `FileName` 쿼리, multipart 파일 이름, `X-File-Name` 헤더에 경로 구분자(`/`, `\`), `:`, 운영체제가 금지하는 문자, 끝의 점·공백, Windows 예약 이름(`CON`, `PRN`, `AUX`, `NUL`, `COM0~9`, `LPT0~9` 등)이 있으면 모든 OS에서 `Result: false`로 거부합니다. `upload-files`는 하나라도 해당하면 기존 파일을 지우거나 저장하기 전에 요청 전체를 거부합니다. `action-handler`의 `UpdateFileName`도 같은 규칙입니다.
 - 로컬 파일 시스템 저장소는 최종 경로가 항목의 저장 폴더 밖이면 쓰지 않고, 메타데이터에 이미 저장 폴더 밖을 가리키는 이름이 있으면 파일 삭제를 건너뛰고 경고를 남깁니다.
-- `UploadExtensions`는 서버가 검사하지 않습니다.
+- `UploadExtensions`의 `;` 목록에 없는 확장자는 `upload-file`, `upload-files`, 파일명 변경(`UpdateFileName`)에서 거부합니다. 대소문자는 구분하지 않고 `*/*`, `*`, 빈 값은 제한이 없습니다. 원본 파일명과 `FileName` 값을 모두 검사하며, 확장자가 없는 이름(`blob-…` 등)은 허용합니다. 파일 내용(매직 바이트)은 검사하지 않습니다.
 - `virtual-delete-file`은 같은 PC 요청, `AuthorizationKey` 헤더, `module.json`의 `AllowClientIP` 중 하나를 만족해야 합니다. `GET`은 브라우저가 `Sec-Fetch-Site: cross-site`로 표시한 요청을 거부합니다. `subDirectory`와 `fileName`의 `..`, 절대 경로는 400으로 거부하고, 삭제에 성공하면 200과 `DeleteResult` JSON을 돌려줍니다.
 
 ## 빌드 및 작업 명령

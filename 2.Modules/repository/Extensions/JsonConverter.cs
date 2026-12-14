@@ -43,6 +43,7 @@ namespace repository.Extensions
                 using (var jsonTextWriter = new JsonTextWriter(stringWriter))
                 {
                     jsonTextWriter.Formatting = Newtonsoft.Json.Formatting.None;
+                    jsonTextWriter.StringEscapeHandling = StringEscapeHandling.EscapeHtml;
                     jsonSerializer.Serialize(jsonTextWriter, serializeObject);
                 }
                 jsonString = stringWriter.ToString();
@@ -84,6 +85,7 @@ namespace repository.Extensions
                 using (var jsonTextWriter = new JsonTextWriter(stringWriter))
                 {
                     jsonTextWriter.Formatting = Newtonsoft.Json.Formatting.None;
+                    jsonTextWriter.StringEscapeHandling = StringEscapeHandling.EscapeHtml;
                     jsonSerializer.Serialize(jsonTextWriter, serializeObject);
                 }
                 jsonString = stringWriter.ToString();

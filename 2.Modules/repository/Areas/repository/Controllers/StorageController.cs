@@ -28,6 +28,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 using repository.Entity;
 using repository.Events;
@@ -45,9 +46,11 @@ namespace repository.Controllers
     [Route("[area]/api/[controller]")]
     [ApiController]
     [EnableCors]
+    [FileSandbox]
     public class StorageController(ModuleApiClient moduleApiClient, ISequentialIdGenerator sequentialIdGenerator, ILogger logger, IConfiguration configuration, IStorageProviderFactory storageProviderFactory, IMediator mediator) : BaseController
     {
         private static readonly System.Buffers.SearchValues<char> s_myChars = System.Buffers.SearchValues.Create("\r\n");
+        private static readonly string[] s_secretRepositoryProperties = ["PhysicalPath", "BlobConnectionString", "GcsCredentialFile", "AwsAccessKey", "AwsSecretKey", "SQLiteConnectionString", "SettingFilePath"];
         private readonly ModuleApiClient moduleApiClient = moduleApiClient;
         private readonly ISequentialIdGenerator sequentialIdGenerator = sequentialIdGenerator;
         private readonly IStorageProviderFactory storageProviderFactory = storageProviderFactory;
@@ -227,6 +230,12 @@ namespace repository.Controllers
             if (repository == null)
             {
                 jsonContentResult.Message = "UpdateFileName RepositoryID 요청 정보 확인 필요";
+                return BadRequest(jsonContentResult.Message);
+            }
+
+            if (HasDisallowedExtension(repository.UploadExtensions, changeFileName) == true)
+            {
+                jsonContentResult.Message = "UpdateFileName 변경할 수 없는 파일 확장자입니다";
                 return BadRequest(jsonContentResult.Message);
             }
 
@@ -558,6 +567,12 @@ namespace repository.Controllers
             {
                 logger.Warning("[{LogCategory}] 허용되지 않는 업로드 파일명, RepositoryID: {RepositoryID}, FileName: {FileName}, ClientFileName: {ClientFileName}", "StorageController/UploadFile", repositoryID, saveFileName, clientFileName);
                 result.Message = "UploadFile 파일명 확인 필요";
+                return Content(JsonConvert.SerializeObject(result), "application/json");
+            }
+
+            if (HasDisallowedExtension(repository.UploadExtensions, saveFileName, clientFileName) == true)
+            {
+                result.Message = "UploadFile 업로드할 수 없는 파일 확장자입니다";
                 return Content(JsonConvert.SerializeObject(result), "application/json");
             }
 
@@ -1361,6 +1376,21 @@ namespace repository.Controllers
                     return Content(stringBuilder.ToString(), "text/html", Encoding.UTF8);
                 }
 
+                if (HasDisallowedExtension(repository.UploadExtensions, fileNames) == true)
+                {
+                    if (responseType == "json")
+                    {
+                        result.Message = "UploadFiles 업로드할 수 없는 파일 확장자입니다";
+                        return Content(JsonConvert.SerializeObject(result), "application/json");
+                    }
+
+                    stringBuilder.AppendLine(scriptStart);
+                    stringBuilder.AppendLine("alert('업로드할 수 없는 파일 확장자입니다');");
+                    stringBuilder.AppendLine("history.go(-1);");
+                    stringBuilder.AppendLine(scriptEnd);
+                    return Content(stringBuilder.ToString(), "text/html", Encoding.UTF8);
+                }
+
                 foreach (var file in files)
                 {
                     if (file == null || file.Length == 0)
@@ -1744,12 +1774,12 @@ namespace repository.Controllers
                 if (responseType == "callback")
                 {
                     stringBuilder.AppendLine(scriptStart);
-                    stringBuilder.AppendLine("var elementID = '" + elementID + "';");
-                    stringBuilder.AppendLine("var callback = '" + callback + "';");
-                    stringBuilder.AppendLine("var repositoryID = '" + repositoryID + "';");
+                    stringBuilder.AppendLine("var elementID = " + ToScriptString(elementID) + ";");
+                    stringBuilder.AppendLine("var callback = " + ToScriptString(callback) + ";");
+                    stringBuilder.AppendLine("var repositoryID = " + ToScriptString(repositoryID) + ";");
                     stringBuilder.AppendLine("var repositoryItems = [];");
 
-                    stringBuilder.AppendLine("parent.postMessage({action: 'upload-files', elementID: elementID, callback: callback, repositoryID: repositoryID, repositoryItems: repositoryItems}, '*');");
+                    stringBuilder.AppendLine("parent.postMessage({action: 'upload-files', elementID: elementID, callback: callback, repositoryID: repositoryID, repositoryItems: repositoryItems}, " + ToScriptString(RepositoryAccess.GetPostMessageTargetOrigin(HttpContext)) + ");");
                     stringBuilder.AppendLine(scriptEnd);
 
                     return Content(stringBuilder.ToString(), "text/html", Encoding.UTF8);
@@ -1791,9 +1821,9 @@ namespace repository.Controllers
                     if (responseType == "callback")
                     {
                         stringBuilder.AppendLine(scriptStart);
-                        stringBuilder.AppendLine("var elementID = '" + elementID + "';");
-                        stringBuilder.AppendLine("var callback = '" + callback + "';");
-                        stringBuilder.AppendLine("var repositoryID = '" + repositoryID + "';");
+                        stringBuilder.AppendLine("var elementID = " + ToScriptString(elementID) + ";");
+                        stringBuilder.AppendLine("var callback = " + ToScriptString(callback) + ";");
+                        stringBuilder.AppendLine("var repositoryID = " + ToScriptString(repositoryID) + ";");
                         stringBuilder.AppendLine("var repositoryItems = [];");
 
                         for (var i = 0; i < repositoryItems.Count; i++)
@@ -1821,7 +1851,7 @@ namespace repository.Controllers
                             stringBuilder.AppendLine("repositoryItems.push(" + Extensions.JsonConverter.Serialize(entity) + ");");
                         }
 
-                        stringBuilder.AppendLine("parent.postMessage({action: 'upload-files', elementID: elementID, callback: callback, repositoryID: repositoryID, repositoryItems: repositoryItems}, '*');");
+                        stringBuilder.AppendLine("parent.postMessage({action: 'upload-files', elementID: elementID, callback: callback, repositoryID: repositoryID, repositoryItems: repositoryItems}, " + ToScriptString(RepositoryAccess.GetPostMessageTargetOrigin(HttpContext)) + ");");
                         stringBuilder.AppendLine(scriptEnd);
 
                         return Content(stringBuilder.ToString(), "text/html", Encoding.UTF8);
@@ -2207,7 +2237,16 @@ namespace repository.Controllers
             {
                 if (ModuleConfiguration.FileRepositorys != null)
                 {
-                    result = JsonConvert.SerializeObject(ModuleConfiguration.FileRepositorys);
+                    var repositorys = JArray.FromObject(ModuleConfiguration.FileRepositorys);
+                    foreach (var repository in repositorys.OfType<JObject>())
+                    {
+                        foreach (var propertyName in s_secretRepositoryProperties)
+                        {
+                            repository[propertyName] = "";
+                        }
+                    }
+
+                    result = repositorys.ToString(Formatting.None);
                 }
             }
             catch (Exception exception)
@@ -3021,6 +3060,24 @@ namespace repository.Controllers
         private static bool HasUnsafeFileName(params string?[] fileNames)
         {
             return fileNames.Any(p => string.IsNullOrEmpty(p) == false && StoragePathGuard.IsSafeFileName(p) == false);
+        }
+
+        private static bool HasDisallowedExtension(string? uploadExtensions, params string?[] fileNames)
+        {
+            var allowExtensions = uploadExtensions.ToStringSafe().Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (allowExtensions.Length == 0 || allowExtensions.Any(p => p == "*" || p == "*/*") == true)
+            {
+                return false;
+            }
+
+            return fileNames.Select(p => Path.GetExtension(p)?.TrimStart('.'))
+                .Any(extension => string.IsNullOrEmpty(extension) == false
+                    && allowExtensions.Any(p => string.Equals(p.TrimStart('*', '.'), extension, StringComparison.OrdinalIgnoreCase)) == false);
+        }
+
+        private static string ToScriptString(string value)
+        {
+            return JsonConvert.SerializeObject(value, new JsonSerializerSettings { StringEscapeHandling = StringEscapeHandling.EscapeHtml });
         }
 
         private static bool IsSafeRelativePath(string? path)
