@@ -5,7 +5,10 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using forwarder.Entity;
+using forwarder.Extensions;
 using HandStack.Core.ExtensionMethod;
+using HandStack.Web;
 using HandStack.Web.Common;
 using HandStack.Web.Extensions;
 using Microsoft.AspNetCore.Http;
@@ -19,7 +22,7 @@ namespace forwarder.Areas.forwarder.Controllers
     [ApiController]
     public class ForwardProxyLabController(ILogger logger) : BaseController
     {
-        private static readonly HttpClient ProxyClient = new()
+        private static readonly HttpClient ProxyClient = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
         {
             Timeout = Timeout.InfiniteTimeSpan
         };
@@ -35,6 +38,11 @@ namespace forwarder.Areas.forwarder.Controllers
         [HttpPost("proxy-execute")]
         public async Task<IActionResult> ProxyExecute([FromBody] ProxyLabExecuteRequest request, CancellationToken cancellationToken)
         {
+            if (HttpContext.IsAllowClientIP() == false)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "허용된 클라이언트 IP 확인 필요");
+            }
+
             if (request == null)
             {
                 return BadRequest("요청 정보 확인 필요");
@@ -45,7 +53,13 @@ namespace forwarder.Areas.forwarder.Controllers
                 return BadRequest("requestKey 확인 필요");
             }
 
-            var requestUri = BuildForwarderUri(request.RequestKey, request.TimeoutMS);
+            var selfOrigin = ResolveSelfOrigin();
+            if (selfOrigin == null)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "허용된 Host 확인 필요");
+            }
+
+            var requestUri = BuildForwarderUri(selfOrigin, request.RequestKey, request.TimeoutMS);
             using var forwardRequest = new HttpRequestMessage(new HttpMethod(string.IsNullOrWhiteSpace(request.Method) == true ? "GET" : request.Method), requestUri);
 
             if (string.IsNullOrWhiteSpace(request.BearerToken) == false)
@@ -180,6 +194,7 @@ namespace forwarder.Areas.forwarder.Controllers
             </html>
             """;
 
+            AppendContentSecurityPolicy();
             return Content(html, "text/html; charset=utf-8", Encoding.UTF8);
         }
 
@@ -210,6 +225,7 @@ namespace forwarder.Areas.forwarder.Controllers
             </html>
             """;
 
+            AppendContentSecurityPolicy();
             return Content(html, "text/html; charset=utf-8", Encoding.UTF8);
         }
 
@@ -432,6 +448,7 @@ namespace forwarder.Areas.forwarder.Controllers
             </svg>
             """;
 
+            AppendContentSecurityPolicy();
             return Content(svg, "image/svg+xml; charset=utf-8", Encoding.UTF8);
         }
 
@@ -525,10 +542,35 @@ namespace forwarder.Areas.forwarder.Controllers
             });
         }
 
-        private string BuildForwarderUri(string requestKey, int? timeoutMS)
+        private string? ResolveSelfOrigin()
+        {
+            var forwardedProto = Request.Headers["X-Forwarded-Proto"].ToString();
+            var scheme = forwardedProto == Uri.UriSchemeHttp || forwardedProto == Uri.UriSchemeHttps ? forwardedProto : Request.Scheme;
+            if (Uri.TryCreate($"{scheme}://{Request.Host.Value}", UriKind.Absolute, out var origin) == false || origin.UserInfo.Length > 0)
+            {
+                return null;
+            }
+
+            var isAllowed = origin.IsLoopback == true
+                ? origin.Port == HttpContext.Connection.LocalPort
+                : GlobalConfiguration.WithOrigins.Any(item => Uri.TryCreate(item, UriKind.Absolute, out var allowed) == true
+                    && Uri.Compare(origin, allowed, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0);
+
+            return isAllowed == true ? origin.GetLeftPart(UriPartial.Authority) : null;
+        }
+
+        private void AppendContentSecurityPolicy()
+        {
+            if (ModuleConfiguration.LabContentSecurityPolicy == true)
+            {
+                Response.Headers.Append("Content-Security-Policy", "script-src 'self' 'unsafe-inline'; object-src 'none'");
+            }
+        }
+
+        private static string BuildForwarderUri(string origin, string requestKey, int? timeoutMS)
         {
             var builder = new StringBuilder();
-            builder.Append(Request.GetBaseUrl());
+            builder.Append(origin);
             builder.Append("/forwarder/api/proxy/pipe?requestKey=");
             builder.Append(Uri.EscapeDataString(requestKey));
 

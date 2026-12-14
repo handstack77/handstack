@@ -31,6 +31,8 @@
         },
         "AllowClientIP": [
             "*"
-        ]
+        ],
+        "ForwardCookies": {},
+        "LabContentSecurityPolicy": true
     }
 }

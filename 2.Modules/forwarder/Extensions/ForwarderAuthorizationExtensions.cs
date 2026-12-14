@@ -5,6 +5,7 @@ using System.Net;
 using forwarder.Entity;
 
 using HandStack.Core.ExtensionMethod;
+using HandStack.Web.Authorization;
 using HandStack.Web.Extensions;
 using HandStack.Web.Helper;
 using HandStack.Web.MessageContract.DataObject;
@@ -15,6 +16,8 @@ namespace forwarder.Extensions
 {
     public static class ForwarderAuthorizationExtensions
     {
+        private static readonly string[] LocalClientNames = ["127.0.0.1", "::1", "localhost"];
+
         public static bool IsAllowAuthorization(this HttpContext httpContext)
         {
             var remoteIP = httpContext.GetRemoteIpAddress().ToStringSafe();
@@ -30,7 +33,11 @@ namespace forwarder.Extensions
 
         public static bool IsAllowClientIP(this HttpContext httpContext)
         {
-            return ModuleConfiguration.AllowClientIP.Any(p => p == "*" || p == httpContext.GetRemoteIpAddress());
+            var clientIP = httpContext.GetRemoteIpAddress();
+            var isLocalDirectRequest = ModuleAuthorization.IsLocalDirectRequest(httpContext);
+            return ModuleConfiguration.AllowClientIP.Any(p => p == "*"
+                || p == clientIP
+                || (isLocalDirectRequest == true && LocalClientNames.Contains(p, StringComparer.OrdinalIgnoreCase) == true));
         }
 
         public static bool TryAuthorizeBearerToken(this HttpContext httpContext, out BearerToken? bearerToken, out string message)

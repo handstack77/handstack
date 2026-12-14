@@ -48,6 +48,10 @@ namespace forwarder.Entity
 
         public List<string> AllowClientIP { get; set; }
 
+        public Dictionary<string, List<string>> ForwardCookies { get; set; }
+
+        public bool LabContentSecurityPolicy { get; set; }
+
         public ModuleConfig()
         {
             AuthorizationKey = "";
@@ -65,7 +69,9 @@ namespace forwarder.Entity
             RequestTimeoutMS = 30000;
             MaxRedirects = 10;
             ForwardUrls = [];
-            AllowClientIP = ["*"];
+            AllowClientIP = [];
+            ForwardCookies = [];
+            LabContentSecurityPolicy = true;
         }
     }
 }

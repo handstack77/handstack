@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using forwarder.Entity;
+using forwarder.Extensions;
 using forwarder.Models;
 
 using Serilog;
@@ -91,6 +92,19 @@ namespace forwarder.Services
                 }
 
                 result[header.Key] = string.Join(", ", header.Value);
+            }
+
+            if (response.Headers.TryGetValues("Set-Cookie", out var setCookies) == true)
+            {
+                var allowedCookies = ForwarderCookieFilter.FilterResponseCookies(setCookies).ToList();
+                if (allowedCookies.Count == 0)
+                {
+                    result.Remove("Set-Cookie");
+                }
+                else
+                {
+                    result["Set-Cookie"] = string.Join(", ", allowedCookies);
+                }
             }
 
             return result;

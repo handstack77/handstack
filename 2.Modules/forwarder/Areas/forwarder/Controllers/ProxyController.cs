@@ -63,6 +63,11 @@ namespace forwarder.Areas.forwarder.Controllers
         [Route("[action]")]
         public async Task<IActionResult> Pipe([FromQuery] string requestKey, [FromQuery] int? timeoutMS = null)
         {
+            if (HttpContext.IsAllowClientIP() == false)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, "허용된 클라이언트 IP 확인 필요");
+            }
+
             if (HttpContext.TryAuthorizeBearerToken(out var bearerToken, out _) == false)
             {
                 bearerToken = new BearerToken();
@@ -92,7 +97,7 @@ namespace forwarder.Areas.forwarder.Controllers
                     UserID = bearerToken!.Policy.UserID,
                     TargetUrl = targetUri.AbsoluteUri,
                     Method = Request.Method,
-                    Headers = BuildForwardHeaders(Request),
+                    Headers = BuildForwardHeaders(Request, requestKey),
                     Body = requestBody,
                     TimeoutMS = timeoutMS
                 };
@@ -270,7 +275,7 @@ namespace forwarder.Areas.forwarder.Controllers
             return new UTF8Encoding(false);
         }
 
-        private static Dictionary<string, string> BuildForwardHeaders(HttpRequest request)
+        private static Dictionary<string, string> BuildForwardHeaders(HttpRequest request, string requestKey)
         {
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var header in request.Headers)
@@ -285,7 +290,9 @@ namespace forwarder.Areas.forwarder.Controllers
                     continue;
                 }
 
-                var value = header.Value.ToString();
+                var value = string.Equals(header.Key, "Cookie", StringComparison.OrdinalIgnoreCase) == true
+                    ? ForwarderCookieFilter.FilterRequestCookie(header.Value, requestKey)
+                    : header.Value.ToString();
                 if (string.IsNullOrWhiteSpace(value) == true)
                 {
                     continue;

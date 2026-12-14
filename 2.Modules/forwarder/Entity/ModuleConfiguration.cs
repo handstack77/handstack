@@ -24,5 +24,7 @@ namespace forwarder.Entity
         public static int MaxRedirects = 10;
         public static Dictionary<string, string> ForwardUrls = [];
         public static List<string> AllowClientIP = ["*"];
+        public static Dictionary<string, List<string>> ForwardCookies = [];
+        public static bool LabContentSecurityPolicy = true;
     }
 }

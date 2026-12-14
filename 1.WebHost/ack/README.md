@@ -316,7 +316,7 @@ $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
 2. **`AuthorizationKey` 헤더 일치**: 키는 헤더로만 받고 쿼리·폼 값은 받지 않습니다. 모듈 `module.json`의 `AuthorizationKey`가 비어 있으면 `HostAccessID`에서 유도한 값을 씁니다(`SHA256("HANDSTACK_MODULE_AUTHORIZATION:" + 해시된 HostAccessID)`). 같은 프로세스의 모듈과 `transact`는 같은 값을 쓰므로 설정 없이 동작합니다. 서버가 다르면 `HostAccessID`가 달라 유도 키도 다르므로 서버 간 호출은 양쪽 `AuthorizationKey`를 같은 값으로 명시하세요
 3. **`AllowClientIP` 등록 IP**: 기본값은 빈 목록입니다(예전 기본값 `*` 제거). `"*"`를 명시하면 모든 IP를 허용하는 이전 동작이 됩니다. 요청 IP는 아래 "클라이언트 IP 판정" 기준의 연결 IP입니다
 
-`transact`의 `SecurityHardening.LockdownMetadataEndpoints`가 `true`이면 `AllowClientIP`의 `*`만 무시합니다. 출하 `graphclient` 설정의 `AllowClientIP`는 `[]`로 바꿨으므로 이전 설치가 `module.json`에 `["*"]`를 둔 채라면 직접 비우세요. 이 정책은 `forwarder`에는 적용되지 않습니다.
+`transact`의 `SecurityHardening.LockdownMetadataEndpoints`가 `true`이면 `AllowClientIP`의 `*`만 무시합니다. 출하 `graphclient` 설정의 `AllowClientIP`는 `[]`로 바꿨으므로 이전 설치가 `module.json`에 `["*"]`를 둔 채라면 직접 비우세요. 이 정책은 `forwarder`에는 적용되지 않습니다. `forwarder`는 `AllowClientIP`만 판정합니다(`2.Modules/forwarder/README.md`).
 
 ## 7) 로그 확인
 

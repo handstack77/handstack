@@ -90,6 +90,9 @@ namespace forwarder
                 ModuleConfiguration.AllowClientIP.Add("*");
             }
 
+            ModuleConfiguration.ForwardCookies = new Dictionary<string, List<string>>(moduleConfig.ForwardCookies ?? [], StringComparer.OrdinalIgnoreCase);
+            ModuleConfiguration.LabContentSecurityPolicy = moduleConfig.LabContentSecurityPolicy;
+
             ModuleConfiguration.IsConfigure = true;
 
             services.AddHttpClient<IForwardProxyService, ForwardProxyService>()
