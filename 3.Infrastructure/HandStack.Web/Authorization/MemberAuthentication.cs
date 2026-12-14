@@ -60,7 +60,7 @@ namespace HandStack.Web.Authorization
             return principal;
         }
 
-        private static bool TryReadHostBearerToken(string? token, out BearerToken bearerToken, out DateTimeOffset expiresAt)
+        public static bool TryReadHostBearerToken(string? token, out BearerToken bearerToken, out DateTimeOffset expiresAt)
         {
             bearerToken = new BearerToken();
             expiresAt = default;

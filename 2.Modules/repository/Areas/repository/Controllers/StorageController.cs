@@ -1910,6 +1910,11 @@ namespace repository.Controllers
                 return result;
             }
 
+            if (await RepositoryAccess.IsAllowedDownloadAsync(HttpContext, repository.AccessMethod) == false)
+            {
+                return BadRequest();
+            }
+
             string inlineYN = disposition.ToStringSafe().IndexOf("inline") > -1 ? "Y" : "N";
             switch (StorageTypes.Normalize(repository.StorageType))
             {
@@ -1971,16 +1976,9 @@ namespace repository.Controllers
                 return result;
             }
 
-            if (repository.AccessMethod != "public")
+            if (await RepositoryAccess.IsAllowedDownloadAsync(HttpContext, repository.AccessMethod) == false)
             {
-                var requestRefererUrl = Request.Headers.Referer.ToString();
-                var isWithOrigin = IsAllowedRequestOrigin(applicationID, requestRefererUrl, "StorageController/http-download-file");
-
-                if (isWithOrigin == false)
-                {
-                    result = BadRequest();
-                    return result;
-                }
+                return BadRequest();
             }
 
             string inlineYN = disposition.ToStringSafe().IndexOf("inline") > -1 ? "Y" : "N";
@@ -2049,16 +2047,9 @@ namespace repository.Controllers
                 return result;
             }
 
-            if (repository.AccessMethod != "public")
+            if (await RepositoryAccess.IsAllowedDownloadAsync(HttpContext, repository.AccessMethod) == false)
             {
-                var requestRefererUrl = Request.Headers.Referer.ToString();
-                var isWithOrigin = IsAllowedRequestOrigin(applicationID, requestRefererUrl, "StorageController/virtual-download-file");
-
-                if (isWithOrigin == false)
-                {
-                    result = BadRequest();
-                    return result;
-                }
+                return BadRequest();
             }
 
             result = await VirtualFileDownload(downloadResult, applicationID, repositoryID, fileName, subDirectory);
@@ -2994,32 +2985,6 @@ namespace repository.Controllers
                 CreatedAt = source.CreatedAt,
                 ModifiedAt = source.ModifiedAt
             };
-        }
-
-        private bool IsAllowedRequestOrigin(string applicationID, string requestRefererUrl, string logCategory)
-        {
-            if (string.IsNullOrWhiteSpace(requestRefererUrl))
-            {
-                return false;
-            }
-
-            try
-            {
-                for (var i = 0; i < GlobalConfiguration.WithOrigins.Count; i++)
-                {
-                    var origin = GlobalConfiguration.WithOrigins[i];
-                    if (requestRefererUrl.IndexOf(origin) > -1)
-                    {
-                        return true;
-                    }
-                }
-            }
-            catch (Exception exception)
-            {
-                logger.Warning(exception, "[{LogCategory}] 요청 출처 확인 오류. ApplicationID: {ApplicationID}, Referer: {RequestRefererUrl}", logCategory, applicationID, requestRefererUrl);
-            }
-
-            return false;
         }
 
         private static bool TryNormalizeDisposition(string? disposition, out string safeDisposition)

@@ -11,7 +11,6 @@ using HandStack.Web.Authorization;
 using HandStack.Web.Entity;
 using HandStack.Web.Extensions;
 using HandStack.Web.Helper;
-using HandStack.Web.MessageContract.DataObject;
 using HandStack.Web.Modules;
 
 using Mediator;
@@ -192,84 +191,19 @@ namespace repository
                                 DefaultContentType = "text/html",
                                 FileProvider = new PhysicalFileProvider(physicalPath),
                                 RequestPath = virtualPath,
-                                OnPrepareResponse = (httpContext) =>
+                                OnPrepareResponseAsync = async (httpContext) =>
                                 {
                                     if (WithOnlyIPFilter.TryRejectStaticFile(httpContext.Context, $"{ModuleConfiguration.ModuleID} ModuleInitializer/Configure") == true)
                                     {
                                         return;
                                     }
 
-                                    var isResponse = true;
-                                    var virtualAccessMethod = item.AccessMethod;
-                                    switch (virtualAccessMethod)
+                                    var isResponse = item.AccessMethod switch
                                     {
-                                        case "public":
-                                            break;
-                                        case "protected":
-                                            var baseUrl = httpContext.Context.Request.GetBaseUrl();
-                                            if (baseUrl.Contains("localhost") == true || baseUrl.Contains("127.0.0.1") == true)
-                                            {
-                                            }
-                                            else
-                                            {
-                                                var referer = httpContext.Context.Request.Headers.Referer.ToString();
-                                                if (referer.EndsWith('/') == true)
-                                                {
-                                                    referer = referer.SubstringSafe(0, referer.Length - 1);
-                                                }
-                                                var host = httpContext.Context.Request.Host.ToString();
-                                                isResponse = (!string.IsNullOrWhiteSpace(referer) && (referer.IndexOf(host) > -1 || GlobalConfiguration.WithOrigins.IndexOf(referer) > -1));
-                                            }
-                                            break;
-                                        case "private":
-                                            var token = httpContext.Context.Request.Cookies["BearerToken"];
-                                            if (string.IsNullOrWhiteSpace(token))
-                                            {
-                                                token = httpContext.Context.Request.Headers["BearerToken"];
-                                            }
-
-                                            if (string.IsNullOrWhiteSpace(token))
-                                            {
-                                                token = httpContext.Context.Request.Query["BearerToken"];
-                                            }
-
-                                            BearerToken? bearerToken = null;
-                                            if (!string.IsNullOrWhiteSpace(token))
-                                            {
-                                                try
-                                                {
-                                                    var tokenArray = token.Split(".");
-                                                    var userID = tokenArray[0].DecodeBase64();
-
-                                                    token = tokenArray[1];
-                                                    bearerToken = JsonConvert.DeserializeObject<BearerToken>(token.DecryptAES((GlobalConfiguration.HostAccessID + userID).ToSHA256().PaddingRight(32)));
-                                                }
-                                                catch (Exception exception)
-                                                {
-                                                    Log.Error("[{LogCategory}] " + $"token: {token}, exception: {exception.ToMessage()}", "Startup/UseStaticFiles");
-                                                }
-                                            }
-
-                                            if (bearerToken == null)
-                                            {
-                                                isResponse = false;
-                                            }
-                                            else
-                                            {
-                                                if (bearerToken.Policy != null)
-                                                {
-                                                    isResponse = true;
-                                                }
-                                                else
-                                                {
-                                                    isResponse = false;
-                                                }
-                                            }
-                                            break;
-                                        default:
-                                            isResponse = false;
-                                            break;
-                                    }
+                                        "public" or "private" => await RepositoryAccess.IsAllowedDownloadAsync(httpContext.Context, item.AccessMethod),
+                                        "protected" => ModuleAuthorization.IsLocalDirectRequest(httpContext.Context) || await RepositoryAccess.IsAllowedDownloadAsync(httpContext.Context, item.AccessMethod),
+                                        _ => false
+                                    };
 
                                     var policy = corsPolicyProvider.GetPolicyAsync(httpContext.Context, null)
                                         .ConfigureAwait(false)
@@ -369,6 +303,8 @@ namespace repository
                                     {
                                         httpContext.Context.Response.Clear();
                                         httpContext.Context.Response.StatusCode = StatusCodes.Status404NotFound;
+                                        httpContext.Context.Response.ContentLength = 0;
+                                        httpContext.Context.Response.Body = Stream.Null;
                                     }
 
                                     if (policy != null)

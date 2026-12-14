@@ -65,6 +65,22 @@
 - 업로드 건수(`UploadCount`)는 이미 등록된 건수와 새로 올리는 건수의 합이 한도를 넘으면 거부합니다. `upload-file`은 이미 한도만큼 있으면 거부하고, `upload-files`는 기존 건수가 있어도 합계가 한도 이하이면 허용하며 기존 건수가 없어도 한 번에 한도를 넘는 건수를 올리면 거부합니다.
 - `IsAutoPath` 폴더 이름(`yyyy`, `yyyy-MM`, `yyyy-MM-dd`)과 항목에 저장하는 `PolicyPath`는 같은 형식입니다. 업로드 한 번에 쓰는 폴더·`PolicyPath`·상대 경로는 같은 시각으로 계산하고, 삭제·이름 변경·클라우드 다운로드는 현재 시각이 아니라 항목에 저장된 `PolicyPath`로 폴더를 찾으므로 월·일 경계를 넘어도 같은 폴더를 가리킵니다. 이전 버전이 저장한 `yyyyMM`/`yyyyMMdd` 값(`PolicyPath`)도 읽을 때 같은 폴더 이름으로 해석합니다.
 
+## 접근 제어
+
+`AccessMethod`는 `download-file`(POST), `http-download-file`, `virtual-download-file`, 가상 경로(`/repository/{ApplicationID}/{RepositoryID}/...`)에 같은 기준으로 적용합니다.
+
+| 값 | 허용 조건 |
+|---|---|
+| `public` | 제한 없음 |
+| `protected` | `Referer`의 호스트·포트가 요청을 받은 주소와 같거나, `Referer`의 스킴·호스트·포트가 `WithOrigins` 항목과 일치. 가상 경로는 같은 PC의 직접 요청(프록시 헤더 없음)도 허용 |
+| `private` | 로그인: 인증 티켓, `{CookiePrefixName}.BearerToken` 쿠키, 또는 `BearerToken` 이름의 쿠키·헤더·쿼리. 토큰은 같은 `HostAccessID`로 발급했고 `VerifyTokenID`가 맞고 만료 전이어야 함 |
+
+- 거부하면 다운로드 API는 400, 가상 경로는 본문 없는 404를 돌려줍니다.
+- `protected`는 인증이 아닙니다. `Referer`는 브라우저 밖에서 꾸밀 수 있으므로 다른 사이트의 링크를 막는 용도로만 쓰고, 기밀 파일은 `private`을 사용합니다.
+- `private`은 로그인 여부만 확인합니다. 파일 소유자나 업무 권한은 확인하지 않습니다.
+- `Referrer-Policy: no-referrer` 화면에서는 `protected` 파일을 받을 수 없습니다.
+- 리버스 프록시가 `Host`를 바꾸면 화면 주소를 `WithOrigins`에 등록합니다. 같은 PC의 프록시는 `X-Forwarded-For`를 넘겨야 외부 요청이 같은 PC 요청으로 처리되지 않습니다.
+
 ## 경로와 파일명 보호
 - `upload-file`, `upload-files`는 `FileName` 쿼리, multipart 파일 이름, `X-File-Name` 헤더에 경로 구분자(`/`, `\`), `:`, 운영체제가 금지하는 문자, 끝의 점·공백, Windows 예약 이름(`CON`, `PRN`, `AUX`, `NUL`, `COM0~9`, `LPT0~9` 등)이 있으면 모든 OS에서 `Result: false`로 거부합니다. `upload-files`는 하나라도 해당하면 기존 파일을 지우거나 저장하기 전에 요청 전체를 거부합니다. `action-handler`의 `UpdateFileName`도 같은 규칙입니다.
 - 로컬 파일 시스템 저장소는 최종 경로가 항목의 저장 폴더 밖이면 쓰지 않고, 메타데이터에 이미 저장 폴더 밖을 가리키는 이름이 있으면 파일 삭제를 건너뛰고 경고를 남깁니다.
