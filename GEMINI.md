@@ -32,7 +32,7 @@ Gemini는 즉시 코드를 작성하기보다 **명세(스펙) 분석 → 계획
 ## 2) 프로젝트 필수 전제 (환경/버전/도구)
 
 ### 2.1 필수 도구(개발 환경 기준)
-- **Node.js**: v20.12.2 LTS 이상
+- **Node.js**: v22.12.0 LTS 이상
 - **gulp CLI**: 전역 설치 필요 (`npm i -g gulp-cli`)
 - **curl**: 설치 필요
 - **.NET SDK**: **10.0** 필요 (Target framework: `net10.0`)

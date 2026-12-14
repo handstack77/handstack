@@ -33,7 +33,7 @@ $DotNetUrlMac = 'https://handstack.kr/docs/startup/install/필수-프로그램-�
 $DotNetUrlLinux = 'https://handstack.kr/docs/startup/install/필수-프로그램-설치하기#공식-설치-안내'
 $LibZipUrl = 'https://github.com/handstack77/handstack/raw/master/lib.zip'
 
-$NodeMinimumVersion = [version]'20.12.2'
+$NodeMinimumVersion = [version]'22.12.0'
 $NodeUpgradeVersion = [version]'24.0.0'
 $NpmCommand = if ($IsWindowsPlatform) { 'npm.cmd' } else { 'npm' }
 $GulpCommand = if ($IsWindowsPlatform) { 'gulp.cmd' } else { 'gulp' }

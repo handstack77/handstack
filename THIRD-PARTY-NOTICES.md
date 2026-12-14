@@ -123,12 +123,12 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 | os-utils | 0.0.14 | MIT | https://www.npmjs.com/package/os-utils/v/0.0.14 |
 | pg | 8.23.1 | MIT | https://www.npmjs.com/package/pg/v/8.23.1 |
 | pkcs7 | 1.0.4 | Apache-2.0 | https://www.npmjs.com/package/pkcs7/v/1.0.4 |
-| qs | 6.16.0 | BSD-3-Clause | https://www.npmjs.com/package/qs/v/6.16.0 |
+| qs | 6.16.3 | BSD-3-Clause | https://www.npmjs.com/package/qs/v/6.16.3 |
 | request-ip | 3.3.0 | MIT | https://www.npmjs.com/package/request-ip/v/3.3.0 |
 | shelljs | 0.9.2 | BSD-3-Clause | https://www.npmjs.com/package/shelljs/v/0.9.2 |
 | simple-node-logger | 21.8.12 | Apache-2.0 | https://www.npmjs.com/package/simple-node-logger/v/21.8.12 |
 | sqlite3 | 6.0.1 | BSD-3-Clause | https://www.npmjs.com/package/sqlite3/v/6.0.1 |
-| systeminformation | 5.33.15 | MIT | https://www.npmjs.com/package/systeminformation/v/5.33.15 |
+| systeminformation | 5.33.34 | MIT | https://www.npmjs.com/package/systeminformation/v/5.33.34 |
 | uuid | 11.1.1 | MIT | https://www.npmjs.com/package/uuid/v/11.1.1 |
 | xml2js | 0.6.2 | MIT | https://www.npmjs.com/package/xml2js/v/0.6.2 |
 | xmlhttprequest | 1.8.0 | MIT | https://www.npmjs.com/package/xmlhttprequest/v/1.8.0 |

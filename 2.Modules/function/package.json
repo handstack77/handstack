@@ -17,13 +17,16 @@
         "os-utils": "0.0.14",
         "pg": "8.23.1",
         "pkcs7": "1.0.4",
-        "qs": "6.16.0",
+        "qs": "6.16.3",
         "shelljs": "0.9.2",
         "simple-node-logger": "21.8.12",
         "sqlite3": "6.0.1",
-        "systeminformation": "5.33.15",
+        "systeminformation": "5.33.34",
         "uuid": "11.1.1",
         "xml2js": "0.6.2",
         "xmlhttprequest": "1.8.0"
+    },
+    "overrides": {
+        "tar": "8.1.8"
     }
 }
