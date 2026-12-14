@@ -1150,6 +1150,13 @@ namespace ack
                                     return;
                                 }
 
+                                if (Regex.IsMatch(moduleID, @"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\z") == false || Directory.Exists(PathExtensions.Combine(handstackHomePath, "modules", moduleID)) == false)
+                                {
+                                    Log.Warning("[{LogCategory}] moduleID 확인 필요: {ModuleID}", "Startup/contractsync", moduleID);
+                                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                                    return;
+                                }
+
                                 switch (contractType)
                                 {
                                     case "dbclient":

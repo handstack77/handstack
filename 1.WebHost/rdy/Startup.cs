@@ -1145,39 +1145,46 @@ namespace rdy
                                     return;
                                 }
 
+                                if (Regex.IsMatch(moduleID, @"^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*\z") == false || Directory.Exists(PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID)) == false)
+                                {
+                                    Log.Warning("[{LogCategory}] moduleID 확인 필요: {ModuleID}", "Startup/contractsync", moduleID);
+                                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                                    return;
+                                }
+
                                 switch (contractType)
                                 {
                                     case "dbclient":
-                                        destModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "Contracts", "dbclient");
+                                        destModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "Contracts", "dbclient");
                                         destContractModuleBasePath = PathExtensions.Combine(handstackHomePath, "contracts", "dbclient");
                                         break;
                                     case "graphclient":
-                                        destModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "Contracts", "graphclient");
+                                        destModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "Contracts", "graphclient");
                                         destContractModuleBasePath = PathExtensions.Combine(handstackHomePath, "contracts", "graphclient");
                                         break;
                                     case "command":
-                                        destModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "Contracts", "command");
+                                        destModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "Contracts", "command");
                                         destContractModuleBasePath = PathExtensions.Combine(handstackHomePath, "contracts", "command");
                                         break;
                                     case "function":
-                                        destModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "Contracts", "function");
+                                        destModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "Contracts", "function");
                                         destContractModuleBasePath = PathExtensions.Combine(handstackHomePath, "contracts", "function");
                                         break;
                                     case "prompter":
-                                        destModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "Contracts", "prompter");
+                                        destModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "Contracts", "prompter");
                                         destContractModuleBasePath = PathExtensions.Combine(handstackHomePath, "contracts", "prompter");
                                         break;
                                     case "repository":
-                                        destModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "Contracts", "repository");
+                                        destModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "Contracts", "repository");
                                         destContractModuleBasePath = PathExtensions.Combine(handstackHomePath, "contracts", "repository");
                                         break;
                                     case "transact":
-                                        destModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "Contracts", "transact");
+                                        destModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "Contracts", "transact");
                                         destContractModuleBasePath = PathExtensions.Combine(handstackHomePath, "contracts", "transact");
                                         break;
                                     case "wwwroot":
-                                        destModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "wwwroot", moduleID);
-                                        destContractModuleBasePath = PathExtensions.Combine(handstackHomePath, "modules", moduleID, "wwwroot", moduleID);
+                                        destModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "wwwroot", moduleID);
+                                        destContractModuleBasePath = PathExtensions.Combine(GlobalConfiguration.LoadModuleBasePath, moduleID, "wwwroot", moduleID);
                                         break;
                                 }
 

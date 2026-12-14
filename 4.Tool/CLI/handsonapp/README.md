@@ -82,7 +82,7 @@ handsonapp --moduleID wwwroot --contractUrlSync true --handstackUrl http://local
 - `contracts/repository`: `*.json|*.rpo`
 - `wwwroot/<moduleID>`: `*.html|*.css|*.js|*.json`
 
-URL 업로드 시 `contractType`에는 위 디렉터리 이름을 전송합니다. `ack`와 `rdy`의 `/contractsync`는 이 8종을 허용하며, 계약 파일은 `<HANDSTACK_HOME>/modules/<moduleID>/Contracts/<contractType>`와 `<HANDSTACK_HOME>/contracts/<contractType>`에 함께 반영합니다. `wwwroot` 자산은 모듈의 `wwwroot/<moduleID>` 경로에 반영합니다.
+URL 업로드 시 `contractType`에는 위 디렉터리 이름을 전송합니다. `ack`와 `rdy`의 `/contractsync`는 이 8종을 허용하며, 계약 파일은 `<HANDSTACK_HOME>/modules/<moduleID>/Contracts/<contractType>`와 `<HANDSTACK_HOME>/contracts/<contractType>`에 함께 반영합니다. `wwwroot` 자산은 모듈의 `wwwroot/<moduleID>` 경로에 반영합니다. `rdy`는 `<HANDSTACK_HOME>/modules` 대신 `AppSettings:LoadModuleBasePath` 아래 모듈 폴더에 반영합니다. 서버에 없는 모듈이나 경로 문자가 든 `moduleID`는 `400`으로 거부합니다.
 
 변경 처리 중 예외(대상 파일 잠금, 서버 연결 실패 등)는 콘솔에 오류를 출력하고 해당 변경만 건너뜁니다. 감시와 프로세스는 계속 동작합니다. 복사와 업로드는 원본을 공유 읽기로 열어 편집기가 쓰는 중인 파일도 처리합니다. 한 변경의 처리 단계(삭제 또는 모듈·`contracts` 복사, 업로드) 중 하나에서 삭제가 실패하면 뒤 단계는 실행하지 않습니다.
 

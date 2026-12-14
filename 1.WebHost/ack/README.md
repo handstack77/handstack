@@ -477,6 +477,7 @@ docker inspect handstack-ack --format "{{json .Mounts}}"
 3. `HANDSTACK_HOME` 경로 유효성
 4. 요청 폼 데이터 (`moduleID`, `contractType`, `destFilePath`, `changeType`, `file`)
 5. `contractType` 허용값 (`dbclient`, `graphclient`, `function`, `transact`, `command`, `prompter`, `repository`, `wwwroot`)
+6. `moduleID`가 영문·숫자·`_`·`-`(마디 사이 `.` 허용)로 된 이름이고 모듈 폴더가 이미 있는지 여부. 아니면 `400`입니다. `ack`는 `<HANDSTACK_HOME>/modules/<moduleID>`, `rdy`는 `AppSettings:LoadModuleBasePath`(기본값 실행 파일 폴더의 `modules`) 아래를 확인하고 그곳에 반영합니다.
 
 ## 10) 운영 점검 체크리스트
 
