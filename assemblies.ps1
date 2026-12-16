@@ -6,25 +6,18 @@
 #   HandStack 프로젝트의 Infrastructure 레이어에 속하는 핵심 어셈블리
 #   (HandStack.Core, HandStack.Data, HandStack.Web)를 Debug/Release 양쪽
 #   구성으로 빌드하여 Assemblies 디렉터리에 출력합니다.
-#   빌드 전에 어셈블리 서명을 활성화하고, 빌드 완료 후 비활성화합니다.
 #
 # 사전 조건:
 #   - PowerShell 7 이상 (pwsh)
 #   - .NET SDK (dotnet CLI)
-#   - Node.js (signassembly.js 실행용)
 #
 # 사용법:
 #   Windows: ./assemblies.ps1 또는 pwsh ./assemblies.ps1
 #   macOS/Linux: ./assemblies.ps1 또는 pwsh ./assemblies.ps1
-#   서명 키(.snk)가 없는 환경에서 서명 없이 만들려면: ./assemblies.ps1 -AllowUnsigned
 #
 # 동작:
 #   임시 폴더에 Debug/Release를 모두 빌드하고 전부 성공했을 때만
 #   3.Infrastructure/Assemblies를 교체합니다. 실패하면 기존 DLL을 그대로 둡니다.
-
-param(
-    [switch]$AllowUnsigned
-)
 
 $ErrorActionPreference = "Stop"
 $OutputEncoding = [System.Text.Encoding]::UTF8
@@ -68,25 +61,10 @@ $projectNames = @(
     "HandStack.Web"
 )
 
-$signingEnabled = $false
-
 try {
-    if (-not (Test-CommandExists "node")) {
-        throw "node 명령을 찾을 수 없습니다."
-    }
-
     if (-not (Test-CommandExists "dotnet")) {
         throw "dotnet 명령을 찾을 수 없습니다."
     }
-
-    # 어셈블리 서명 활성화 (실패해도 finally에서 원복하도록 먼저 표시)
-    Write-Host "[assemblies] 어셈블리 서명 활성화 중..."
-    $signingEnabled = $true
-    $signArguments = @("signassembly.js", "true")
-    if ($AllowUnsigned) {
-        $signArguments += "--allow-unsigned"
-    }
-    Invoke-ExternalCommand -Command "node" -Arguments $signArguments -ErrorMessage "어셈블리 서명 활성화 실패 (서명 키가 없으면 -AllowUnsigned 로 서명 없이 진행할 수 있습니다)"
 
     # Debug 구성 빌드
     Write-Host "[assemblies] Debug 구성 빌드 시작..."
@@ -120,14 +98,6 @@ catch {
     exit 1
 }
 finally {
-    if ($signingEnabled) {
-        Write-Host "[assemblies] 어셈블리 서명 비활성화 중..."
-        & node signassembly.js false | Out-Null
-        if ($LASTEXITCODE -ne 0) {
-            Write-Warning "[assemblies] 서명 원복에 실패했습니다. git status 로 3.Infrastructure/*/*.csproj 의 SignAssembly 값을 확인하세요."
-        }
-    }
-
     if (Test-Path $stagingDir) {
         Remove-Item -Path $stagingDir -Recurse -Force -ErrorAction SilentlyContinue
     }
