@@ -21,7 +21,7 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 | NuGet | Hangfire.Core 1.8.25 | 파일 라이선스 (LICENSE.md) |  |
 | NuGet | MySql.EntityFrameworkCore 10.0.12 | GPL-2.0-only WITH Universal-FOSS-exception-1.0 |  |
 | NuGet | Oracle.EntityFrameworkCore 10.23.26400 | 파일 라이선스 (LICENSE.txt) |  |
-| NuGet | Oracle.ManagedDataAccess.Core 23.26.400 | 파일 라이선스 (LICENSE.txt) |  |
+| NuGet | Oracle.ManagedDataAccess.Core 23.26.401 | 파일 라이선스 (LICENSE.txt) |  |
 | libman | superplaceholder 1.0.0 | CC-BY-ND-4.0 |  |
 | libman | tinymce 5.10.9 | LGPL-2.0 |  |
 | libman | highcharts 11.4.8 | https://www.highcharts.com/license |  |
@@ -31,78 +31,78 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 
 | 패키지 | 버전 | 라이선스 | 링크 | 비고 |
 | --- | --- | --- | --- | --- |
-| Anthropic | 13.5.0 | Apache-2.0 | https://docs.anthropic.com/claude/reference/ |  |
-| AWSSDK.S3 | 4.0.104.9 | Apache-2.0 | https://github.com/aws/aws-sdk-net/ |  |
-| Azure.Core | 1.64.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.64.0/sdk/core/Azure.Core/README.md |  |
-| Azure.Storage.Blobs | 12.30.1 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Storage.Blobs_12.30.1/sdk/storage/Azure.Storage.Blobs/README.md |  |
+| Anthropic | 13.21.0 | Apache-2.0 | https://docs.anthropic.com/claude/reference/ |  |
+| AWSSDK.S3 | 4.1.100 | Apache-2.0 | https://github.com/aws/aws-sdk-net/ |  |
+| Azure.Core | 1.65.1 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Core_1.65.1/sdk/core/Azure.Core/README.md |  |
+| Azure.Storage.Blobs | 12.30.2 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/Azure.Storage.Blobs_12.30.2/sdk/storage/Azure.Storage.Blobs/README.md |  |
 | BundlerMinifier.Core | 3.2.449 | Apache-2.0 | https://www.nuget.org/packages/BundlerMinifier.Core/3.2.449 | licenseUrl 본문 기준 (https://github.com/madskristensen/BundlerMinifier/blob/master/LICENSE) |
 | ChoETL.JSON.NETStandard | 1.2.1.72 | MIT | https://github.com/Cinchoo/ChoETL | licenseUrl 본문 기준 (https://github.com/Cinchoo/ChoETL/blob/master/LICENSE) |
-| Dapper | 2.1.89 | Apache-2.0 | https://dapperlib.dev/ |  |
+| Dapper | 2.1.100 | Apache-2.0 | https://dapperlib.dev/ |  |
 | DotNetEnv | 3.2.0 | MIT | https://github.com/tonerdo/dotnet-env | 라이선스 파일(LICENSE) 본문 기준 |
-| Google.Apis | 1.78.0 | Apache-2.0 | https://github.com/googleapis/google-api-dotnet-client |  |
-| Google.Apis.Auth | 1.78.0 | Apache-2.0 | https://github.com/googleapis/google-api-dotnet-client |  |
-| Google.Cloud.Storage.V1 | 5.0.0 | Apache-2.0 | https://github.com/googleapis/google-cloud-dotnet |  |
-| Google.GenAI | 1.28.0 | Apache-2.0 | https://github.com/googleapis/dotnet-genai |  |
+| Google.Apis | 1.80.0 | Apache-2.0 | https://github.com/googleapis/google-api-dotnet-client |  |
+| Google.Apis.Auth | 1.80.0 | Apache-2.0 | https://github.com/googleapis/google-api-dotnet-client |  |
+| Google.Cloud.Storage.V1 | 5.1.0 | Apache-2.0 | https://github.com/googleapis/google-cloud-dotnet |  |
+| Google.GenAI | 2.5.0 | Apache-2.0 | https://github.com/googleapis/dotnet-genai |  |
 | Hangfire.AspNetCore | 1.8.25 | 파일 라이선스 (LICENSE.md) | https://www.hangfire.io/ |  |
 | Hangfire.Core | 1.8.25 | 파일 라이선스 (LICENSE.md) | https://www.hangfire.io/ |  |
 | HtmlAgilityPack | 1.13.1 | MIT | http://html-agility-pack.net/ |  |
 | Jering.Javascript.NodeJS | 7.0.0 | Apache-2.0 | https://www.jering.tech/utilities/jering.javascript.nodejs/index | licenseUrl 본문 기준 (https://github.com/JeringTech/Javascript.NodeJS/blob/master/License.md) |
 | Mediator.Abstractions | 3.0.2 | MIT | https://github.com/martinothamar/Mediator | 라이선스 파일(LICENSE) 본문 기준 |
-| Microsoft.AspNetCore.Mvc.NewtonsoftJson | 10.0.14 | MIT | https://asp.net/ |  |
-| Microsoft.Bcl.AsyncInterfaces | 10.0.14 | MIT | https://dot.net/ |  |
-| Microsoft.CodeAnalysis.Compilers | 5.9.0 | MIT | https://github.com/dotnet/roslyn |  |
-| Microsoft.CodeAnalysis.CSharp | 5.9.0 | MIT | https://github.com/dotnet/roslyn |  |
-| Microsoft.Data.SqlClient | 7.1.1 | MIT | https://aka.ms/sqlclientproject |  |
-| Microsoft.EntityFrameworkCore | 10.0.14 | MIT | https://docs.microsoft.com/ef/core/ |  |
-| Microsoft.EntityFrameworkCore.Relational | 10.0.14 | MIT | https://docs.microsoft.com/ef/core/ |  |
-| Microsoft.Extensions.Caching.StackExchangeRedis | 10.0.14 | MIT | https://asp.net/ |  |
-| Microsoft.Extensions.Configuration | 10.0.14 | MIT | https://dot.net/ |  |
-| Microsoft.Extensions.Configuration.Json | 10.0.14 | MIT | https://dot.net/ |  |
-| Microsoft.Extensions.Hosting.Systemd | 10.0.14 | MIT | https://dot.net/ |  |
-| Microsoft.Extensions.Hosting.WindowsServices | 10.0.14 | MIT | https://dot.net/ |  |
-| Microsoft.SemanticKernel | 1.81.0 | MIT | https://aka.ms/semantic-kernel |  |
-| Microsoft.SemanticKernel.Core | 1.81.0 | MIT | https://aka.ms/semantic-kernel |  |
-| Microsoft.Win32.SystemEvents | 10.0.14 | MIT | https://dot.net/ |  |
+| Microsoft.AspNetCore.Mvc.NewtonsoftJson | 10.0.16 | MIT | https://asp.net/ |  |
+| Microsoft.Bcl.AsyncInterfaces | 10.0.16 | MIT | https://dot.net/ |  |
+| Microsoft.Bcl.Cryptography | 10.0.16 | MIT | https://dot.net/ |  |
+| Microsoft.CodeAnalysis.Compilers | 5.13.0 | MIT | https://github.com/dotnet/roslyn |  |
+| Microsoft.CodeAnalysis.CSharp | 5.13.0 | MIT | https://github.com/dotnet/roslyn |  |
+| Microsoft.Data.SqlClient | 8.0.0 | MIT | https://aka.ms/sqlclientproject |  |
+| Microsoft.EntityFrameworkCore | 10.0.16 | MIT | https://docs.microsoft.com/ef/core/ |  |
+| Microsoft.EntityFrameworkCore.Relational | 10.0.16 | MIT | https://docs.microsoft.com/ef/core/ |  |
+| Microsoft.Extensions.Caching.StackExchangeRedis | 10.0.16 | MIT | https://asp.net/ |  |
+| Microsoft.Extensions.Configuration | 10.0.16 | MIT | https://dot.net/ |  |
+| Microsoft.Extensions.Configuration.Json | 10.0.16 | MIT | https://dot.net/ |  |
+| Microsoft.Extensions.Hosting.Systemd | 10.0.16 | MIT | https://dot.net/ |  |
+| Microsoft.Extensions.Hosting.WindowsServices | 10.0.16 | MIT | https://dot.net/ |  |
+| Microsoft.SemanticKernel | 1.83.0 | MIT | https://aka.ms/semantic-kernel |  |
+| Microsoft.SemanticKernel.Core | 1.83.0 | MIT | https://aka.ms/semantic-kernel |  |
+| Microsoft.Win32.SystemEvents | 10.0.16 | MIT | https://dot.net/ |  |
 | murmurhash | 1.0.3 | Apache-2.0 | https://github.com/darrenkopp/murmurhash-net | licenseUrl 본문 기준 (https://github.com/darrenkopp/murmurhash-net/blob/master/LICENSE.md) |
 | MySql.EntityFrameworkCore | 10.0.12 | GPL-2.0-only WITH Universal-FOSS-exception-1.0 | https://github.com/mysql/mysql-connector-net |  |
-| MySqlConnector | 2.6.2 | MIT | https://mysqlconnector.net/ |  |
+| MySqlConnector | 3.0.0 | MIT | https://mysqlconnector.net/ |  |
 | Neo4j.Driver | 6.5.1 | Apache-2.0 | https://github.com/neo4j/neo4j-dotnet-driver |  |
 | Newtonsoft.Json | 13.0.4 | MIT | https://www.newtonsoft.com/json |  |
-| Npgsql | 10.0.3 | PostgreSQL | https://github.com/npgsql/npgsql |  |
-| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.3 | PostgreSQL | https://github.com/npgsql/efcore.pg |  |
-| NUglify | 1.23.6 | Apache-2.0 | https://github.com/jbest84/NUglify | 라이선스 파일(license.txt) 본문 기준 |
+| Npgsql | 10.0.4 | PostgreSQL | https://github.com/npgsql/npgsql |  |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 | PostgreSQL | https://github.com/npgsql/efcore.pg |  |
+| NUglify | 1.24.1 | Apache-2.0 | https://github.com/jbest84/NUglify | 라이선스 파일(license.txt) 본문 기준 |
 | Octokit | 14.0.0 | MIT | https://github.com/octokit/octokit.net |  |
-| OpenAI | 2.14.0 | MIT | https://github.com/openai/openai-dotnet/tree/OpenAI_2.14.0 |  |
+| OpenAI | 2.15.0 | MIT | https://github.com/openai/openai-dotnet/tree/OpenAI_2.15.0 |  |
 | Oracle.EntityFrameworkCore | 10.23.26400 | 파일 라이선스 (LICENSE.txt) | https://www.oracle.com/database/technologies/appdev/dotnet.html |  |
-| Oracle.ManagedDataAccess.Core | 23.26.400 | 파일 라이선스 (LICENSE.txt) | https://www.oracle.com/database/technologies/appdev/dotnet.html |  |
+| Oracle.ManagedDataAccess.Core | 23.26.401 | 파일 라이선스 (LICENSE.txt) | https://www.oracle.com/database/technologies/appdev/dotnet.html |  |
 | PdfPig | 0.1.16 | Apache-2.0 | https://github.com/UglyToad/PdfPig |  |
-| Polly | 8.9.0 | BSD-3-Clause | https://github.com/App-vNext/Polly |  |
+| Polly | 8.9.1 | BSD-3-Clause | https://github.com/App-vNext/Polly |  |
 | pythonnet | 3.2.1 | MIT | https://pythonnet.github.io/ | 라이선스 파일(LICENSE) 본문 기준 |
 | RestSharp | 114.1.0 | Apache-2.0 | https://restsharp.dev/ |  |
-| Serilog | 4.4.0 | Apache-2.0 | https://serilog.net/ |  |
+| Serilog | 4.4.2 | Apache-2.0 | https://serilog.net/ |  |
 | Serilog.AspNetCore | 10.0.0 | Apache-2.0 | https://github.com/serilog/serilog-aspnetcore |  |
 | Serilog.Extensions.Hosting | 10.0.0 | Apache-2.0 | https://github.com/serilog/serilog-extensions-hosting |  |
 | Serilog.Extensions.Logging | 10.0.0 | Apache-2.0 | https://github.com/serilog/serilog-extensions-logging |  |
 | Serilog.Settings.Configuration | 10.0.1 | Apache-2.0 | https://github.com/serilog/serilog-settings-configuration |  |
-| Serilog.Sinks.Console | 6.1.1 | Apache-2.0 | https://github.com/serilog/serilog-sinks-console |  |
-| Serilog.Sinks.File | 7.0.0 | Apache-2.0 | https://github.com/serilog/serilog-sinks-file |  |
-| SkiaSharp | 4.154.0 | MIT | https://go.microsoft.com/fwlink/?linkid=868515 |  |
-| SkiaSharp.NativeAssets.Linux.NoDependencies | 4.154.0 | MIT | https://go.microsoft.com/fwlink/?linkid=868515 |  |
-| SourceGear.sqlite3 | 3.53.4 | Public Domain | https://sqlite.org/ | 라이선스 파일(LICENSE.txt) 본문 기준 |
+| Serilog.Sinks.Console | 6.1.2 | Apache-2.0 | https://github.com/serilog/serilog/tree/main/src/Serilog.Sinks.Console |  |
+| Serilog.Sinks.File | 8.0.0 | Apache-2.0 | https://github.com/serilog/serilog/tree/main/src/Serilog.Sinks.File |  |
+| SkiaSharp | 4.159.0 | MIT | https://go.microsoft.com/fwlink/?linkid=868515 |  |
+| SkiaSharp.NativeAssets.Linux.NoDependencies | 4.159.0 | MIT | https://go.microsoft.com/fwlink/?linkid=868515 |  |
+| SourceGear.sqlite3 | 3.55.0 | Public Domain | https://sqlite.org/ | 라이선스 파일(LICENSE.txt) 본문 기준 |
 | Sqids | 3.2.1 | MIT | https://sqids.org/dotnet |  |
 | Stubble.Core | 1.10.8 | MIT | https://github.com/stubbleorg/stubble | 라이선스 파일(licence.md) 본문 기준 |
-| Swashbuckle.AspNetCore | 10.3.1 | MIT | https://github.com/domaindrivendev/Swashbuckle.AspNetCore |  |
-| System.ClientModel | 1.16.0 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.16.0/sdk/core/System.ClientModel/README.md |  |
-| System.CodeDom | 10.0.14 | MIT | https://dot.net/ |  |
-| System.CommandLine | 2.0.14 | MIT | https://github.com/dotnet/command-line-api |  |
-| System.Configuration.ConfigurationManager | 10.0.14 | MIT | https://dot.net/ |  |
-| System.Data.SQLite | 2.0.4 | Public Domain | https://www.nuget.org/packages/System.Data.SQLite/2.0.4 | nuspec copyright 기준 |
-| System.Drawing.Common | 10.0.14 | MIT | https://github.com/dotnet/winforms |  |
-| System.Linq.Dynamic.Core | 1.7.4 | Apache-2.0 | https://dynamic-linq.net/ |  |
+| System.ClientModel | 1.17.1 | MIT | https://github.com/Azure/azure-sdk-for-net/blob/System.ClientModel_1.17.1/sdk/core/System.ClientModel/README.md |  |
+| System.CodeDom | 10.0.16 | MIT | https://dot.net/ |  |
+| System.CommandLine | 3.0.1 | MIT | https://github.com/dotnet/command-line-api |  |
+| System.Configuration.ConfigurationManager | 10.0.16 | MIT | https://dot.net/ |  |
+| System.Data.SQLite | 2.0.5 | Public Domain | https://www.nuget.org/packages/System.Data.SQLite/2.0.5 | nuspec copyright 기준 |
+| System.Drawing.Common | 10.0.16 | MIT | https://github.com/dotnet/winforms |  |
+| System.Linq.Dynamic.Core | 1.8.1 | Apache-2.0 | https://dynamic-linq.net/ |  |
 | System.Reactive | 7.0.0 | MIT | https://github.com/dotnet/reactive |  |
-| System.Runtime.Caching | 10.0.14 | MIT | https://dot.net/ |  |
-| System.Security.Cryptography.Pkcs | 10.0.14 | MIT | https://dot.net/ |  |
-| System.Windows.Extensions | 10.0.14 | MIT | https://dot.net/ |  |
+| System.Runtime.Caching | 10.0.16 | MIT | https://dot.net/ |  |
+| System.Security.Cryptography.Pkcs | 10.0.16 | MIT | https://dot.net/ |  |
+| System.Windows.Extensions | 10.0.16 | MIT | https://dot.net/ |  |
 | Velopack | 1.2.161 | MIT | https://github.com/velopack/velopack | 프로젝트가 부동 버전(*)을 사용하며 로컬 캐시의 최신 버전을 기준으로 함 |
 | Yarp.ReverseProxy | 2.3.0 | MIT | https://github.com/dotnet/yarp |  |
 
@@ -112,20 +112,20 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 
 | 패키지 | 버전 | 라이선스 | 링크 |
 | --- | --- | --- | --- |
-| axios | 1.20.0 | MIT | https://www.npmjs.com/package/axios/v/1.20.0 |
+| axios | 1.22.0 | MIT | https://www.npmjs.com/package/axios/v/1.22.0 |
 | cors | 2.8.6 | MIT | https://www.npmjs.com/package/cors/v/2.8.6 |
 | express | 4.22.3 | MIT | https://www.npmjs.com/package/express/v/4.22.3 |
-| mssql | 11.0.2 | MIT | https://www.npmjs.com/package/mssql/v/11.0.2 |
-| mybatis-mapper | 0.8.0 | Apache-2.0 | https://www.npmjs.com/package/mybatis-mapper/v/0.8.0 |
+| mssql | 12.8.4 | MIT | https://www.npmjs.com/package/mssql/v/12.8.4 |
+| mybatis-mapper | 0.9.0 | Apache-2.0 | https://www.npmjs.com/package/mybatis-mapper/v/0.9.0 |
 | mysql | 2.18.1 | MIT | https://www.npmjs.com/package/mysql/v/2.18.1 |
 | node-localstorage | 3.0.5 | MIT | https://www.npmjs.com/package/node-localstorage/v/3.0.5 |
 | oracledb | 6.10.0 | (Apache-2.0 OR UPL-1.0) | https://www.npmjs.com/package/oracledb/v/6.10.0 |
 | os-utils | 0.0.14 | MIT | https://www.npmjs.com/package/os-utils/v/0.0.14 |
 | pg | 8.23.1 | MIT | https://www.npmjs.com/package/pg/v/8.23.1 |
 | pkcs7 | 1.0.4 | Apache-2.0 | https://www.npmjs.com/package/pkcs7/v/1.0.4 |
-| qs | 6.16.3 | BSD-3-Clause | https://www.npmjs.com/package/qs/v/6.16.3 |
+| qs | 6.17.2 | BSD-3-Clause | https://www.npmjs.com/package/qs/v/6.17.2 |
 | request-ip | 3.3.0 | MIT | https://www.npmjs.com/package/request-ip/v/3.3.0 |
-| shelljs | 0.9.2 | BSD-3-Clause | https://www.npmjs.com/package/shelljs/v/0.9.2 |
+| shelljs | 0.10.0 | BSD-3-Clause | https://www.npmjs.com/package/shelljs/v/0.10.0 |
 | simple-node-logger | 21.8.12 | Apache-2.0 | https://www.npmjs.com/package/simple-node-logger/v/21.8.12 |
 | sqlite3 | 6.0.1 | BSD-3-Clause | https://www.npmjs.com/package/sqlite3/v/6.0.1 |
 | systeminformation | 5.33.34 | MIT | https://www.npmjs.com/package/systeminformation/v/5.33.34 |
@@ -139,8 +139,8 @@ HandStack 은 [MIT 라이선스](LICENSE.md)로 배포됩니다. 이 문서는 H
 
 | 패키지 | 버전 | 라이선스 | 링크 |
 | --- | --- | --- | --- |
-| @babel/core | 7.29.7 | MIT | https://www.npmjs.com/package/@babel/core/v/7.29.7 |
-| @babel/preset-env | 7.29.7 | MIT | https://www.npmjs.com/package/@babel/preset-env/v/7.29.7 |
+| @babel/core | 7.29.20 | MIT | https://www.npmjs.com/package/@babel/core/v/7.29.20 |
+| @babel/preset-env | 7.29.20 | MIT | https://www.npmjs.com/package/@babel/preset-env/v/7.29.20 |
 | gulp | 5.0.1 | MIT | https://www.npmjs.com/package/gulp/v/5.0.1 |
 | gulp-concat | 2.6.1 | MIT | https://www.npmjs.com/package/gulp-concat/v/2.6.1 |
 | gulp-javascript-obfuscator | 1.1.6 | MIT | https://www.npmjs.com/package/gulp-javascript-obfuscator/v/1.1.6 |
@@ -287,7 +287,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### NUglify 1.23.6
+### NUglify 1.24.1
 
 ```text
 Copyright (c) 2016, Alexandre Mutel
@@ -333,7 +333,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-### Oracle.EntityFrameworkCore 10.23.26400, Oracle.ManagedDataAccess.Core 23.26.400
+### Oracle.EntityFrameworkCore 10.23.26400, Oracle.ManagedDataAccess.Core 23.26.401
 
 ```text
 Your use of this Program is governed by the Oracle Free Distribution, Hosting, and Use Terms and Conditions set forth below, unless you have received this Program (alone or as part of another Oracle product) under an Oracle license agreement (including but not limited to the Oracle Master Agreement), in which case your use of this Program is governed solely by such license agreement with Oracle.
@@ -406,7 +406,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### SourceGear.sqlite3 3.53.4
+### SourceGear.sqlite3 3.55.0
 
 ```text
 SQLite is Public Domain

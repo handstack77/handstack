@@ -8,12 +8,12 @@
     ".NETCoreApp,Version=v10.0": {
       "HandStack.Web/1.0.0": {
         "dependencies": {
-          "Dapper": "2.1.89",
+          "Dapper": "2.1.100",
           "HandStack.Core": "1.0.0",
           "Mediator.Abstractions": "3.0.2",
           "Newtonsoft.Json": "13.0.4",
           "RestSharp": "114.1.0",
-          "Serilog": "4.4.0",
+          "Serilog": "4.4.2",
           "Serilog.AspNetCore": "10.0.0",
           "murmurhash": "1.0.3"
         },
@@ -21,11 +21,11 @@
           "HandStack.Web.dll": {}
         }
       },
-      "Dapper/2.1.89": {
+      "Dapper/2.1.100": {
         "runtime": {
           "lib/net10.0/Dapper.dll": {
             "assemblyVersion": "2.0.0.0",
-            "fileVersion": "2.1.89.60231",
+            "fileVersion": "2.1.100.6272",
             "localPath": "Dapper.dll"
           }
         }
@@ -75,7 +75,7 @@
           }
         }
       },
-      "Serilog/4.4.0": {
+      "Serilog/4.4.2": {
         "runtime": {
           "lib/net10.0/Serilog.dll": {
             "assemblyVersion": "4.4.0.0",
@@ -86,7 +86,7 @@
       },
       "Serilog.AspNetCore/10.0.0": {
         "dependencies": {
-          "Serilog": "4.4.0",
+          "Serilog": "4.4.2",
           "Serilog.Extensions.Hosting": "10.0.0",
           "Serilog.Formatting.Compact": "3.0.0",
           "Serilog.Settings.Configuration": "10.0.0",
@@ -104,7 +104,7 @@
       },
       "Serilog.Extensions.Hosting/10.0.0": {
         "dependencies": {
-          "Serilog": "4.4.0",
+          "Serilog": "4.4.2",
           "Serilog.Extensions.Logging": "10.0.0"
         },
         "runtime": {
@@ -117,7 +117,7 @@
       },
       "Serilog.Extensions.Logging/10.0.0": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
           "lib/net10.0/Serilog.Extensions.Logging.dll": {
@@ -129,7 +129,7 @@
       },
       "Serilog.Formatting.Compact/3.0.0": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
           "lib/net8.0/Serilog.Formatting.Compact.dll": {
@@ -142,7 +142,7 @@
       "Serilog.Settings.Configuration/10.0.0": {
         "dependencies": {
           "Microsoft.Extensions.DependencyModel": "10.0.0",
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
           "lib/net10.0/Serilog.Settings.Configuration.dll": {
@@ -154,7 +154,7 @@
       },
       "Serilog.Sinks.Console/6.1.1": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
           "lib/net8.0/Serilog.Sinks.Console.dll": {
@@ -166,7 +166,7 @@
       },
       "Serilog.Sinks.Debug/3.0.0": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
           "lib/net8.0/Serilog.Sinks.Debug.dll": {
@@ -178,7 +178,7 @@
       },
       "Serilog.Sinks.File/7.0.0": {
         "dependencies": {
-          "Serilog": "4.4.0"
+          "Serilog": "4.4.2"
         },
         "runtime": {
           "lib/net9.0/Serilog.Sinks.File.dll": {
@@ -216,12 +216,12 @@
       "serviceable": false,
       "sha512": ""
     },
-    "Dapper/2.1.89": {
+    "Dapper/2.1.100": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-1VjFE664wnxvuhlgP8kS4PeFFF4jqD3VkbIHW6Zlc52zuibgcz5ICnIHcQXlTp6pURpPNGLV0ZpNe5x9KePJnA==",
-      "path": "dapper/2.1.89",
-      "hashPath": "dapper.2.1.89.nupkg.sha512"
+      "sha512": "sha512-zKwgGfxkDIVLGU2WIsl57DwTgj17+fa5v0u2eiVMxU92GXN2fRIn2M8QMGtyGFrPSbVOYKgGFxAxEFL6CB9tTw==",
+      "path": "dapper/2.1.100",
+      "hashPath": "dapper.2.1.100.nupkg.sha512"
     },
     "Mediator.Abstractions/3.0.2": {
       "type": "package",
@@ -258,12 +258,12 @@
       "path": "restsharp/114.1.0",
       "hashPath": "restsharp.114.1.0.nupkg.sha512"
     },
-    "Serilog/4.4.0": {
+    "Serilog/4.4.2": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-ZC6Le3rr4TVJJjS4KsQAesxeF1EhW9qcZmmG7eP5Y2G3+gTGkJEUXkq4+tZNPtyp05I0wWOxnIjwtxFweJsObw==",
-      "path": "serilog/4.4.0",
-      "hashPath": "serilog.4.4.0.nupkg.sha512"
+      "sha512": "sha512-EHiwlKBDv4JwehMjA9PAFyWVLAuWaxQIwj22mDsBuNC4CQlSWNld7G4b/zI945Im/sgcW+IcBzljCGg8D9kkng==",
+      "path": "serilog/4.4.2",
+      "hashPath": "serilog.4.4.2.nupkg.sha512"
     },
     "Serilog.AspNetCore/10.0.0": {
       "type": "package",

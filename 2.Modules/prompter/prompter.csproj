@@ -29,38 +29,39 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Anthropic" Version="13.5.0" />
-        <PackageReference Include="Azure.Core" Version="1.64.0" />
+        <PackageReference Include="Anthropic" Version="13.21.0" />
+        <PackageReference Include="Azure.Core" Version="1.65.1" />
         <PackageReference Include="ChoETL.JSON.NETStandard" Version="1.2.1.72" />
-        <PackageReference Include="Dapper" Version="2.1.89" />
-        <PackageReference Include="Google.Apis" Version="1.78.0" />
-        <PackageReference Include="Google.Apis.Auth" Version="1.78.0" />
-        <PackageReference Include="Google.GenAI" Version="1.28.0" />
+        <PackageReference Include="Dapper" Version="2.1.100" />
+        <PackageReference Include="Google.Apis" Version="1.80.0" />
+        <PackageReference Include="Google.Apis.Auth" Version="1.80.0" />
+        <PackageReference Include="Google.GenAI" Version="2.5.0" />
         <PackageReference Include="HtmlAgilityPack" Version="1.13.1" />
         <PackageReference Include="Mediator.Abstractions" Version="3.0.2" />
-        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.1" />
-        <PackageReference Include="Microsoft.SemanticKernel" Version="1.81.0" />
-        <PackageReference Include="Microsoft.SemanticKernel.Core" Version="1.81.0" />
-        <PackageReference Include="MySqlConnector" Version="2.6.2" />
+        <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Data.SqlClient" Version="8.0.0" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+        <PackageReference Include="Microsoft.SemanticKernel" Version="1.83.0" />
+        <PackageReference Include="Microsoft.SemanticKernel.Core" Version="1.83.0" />
+        <PackageReference Include="MySqlConnector" Version="3.0.0" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-        <PackageReference Include="Npgsql" Version="10.0.3" />
-        <PackageReference Include="OpenAI" Version="2.14.0" />
-        <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.400" />
+        <PackageReference Include="Npgsql" Version="10.0.4" />
+        <PackageReference Include="OpenAI" Version="2.15.0" />
+        <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.26.401" />
         <PackageReference Include="PdfPig" Version="0.1.16" />
-        <PackageReference Include="Polly" Version="8.9.0" />
+        <PackageReference Include="Polly" Version="8.9.1" />
         <PackageReference Include="RestSharp" Version="114.1.0" />
-        <PackageReference Include="Serilog" Version="4.4.0" />
+        <PackageReference Include="Serilog" Version="4.4.2" />
         <PackageReference Include="Serilog.AspNetCore" Version="10.0.0" />
         <PackageReference Include="Serilog.Extensions.Logging" Version="10.0.0" />
-        <PackageReference Include="SourceGear.sqlite3" Version="3.53.4" />
+        <PackageReference Include="SourceGear.sqlite3" Version="3.55.0" />
         <PackageReference Include="Stubble.Core" Version="1.10.8" />
-        <PackageReference Include="System.ClientModel" Version="1.16.0" />
-        <PackageReference Include="System.CodeDom" Version="10.0.14" />
-        <PackageReference Include="System.Data.SQLite" Version="2.0.4" />
-        <PackageReference Include="System.Linq.Dynamic.Core" Version="1.7.4" />
-        <PackageReference Include="System.Runtime.Caching" Version="10.0.14" />
-        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+        <PackageReference Include="System.ClientModel" Version="1.17.1" />
+        <PackageReference Include="System.CodeDom" Version="10.0.16" />
+        <PackageReference Include="System.Data.SQLite" Version="2.0.5" />
+        <PackageReference Include="System.Linq.Dynamic.Core" Version="1.8.1" />
+        <PackageReference Include="System.Runtime.Caching" Version="10.0.16" />
+        <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     </ItemGroup>
 
     <ItemGroup>

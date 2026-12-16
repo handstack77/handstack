@@ -80,7 +80,6 @@ namespace HandStack.Web
         public static bool IsExceptionDetailText = false;
         public static bool IsEnabledDevAutoSignIn = false;
         public static bool IsConfigurationWatching = false;
-        public static bool IsSwaggerUI = false;
         public static bool IsModulePurgeContract = true;
         public static string LoadModuleBasePath = "";
         public static string LoadContractBasePath = "";

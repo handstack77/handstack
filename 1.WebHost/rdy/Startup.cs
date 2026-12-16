@@ -121,7 +121,6 @@ namespace rdy
             GlobalConfiguration.IsConfigurationWatching = appSettings["IsConfigurationWatching"].ToStringSafe("false").ToBoolean();
             GlobalConfiguration.IsExceptionDetailText = appSettings["IsExceptionDetailText"].ToStringSafe("false").ToBoolean();
             GlobalConfiguration.IsEnabledDevAutoSignIn = appSettings["IsEnabledDevAutoSignIn"].ToStringSafe("false").ToBoolean();
-            GlobalConfiguration.IsSwaggerUI = appSettings["IsSwaggerUI"].ToStringSafe("false").ToBoolean();
             GlobalConfiguration.IsModulePurgeContract = appSettings["IsModulePurgeContract"].ToStringSafe("true").ToBoolean();
             GlobalConfiguration.SessionCookieName = appSettings.GetSection("SessionState").Exists() == true && appSettings["SessionState:IsSession"].ToStringSafe("false").ToBoolean() == true ? appSettings["SessionState:SessionCookieName"].ToStringSafe("") : "";
             GlobalConfiguration.CookiePrefixName = appSettings["CookiePrefixName"].ToStringSafe("HandStack");
@@ -435,10 +434,6 @@ namespace rdy
                 };
             });
 
-            if (GlobalConfiguration.IsSwaggerUI == true)
-            {
-                services.AddSwaggerGen();
-            }
             services.AddScoped<TransactionClient>();
             services.AddScoped<MediatorClient>();
             services.AddScoped<IMediator, HandStackMediator>();
@@ -879,12 +874,6 @@ namespace rdy
                 };
 
                 app.UseStaticFiles(staticFileOptions);
-            }
-
-            if (GlobalConfiguration.IsSwaggerUI == true)
-            {
-                app.UseSwagger();
-                app.UseSwaggerUI();
             }
 
             if (GlobalConfiguration.IsExceptionDetailText == true)

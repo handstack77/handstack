@@ -20,12 +20,12 @@
     "license": "MIT",
     "dependencies": {
         "clean-css": "^5.3.3",
-        "commander": "^9.4.1",
+        "commander": "^9.5.0",
         "html-minifier-terser": "^7.2.0",
-        "javascript-obfuscator": "^4.1.1",
-        "minimatch": "^9.0.4"
+        "javascript-obfuscator": "^4.2.2",
+        "minimatch": "^11.0.13"
     },
     "engines": {
-        "node": ">=18.0.0"
+        "node": ">=20.0.0"
     }
 }

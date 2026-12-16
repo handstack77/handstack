@@ -6,8 +6,6 @@
         <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
         <Nullable>enable</Nullable>
         <PlatformTarget>AnyCPU</PlatformTarget>
-        <SignAssembly>False</SignAssembly>
-        <AssemblyOriginatorKeyFile>../../../secrets/HandStack.Core.snk</AssemblyOriginatorKeyFile>
     </PropertyGroup>
 
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">

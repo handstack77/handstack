@@ -138,7 +138,6 @@ namespace ack.Services
             "AppSettings:HostName",
             "AppSettings:SystemID",
             "AppSettings:IsConfigurationWatching",
-            "AppSettings:IsSwaggerUI",
             "AppSettings:IsModulePurgeContract",
             "AppSettings:SessionState",
             "AppSettings:ProxyBasePath",

@@ -5,8 +5,8 @@
     "author": "handstack77",
     "license": "MIT",
     "devDependencies": {
-        "@babel/core": "7.29.7",
-        "@babel/preset-env": "7.29.7",
+        "@babel/core": "7.29.20",
+        "@babel/preset-env": "7.29.20",
         "gulp": "5.0.1",
         "gulp-concat": "^2.6.1",
         "gulp-javascript-obfuscator": "^1.1.6",
