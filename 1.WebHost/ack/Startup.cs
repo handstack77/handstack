@@ -144,6 +144,7 @@ namespace ack
                 "D" => "Development",
                 "P" => "Production",
                 "S" => "Staging",
+                "T" => "Test",
                 _ => "Development",
             };
             GlobalConfiguration.EnvironmentName = environment.EnvironmentName;

@@ -80,11 +80,11 @@ curl "http://localhost:8421/stop?hostAccessID=<HOST_ACCESS_ID_HASH>"
 | 파일 접미어 | 기본 URL | `AppSettings:RunningEnvironment` |
 |---|---|---|
 | `.development.json` | `http://dev.example-domain.com` | `D` |
-| `.test.json` | `https://test.example-domain.com` | `D` |
+| `.test.json` | `https://test.example-domain.com` | `T` |
 | `.staging.json` | `https://staging.example-domain.com` | `S` |
 | `.production.json` | `https://app.example-domain.com` | `P` |
 
-포트와 경로는 유지하며 데이터베이스 호스트처럼 웹 URL이 아닌 값은 바꾸지 않습니다. ack 런타임은 `D`, `S`, `P`만 지원하므로 별도 test 런타임 코드 대신 test 프리셋은 `D`를 사용합니다.
+포트와 경로는 유지하며 데이터베이스 호스트처럼 웹 URL이 아닌 값은 바꾸지 않습니다. ack 런타임은 `D`(Development), `S`(Staging), `P`(Production), `T`(Test)를 지원하며, 그 밖의 값은 `D`로 처리합니다. 개발 자동 로그인은 `D`에서만 허용합니다.
 
 모듈 프리셋은 현재 솔루션의 `command`, `dbclient`, `forwarder`, `function`, `graphclient`, `logger`, `prompter`, `repository`, `transact`, `wwwroot`만 제공합니다. 솔루션에 프로젝트와 `module.json`이 없는 모듈은 모든 환경 프리셋에서 제외합니다.
 

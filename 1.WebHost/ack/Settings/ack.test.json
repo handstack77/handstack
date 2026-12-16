@@ -32,7 +32,7 @@
         ],
         "ModuleConfigurationUrl": [
         ],
-        "RunningEnvironment": "D",
+        "RunningEnvironment": "T",
         "UseResponseComression": false,
         "UseForwardProxy": false,
         "UseSameIPProxy": false,
