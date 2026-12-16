@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 <#
 .SYNOPSIS
     rdy 프로젝트의 설정 파일에 사용된 포트 값을 한 번에 변경합니다.

@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 
 param(
     [ValidateSet('win', 'linux', 'osx')]
