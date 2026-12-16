@@ -45,11 +45,11 @@ $projects = @(
 
 try {
     Write-Host "Restoring solution packages..."
-    Invoke-DotNet -Arguments @("restore", "handstack.sln")
+    Invoke-DotNet -Arguments @("restore", "handstack.slnx")
 
     Write-Host ""
     Write-Host "Cleaning solution..."
-    Invoke-DotNet -Arguments @("clean", "handstack.sln")
+    Invoke-DotNet -Arguments @("clean", "handstack.slnx")
 
     foreach ($project in $projects) {
         $projectName = [System.IO.Path]::GetFileNameWithoutExtension($project)

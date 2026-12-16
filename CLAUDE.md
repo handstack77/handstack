@@ -53,7 +53,7 @@
 - 기본 `ack/appsettings.json`의 로드 모듈은 `wwwroot`, `transact`, `dbclient`, `graphclient`, `function`, `command`, `prompter`, `repository`, `logger`, `forwarder`, `apibridge`다.
 
 ## 권장 읽기 순서
-1. `README.md`, `SUMMARY.md`, `handstack.sln`
+1. `README.md`, `SUMMARY.md`, `handstack.slnx`
 2. `1.WebHost/ack/Program.cs`, `ApplicationManager.cs`, `Startup.cs`, `appsettings.json`
 3. `3.Infrastructure/HandStack.Web/GlobalConfiguration.cs`, `Modules/IModuleInitializer.cs`, `Modules/ModuleConfigurationManager.cs`
 4. `1.WebHost/ack/Extensions/ServiceCollectionExtensions.cs`와 대상 모듈의 `module.json`, `ModuleInitializer.cs`
@@ -138,5 +138,5 @@
 - 요청 범위를 벗어난 리팩터링, 대규모 포맷팅, 자동 생성 파일의 무관한 변경을 금지한다.
 - `bin`, `obj`, `node_modules`, `.vs`, 로그, 임시/로컬 빌드 디렉터리는 수정·커밋하지 않는다. `3.Infrastructure/Assemblies`는 저장소가 추적하는 예외이므로 인프라 DLL을 의도적으로 갱신한 경우에만 포함한다.
 - `module.json`의 ModuleID, 계약 경로, 라우팅 키, DTO/계약 필드를 바꾸면 생산자와 소비자, 샘플 계약, 문서를 함께 검색한다.
-- 새 프로젝트나 모듈을 추가·삭제하면 `handstack.sln`, `ack/appsettings.json`, `rdy` 정적 참조 여부, `build.*`, `publish.*`, 설치 스크립트와 연계 문서를 함께 검토한다.
+- 새 프로젝트나 모듈을 추가·삭제하면 `handstack.slnx`, `ack/appsettings.json`, `rdy` 정적 참조 여부, `build.*`, `publish.*`, 설치 스크립트와 연계 문서를 함께 검토한다.
 - 새 하위 규칙이 반복해서 생길 때만 해당 디렉터리에 추가 `CLAUDE.md`를 만든다.

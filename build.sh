@@ -49,10 +49,10 @@ run_dotnet() {
 }
 
 echo "Restoring solution packages..."
-run_dotnet restore handstack.sln
+run_dotnet restore handstack.slnx
 
 echo "Cleaning solution..."
-run_dotnet clean handstack.sln
+run_dotnet clean handstack.slnx
 
 for project in "${PROJECTS[@]}"; do
   build_project "$project"
