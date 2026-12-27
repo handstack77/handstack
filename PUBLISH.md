@@ -56,15 +56,15 @@
 handstack/
 ├─ app/
 ├─ assemblies/
-├─ hosts/
-│  ├─ agent/
-│  ├─ deploy/
-│  └─ forbes/
 ├─ modules/
+│  ├─ apibridge/
+│  ├─ command/
 │  ├─ dbclient/
 │  ├─ forwarder/
 │  ├─ function/
+│  ├─ graphclient/
 │  ├─ logger/
+│  ├─ prompter/
 │  ├─ repository/
 │  ├─ transact/
 │  └─ wwwroot/
@@ -73,24 +73,23 @@ handstack/
 │  ├─ dbplatform/
 │  ├─ dotnet-installer/
 │  ├─ edgeproxy/
-│  ├─ excludedportrange/
 │  ├─ handsonapp/
 │  ├─ handstack/
-│  ├─ updater/
 │  ├─ ports/
-│  └─ publish-package/
-├─ contracts/
+│  └─ updater/
+├─ contracts/    (게시 중 원본 폴더가 생성된 경우)
 ├─ install.*
 └─ THIRD-PARTY-NOTICES.md
 ```
 
 코드상 추가로 수행하는 일:
 
-- `ack`, `agent`, `deploy`, `forbes`는 `dotnet publish` 또는 `dotnet build`로 산출된다.
+- `ack`는 `dotnet publish`로 생성한다. `agent`, `deploy`, `forbes`는 기본 패키지에 포함되지 않으므로 필요하면 별도로 게시한다.
+- 업데이트 ZIP을 만드는 `publish-package`는 `build.ps1`로 빌드하거나 [2절](#2-publish-package로-파일-목록과-zip-생성)의 명령으로 소스에서 실행한다. GitHub 릴리스 ZIP에는 포함되지 않는다.
 - CLI 도구들은 `publish` 모드에서 `PublishSingleFile=true`, `self-contained=false`로 `handstack/tools/*` 아래 배치된다.
 - 모듈은 `publish` 모드에서도 개별 `dotnet build` 결과를 `handstack/modules/*` 아래에 복사한다.
 - `3.Infrastructure/Assemblies`는 `handstack/assemblies`로 미러링된다.
-- `HANDSTACK_HOME/contracts`는 `handstack/contracts`로 복사된다.
+- 모듈 빌드 후 `HANDSTACK_HOME/contracts`가 있으면 `handstack/contracts`로 복사한다. GitHub 릴리스 ZIP에는 계약이 `modules/<모듈>/Contracts/`에만 들어갈 수 있다. `ack`는 시작할 때 `IsCopyContract`가 켜진 모듈의 계약을 `handstack/contracts/`로 복사한다.
 - `install.*`, `THIRD-PARTY-NOTICES.md`, `2.Modules/function/package*.*` 파일도 루트에 복사된다. `THIRD-PARTY-NOTICES.md`는 `node third-party-notices.js`(NuGet csproj·npm package.json 직접 의존성·libman 조회, 네트워크와 `dotnet restore` 필요)로 생성해 커밋해 둔 파일이며 publish 단계에서는 재생성하지 않으므로 의존성을 바꾼 뒤에는 먼저 다시 생성한다. 파일이 없으면 복사만 건너뛴다.
 - `*.staticwebassets.*.json`과 현재 RID가 아닌 `runtimes/*` 하위는 정리된다.
 - `4.Tool/CLI/node-cli/obfuscator`의 `publish-optimize`(`handstack/app`, `handstack/modules` 하위 `wwwroot`의 HTML/CSS 압축·JS 난독화) 호출은 현재 `publish.ps1`에서 주석 처리돼 있어 실행되지 않는다. 필요하면 주석을 풀고 Node.js 18+를 준비한다. 자세한 옵션은 `4.Tool/CLI/node-cli/obfuscator/README.md` 참고.
