@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [string]$Project = '',
     [string]$Filter = ''

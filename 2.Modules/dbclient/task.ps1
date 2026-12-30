@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 #
 # dbclient 모듈 빌드/배포 자동화 스크립트
 #

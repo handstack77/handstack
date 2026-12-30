@@ -53,7 +53,7 @@
 - 기본 `ack/appsettings.json`의 로드 모듈은 `wwwroot`, `transact`, `dbclient`, `graphclient`, `function`, `command`, `prompter`, `repository`, `logger`, `forwarder`, `apibridge`다.
 
 ## 권장 읽기 순서
-1. `README.md`, `SUMMARY.md`, `handstack.sln`
+1. `README.md`, `SUMMARY.md`, `handstack.slnx`
 2. `1.WebHost/ack/Program.cs`, `ApplicationManager.cs`, `Startup.cs`, `appsettings.json`
 3. `3.Infrastructure/HandStack.Web/GlobalConfiguration.cs`, `Modules/IModuleInitializer.cs`, `Modules/ModuleConfigurationManager.cs`
 4. `1.WebHost/ack/Extensions/ServiceCollectionExtensions.cs`와 대상 모듈의 `module.json`, `ModuleInitializer.cs`
@@ -78,7 +78,7 @@
 ## 빌드·배포 스크립트의 현재 범위
 - `build.ps1`은 `ack`를 가장 먼저 빌드한 뒤 11개 모듈(`forwarder`, `apibridge` 포함), `agent/deploy/forbes`, 9개 CLI를 빌드한다(모듈 PostBuild가 `HANDSTACK_HOME/app`의 DLL과 겹치는 파일을 지우므로 `ack`가 먼저여야 빈 HOME의 첫 빌드부터 같은 산출물이 나온다). `rdy`, `excludedportrange`, `node-cli`는 별도 검증이 필요하다.
 - OS별 스크립트 목록은 현재 완전히 같지 않다. `build.sh`와 `build.bat`은 `forwarder`, `apibridge`를 포함하지만 `publish-package`를 제외한다. `ack`는 요청한 모듈이 로드되지 않으면 시작하지 않으므로 기본 `LoadModules`의 모듈은 모두 빌드되어야 한다. 스크립트를 수정할 때 `.ps1/.bat/.sh`의 의도된 동등성을 함께 검토한다.
-- `publish.ps1`은 `ack`, 11개 모듈 전체, `bundling/dotnet-installer/edgeproxy/dbplatform/handsonapp/updater/handstack/ports/publish-package`를 패키징한다. `agent`, `deploy`, `forbes` 구문은 주석 상태이며 `rdy`, `excludedportrange`, `node-cli`도 포함하지 않는다.
+- `publish.ps1`은 `ack`, 11개 모듈 전체, `bundling/dotnet-installer/edgeproxy/dbplatform/handsonapp/updater/handstack/ports`를 패키징한다. `agent`, `deploy`, `forbes` 구문은 주석 상태이며 `rdy`, `excludedportrange`, `node-cli`, `publish-package`도 포함하지 않는다.
 - `publish.bat`/`publish.sh`는 현재 `publish-package`를 포함하지 않는다. 배포 검증은 실제 대상 OS의 스크립트를 기준으로 하고, 다른 변형과 차이가 의도된 것인지 기록한다.
 - `publish.*`는 루트 `THIRD-PARTY-NOTICES.md`를 `handstack/` 루트로 복사한다. 이 파일은 `node third-party-notices.js`(NuGet csproj·npm package.json 직접 의존성·libman 조회, 네트워크와 `dotnet restore` 필요)로 생성하며 publish 중에는 재생성되지 않으므로, 의존성(csproj/package.json/libman.json)을 바꾸면 먼저 다시 생성해 커밋한다.
 - `publish.*`는 대상 publish 디렉터리를 먼저 지우고, 빌드 과정은 `HANDSTACK_HOME/contracts`와 모듈/도구 출력에도 영향을 줄 수 있다. 실행 전 절대 경로와 사용자 변경 유무를 확인하고, 사용자에게 실행 사실을 알린다.
@@ -138,5 +138,5 @@
 - 요청 범위를 벗어난 리팩터링, 대규모 포맷팅, 자동 생성 파일의 무관한 변경을 금지한다.
 - `bin`, `obj`, `node_modules`, `.vs`, 로그, 임시/로컬 빌드 디렉터리는 수정·커밋하지 않는다. `3.Infrastructure/Assemblies`는 저장소가 추적하는 예외이므로 인프라 DLL을 의도적으로 갱신한 경우에만 포함한다.
 - `module.json`의 ModuleID, 계약 경로, 라우팅 키, DTO/계약 필드를 바꾸면 생산자와 소비자, 샘플 계약, 문서를 함께 검색한다.
-- 새 프로젝트나 모듈을 추가·삭제하면 `handstack.sln`, `ack/appsettings.json`, `rdy` 정적 참조 여부, `build.*`, `publish.*`, 설치 스크립트와 연계 문서를 함께 검토한다.
+- 새 프로젝트나 모듈을 추가·삭제하면 `handstack.slnx`, `ack/appsettings.json`, `rdy` 정적 참조 여부, `build.*`, `publish.*`, 설치 스크립트와 연계 문서를 함께 검토한다.
 - 새 하위 규칙이 반복해서 생길 때만 해당 디렉터리에 추가 `CLAUDE.md`를 만든다.

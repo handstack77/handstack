@@ -1,4 +1,4 @@
-#Requires -Version 5.1
+﻿#Requires -Version 5.1
 <#
     Windows에서 부트스트래퍼를 게시(publish)하고 Ubuntu(linux-x64)용 Velopack 릴리스로 패키징한다.
     `vpk` 전역 도구가 필요하다:

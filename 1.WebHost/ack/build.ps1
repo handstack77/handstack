@@ -1,4 +1,4 @@
-#!/usr/bin/env pwsh
+﻿#!/usr/bin/env pwsh
 #
 # ack 프로젝트 빌드 후 배포 스크립트
 #

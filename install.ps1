@@ -906,7 +906,7 @@ try {
         Copy-FileSafe -Source ([System.IO.Path]::Combine($currentPath, '1.WebHost', 'ack', 'wwwroot', 'assets', 'js', 'index.js')) `
             -Destination ([System.IO.Path]::Combine($handstackHome, 'node_modules', 'syn', 'index.js'))
 
-        Write-Host 'HandStack 개발 환경 설치가 완료되었습니다. Visual Studio 개발 도구로 handstack.sln 를 실행하세요. 자세한 정보는 https://handstack.kr/docs/startup/install/개발-환경-설정하기#빌드와-확인 를 참고하세요.'
+        Write-Host 'HandStack 개발 환경 설치가 완료되었습니다. Visual Studio 개발 도구로 handstack.slnx 를 실행하세요. 자세한 정보는 https://handstack.kr/docs/startup/install/개발-환경-설정하기#빌드와-확인 를 참고하세요.'
         exit 0
     }
 

@@ -1,0 +1,131 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/1.WebHost/">
+    <Project Path="1.WebHost/ack/ack.csproj" />
+    <Project Path="1.WebHost/agent/agent.csproj" />
+    <Project Path="1.WebHost/deploy/deploy.csproj" />
+    <Project Path="1.WebHost/forbes/forbes.csproj" />
+    <Project Path="1.WebHost/rdy/rdy.csproj" />
+  </Folder>
+  <Folder Name="/2.Modules/">
+    <Project Path="2.Modules/apibridge/apibridge.csproj" />
+    <Project Path="2.Modules/command/command.csproj" />
+    <Project Path="2.Modules/dbclient/dbclient.csproj" />
+    <Project Path="2.Modules/forwarder/forwarder.csproj" />
+    <Project Path="2.Modules/function/function.csproj" />
+    <Project Path="2.Modules/graphclient/graphclient.csproj" />
+    <Project Path="2.Modules/logger/logger.csproj" />
+    <Project Path="2.Modules/prompter/prompter.csproj" />
+    <Project Path="2.Modules/repository/repository.csproj" />
+    <Project Path="2.Modules/transact/transact.csproj" />
+    <Project Path="2.Modules/wwwroot/wwwroot.csproj" />
+  </Folder>
+  <Folder Name="/3.Infrastructure/">
+    <Project Path="3.Infrastructure/HandStack.Core/HandStack.Core.csproj" />
+    <Project Path="3.Infrastructure/HandStack.Data/HandStack.Data.csproj" />
+    <Project Path="3.Infrastructure/HandStack.Web/HandStack.Web.csproj">
+      <BuildDependency Project="3.Infrastructure/HandStack.Data/HandStack.Data.csproj" />
+    </Project>
+  </Folder>
+  <Folder Name="/3.Infrastructure/Assemblies/" />
+  <Folder Name="/3.Infrastructure/Assemblies/Debug/">
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Core.deps.json" />
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Core.dll" />
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Core.pdb" />
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Data.deps.json" />
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Data.dll" />
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Data.pdb" />
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Web.deps.json" />
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Web.dll" />
+    <File Path="3.Infrastructure/Assemblies/Debug/HandStack.Web.pdb" />
+  </Folder>
+  <Folder Name="/3.Infrastructure/Assemblies/Release/">
+    <File Path="3.Infrastructure/Assemblies/Release/HandStack.Core.deps.json" />
+    <File Path="3.Infrastructure/Assemblies/Release/HandStack.Core.dll" />
+    <File Path="3.Infrastructure/Assemblies/Release/HandStack.Data.deps.json" />
+    <File Path="3.Infrastructure/Assemblies/Release/HandStack.Data.dll" />
+    <File Path="3.Infrastructure/Assemblies/Release/HandStack.Web.deps.json" />
+    <File Path="3.Infrastructure/Assemblies/Release/HandStack.Web.dll" />
+  </Folder>
+  <Folder Name="/4.Tool/" />
+  <Folder Name="/4.Tool/Bootstrapper/" />
+  <Folder Name="/4.Tool/Bootstrapper/HandStack.Bootstrapper/">
+    <File Path="4.Tool/Bootstrapper/HandStack.Bootstrapper/README.md" />
+    <Project Path="4.Tool/Bootstrapper/HandStack.Bootstrapper/src/HandStack.Bootstrapper.csproj" />
+  </Folder>
+  <Folder Name="/4.Tool/Bootstrapper/HandStack.Bootstrapper/build/">
+    <File Path="4.Tool/Bootstrapper/HandStack.Bootstrapper/build/pack-linux.ps1" />
+    <File Path="4.Tool/Bootstrapper/HandStack.Bootstrapper/build/pack-linux.sh" />
+    <File Path="4.Tool/Bootstrapper/HandStack.Bootstrapper/build/pack-macos.ps1" />
+    <File Path="4.Tool/Bootstrapper/HandStack.Bootstrapper/build/pack-macos.sh" />
+    <File Path="4.Tool/Bootstrapper/HandStack.Bootstrapper/build/pack-windows.ps1" />
+  </Folder>
+  <Folder Name="/4.Tool/CLI/">
+    <Project Path="4.Tool/CLI/bundling/bundling.csproj" />
+    <Project Path="4.Tool/CLI/dbplatform/dbplatform.csproj" />
+    <Project Path="4.Tool/CLI/dotnet-installer/dotnet-installer.csproj" />
+    <Project Path="4.Tool/CLI/edgeproxy/edgeproxy.csproj" />
+    <Project Path="4.Tool/CLI/excludedportrange/excludedportrange.csproj" />
+    <Project Path="4.Tool/CLI/handsonapp/handsonapp.csproj" />
+    <Project Path="4.Tool/CLI/handstack/handstack.csproj" />
+    <Project Path="4.Tool/CLI/node-cli/node-cli.esproj">
+      <Build Solution="*|Any CPU" />
+      <Deploy Solution="*|Any CPU" />
+    </Project>
+    <Project Path="4.Tool/CLI/ports/ports.csproj" />
+    <Project Path="4.Tool/CLI/publish-package/publish-package.csproj" />
+    <Project Path="4.Tool/CLI/updater/updater.csproj" />
+  </Folder>
+  <Folder Name="/5.Test/" />
+  <Folder Name="/5.Test/1.WebHost/">
+    <Project Path="5.Test/1.WebHost/Ack.Tests/Ack.Tests.csproj" />
+    <Project Path="5.Test/1.WebHost/Agent.Tests/Agent.Tests.csproj" />
+    <Project Path="5.Test/1.WebHost/Deploy.Tests/Deploy.Tests.csproj" />
+  </Folder>
+  <Folder Name="/5.Test/2.Modules/">
+    <Project Path="5.Test/2.Modules/ApiBridge.Tests/ApiBridge.Tests.csproj" />
+    <Project Path="5.Test/2.Modules/DbClient.Tests/DbClient.Tests.csproj" />
+    <Project Path="5.Test/2.Modules/Forwarder.Tests/Forwarder.Tests.csproj" />
+    <Project Path="5.Test/2.Modules/GraphClient.Tests/GraphClient.Tests.csproj" />
+    <Project Path="5.Test/2.Modules/Logger.Tests/Logger.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="AGENTS.md" />
+    <File Path="assemblies.bat" />
+    <File Path="assemblies.ps1" />
+    <File Path="assemblies.sh" />
+    <File Path="build.bat" />
+    <File Path="build.ps1" />
+    <File Path="build.sh" />
+    <File Path="CLAUDE.md" />
+    <File Path="DESIGN.md" />
+    <File Path="docker-compose.yml" />
+    <File Path="Dockerfile" />
+    <File Path="env.bat" />
+    <File Path="env.ps1" />
+    <File Path="env.sh" />
+    <File Path="install.bat" />
+    <File Path="install.ps1" />
+    <File Path="install.sh" />
+    <File Path="lib.zip" />
+    <File Path="LICENSE.md" />
+    <File Path="publish.bat" />
+    <File Path="PUBLISH.md" />
+    <File Path="publish.ps1" />
+    <File Path="publish.sh" />
+    <File Path="README.md" />
+    <File Path="signassembly.js" />
+    <File Path="SUMMARY.md" />
+    <File Path="winget-packages.json" />
+  </Folder>
+  <Properties Name="ExtensibilityGlobals" Scope="PostLoad">
+    <Property Name="VisualSVNWorkingCopyRoot" Value="." />
+  </Properties>
+</Solution>
