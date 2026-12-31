@@ -1,13 +1,13 @@
 # HandStack 테스트
 
-솔루션과 실제 디스크의 `5.Test` 아래를 `1.WebHost`, `2.Modules`로 동일하게 분류합니다. 테스트 프로젝트 이름에는 `HandStack.` 접두어를 사용하지 않습니다. 인증·경로 이탈 거부·SQL 값 바인딩처럼 보안 경계를 지키는 규칙만 회귀 테스트로 유지하며, 호스트 3개와 모듈 5개에 대응하는 .NET 10/xUnit 테스트 프로젝트 8개가 있습니다.
+솔루션과 실제 디스크의 `5.Test` 아래를 `1.WebHost`, `2.Modules`로 동일하게 분류합니다. 테스트 프로젝트 이름에는 `HandStack.` 접두어를 사용하지 않습니다. 인증·경로 이탈 거부·SQL 값 바인딩처럼 보안 경계를 지키는 규칙과 C# 함수의 제한 시간·컴파일 규칙을 회귀 테스트로 유지하며, 호스트 3개와 모듈 6개에 대응하는 .NET 10/xUnit 테스트 프로젝트 9개가 있습니다.
 
 현재 실행 결과는 [VALIDATION.md](VALIDATION.md)에 기록합니다.
 
 ```text
 5.Test/
 ├─ 1.WebHost/          # Ack.Tests, Agent.Tests, Deploy.Tests
-├─ 2.Modules/         # ApiBridge.Tests, DbClient.Tests, Forwarder.Tests, GraphClient.Tests, Logger.Tests
+├─ 2.Modules/         # ApiBridge.Tests, DbClient.Tests, Forwarder.Tests, Function.Tests, GraphClient.Tests, Logger.Tests
 ├─ Directory.Build.props
 ├─ Test.ps1
 ├─ README.md
@@ -51,9 +51,10 @@ dotnet test 5.Test/2.Modules/Forwarder.Tests/Forwarder.Tests.csproj
 | `2.Modules/apibridge` | [ApiBridge.Tests](2.Modules/ApiBridge.Tests/ApiBridge.Tests.csproj) | 직접 중개 경로 허용 목록·`/admin`·`/health`·`..`·인코딩 우회 거부, 민감 요청 헤더·`Set-Cookie` 제거, 서버 정의 검증, `.abr` 절대 URL·예약 경로 거부, 템플릿 URL 인코딩·JSON 이스케이프, 응답 매핑, 상태 응답에 `AdminToken` 미포함 |
 | `2.Modules/dbclient` | [DbClient.Tests](2.Modules/DbClient.Tests/DbClient.Tests.csproj) | SQL 필터 값 바인딩·미등록 필터 거부, 런타임 데이터 원본 추가의 복호화 반영·만료 없음·복호화 실패 거부, `AllowClientIP` 기본값이 비어 있고 `IsAllowAuthorization`이 공용 판정을 따르는지 |
 | `2.Modules/forwarder` | [Forwarder.Tests](2.Modules/Forwarder.Tests/Forwarder.Tests.csproj) | IP 허용 목록·BearerToken 누락 거부 |
+| `2.Modules/function` | [Function.Tests](2.Modules/Function.Tests/Function.Tests.csproj) | C# 함수의 동기·비동기 제한 시간 응답, 시간 초과 뒤 끝난 실행의 로그, 예외 메시지 유지, 동시 첫 호출의 1회 컴파일, 컴파일 실패 재시도, 컴파일 중 캐시 무효화 |
 | `2.Modules/logger` | [Logger.Tests](2.Modules/Logger.Tests/Logger.Tests.csproj) | 로그 SQL 매개변수화·필수 값 검증, 목록 조회 기간 기본값·날짜 형식 보정 |
 
-logger의 내부 규칙은 `Logger.Tests` 어셈블리에만 `InternalsVisibleTo`로 공개합니다. 업무 API의 공개 범위는 바뀌지 않습니다. 임시 파일이 필요한 테스트 클래스는 자체 비공개 `TestDirectory`를 포함하며, 테스트 전용 경로를 확인한 뒤 정리합니다.
+logger와 function의 내부 규칙은 각각 `Logger.Tests`, `Function.Tests` 어셈블리에만 `InternalsVisibleTo`로 공개합니다. 업무 API의 공개 범위는 바뀌지 않습니다. 임시 파일이 필요한 테스트 클래스는 자체 비공개 `TestDirectory`를 포함하며, 테스트 전용 경로를 확인한 뒤 정리합니다.
 
 ## 환경 의존 통합 검증
 

@@ -90,6 +90,7 @@
     <Project Path="5.Test/2.Modules/ApiBridge.Tests/ApiBridge.Tests.csproj" />
     <Project Path="5.Test/2.Modules/DbClient.Tests/DbClient.Tests.csproj" />
     <Project Path="5.Test/2.Modules/Forwarder.Tests/Forwarder.Tests.csproj" />
+    <Project Path="5.Test/2.Modules/Function.Tests/Function.Tests.csproj" />
     <Project Path="5.Test/2.Modules/GraphClient.Tests/GraphClient.Tests.csproj" />
     <Project Path="5.Test/2.Modules/Logger.Tests/Logger.Tests.csproj" />
   </Folder>

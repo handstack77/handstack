@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 
 using HandStack.Core.ExtensionMethod;
 using HandStack.Web.MessageContract.DataObject;
@@ -15,12 +16,20 @@ namespace function.Builder
 {
     public sealed class Runner
     {
-        private Runner() { }
+        private readonly Func<string, string?, Tuple<byte[]?, string?>?> compileFile;
+
+        private Runner() : this((sourceFilePath, referenceModuleID) => new Compiler().CompileFile(sourceFilePath, referenceModuleID)) { }
+
+        internal Runner(Func<string, string?, Tuple<byte[]?, string?>?> compileFile)
+        {
+            this.compileFile = compileFile;
+        }
+
         private static readonly Lazy<Runner> instance = new(() => new Runner());
 
         public static Runner Instance { get { return instance.Value; } }
 
-        internal ConcurrentDictionary<string, UnloadableAssemblyLoadContext> FileAssemblyCache = new(StringComparer.Ordinal);
+        internal ConcurrentDictionary<string, Lazy<UnloadableAssemblyLoadContext?>> FileAssemblyCache = new(StringComparer.Ordinal);
 
         public object? ExecuteDynamicText(HttpContext? httpContext, string sourceText, string queryID, string typeName, string methodName, params object[] args)
         {
@@ -45,32 +54,7 @@ namespace function.Builder
             var methodName = moduleScriptMap.EntryMethod.ToStringSafe();
             var referenceModuleID = moduleScriptMap.ReferenceModuleID.ToStringSafe();
 
-            Assembly? entryAssembly = null;
-            if (FileAssemblyCache.TryGetValue(sourceFilePath, out var assemblyLoadContext))
-            {
-                entryAssembly = assemblyLoadContext.Assemblies.FirstOrDefault();
-            }
-            else
-            {
-                var compiler = new Compiler();
-                var compiledResult = compiler.CompileFile(sourceFilePath, referenceModuleID);
-                if (compiledResult != null)
-                {
-                    var compiledAssembly = compiledResult.Item1;
-                    var errorText = compiledResult.Item2;
-                    if (string.IsNullOrWhiteSpace(errorText) && compiledAssembly != null)
-                    {
-                        using var asm = new MemoryStream(compiledAssembly);
-                        var loadedAssemblyContext = new UnloadableAssemblyLoadContext();
-                        entryAssembly = loadedAssemblyContext.LoadAssembliyFromStream(asm);
-                        FileAssemblyCache.TryAdd(sourceFilePath, loadedAssemblyContext);
-                    }
-                    else
-                    {
-                        throw new InvalidOperationException(errorText);
-                    }
-                }
-            }
+            var entryAssembly = GetFileAssembly(sourceFilePath, referenceModuleID);
 
             if (entryAssembly != null && !string.IsNullOrWhiteSpace(typeName) && !string.IsNullOrWhiteSpace(methodName) && entryAssembly.GetTypes().Length > 0)
             {
@@ -109,39 +93,52 @@ namespace function.Builder
             return result;
         }
 
+        internal Assembly? GetFileAssembly(string sourceFilePath, string? referenceModuleID = null)
+        {
+            var cachedContext = FileAssemblyCache.GetOrAdd(sourceFilePath, filePath => new Lazy<UnloadableAssemblyLoadContext?>(
+                () => LoadAssembly(compileFile(filePath, referenceModuleID)),
+                LazyThreadSafetyMode.ExecutionAndPublication));
+
+            UnloadableAssemblyLoadContext? assemblyLoadContext = null;
+            try
+            {
+                assemblyLoadContext = cachedContext.Value;
+            }
+            finally
+            {
+                if (assemblyLoadContext == null)
+                {
+                    FileAssemblyCache.TryRemove(KeyValuePair.Create(sourceFilePath, cachedContext));
+                }
+            }
+
+            return assemblyLoadContext?.Assemblies.FirstOrDefault();
+        }
+
+        private static UnloadableAssemblyLoadContext? LoadAssembly(Tuple<byte[]?, string?>? compiledResult)
+        {
+            if (compiledResult == null)
+            {
+                return null;
+            }
+
+            var compiledAssembly = compiledResult.Item1;
+            var errorText = compiledResult.Item2;
+            if (!string.IsNullOrWhiteSpace(errorText) || compiledAssembly == null)
+            {
+                throw new InvalidOperationException(errorText);
+            }
+
+            using var asm = new MemoryStream(compiledAssembly);
+            var loadedAssemblyContext = new UnloadableAssemblyLoadContext();
+            loadedAssemblyContext.LoadAssembliyFromStream(asm);
+            return loadedAssemblyContext;
+        }
+
         private object? ExecuteDynamicMethod(HttpContext? httpContext, bool isFileSource, string dataSource, string queryID, string typeName, string methodName, object[] args)
         {
             object? result = null;
-            Assembly? entryAssembly = null;
-            if (FileAssemblyCache.TryGetValue(dataSource, out var assemblyLoadContext))
-            {
-                entryAssembly = assemblyLoadContext.Assemblies.FirstOrDefault();
-            }
-            else
-            {
-                var compiler = new Compiler();
-                var compiledResult = isFileSource == true ? compiler.CompileFile(dataSource) : compiler.CompileText(dataSource);
-                if (compiledResult != null)
-                {
-                    var compiledAssembly = compiledResult.Item1;
-                    var errorText = compiledResult.Item2;
-                    if (string.IsNullOrWhiteSpace(errorText) && compiledAssembly != null)
-                    {
-                        using var asm = new MemoryStream(compiledAssembly);
-                        var loadedAssemblyContext = new UnloadableAssemblyLoadContext();
-                        entryAssembly = loadedAssemblyContext.LoadAssembliyFromStream(asm);
-
-                        if (isFileSource == true)
-                        {
-                            FileAssemblyCache.TryAdd(dataSource, loadedAssemblyContext);
-                        }
-                    }
-                    else
-                    {
-                        throw new InvalidOperationException(errorText);
-                    }
-                }
-            }
+            var entryAssembly = isFileSource == true ? GetFileAssembly(dataSource) : LoadAssembly(new Compiler().CompileText(dataSource))?.Assemblies.FirstOrDefault();
 
             if (entryAssembly != null && !string.IsNullOrWhiteSpace(typeName) && !string.IsNullOrWhiteSpace(methodName) && entryAssembly.GetTypes().Length > 0)
             {
