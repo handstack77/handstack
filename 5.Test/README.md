@@ -41,6 +41,10 @@ dotnet test 5.Test/2.Modules/Forwarder.Tests/Forwarder.Tests.csproj
 
 테스트 패키지는 `xunit.v3.mtp-off`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk` 조합이며 버전은 `5.Test/Directory.Build.props` 한 곳에서만 지정합니다. `xunit.v3` 4.x는 기본이 Microsoft Testing Platform이라 .NET 10 SDK에서 VSTest 방식 `dotnet test`가 오류로 거부되므로, MTP를 끈 `mtp-off` 변형으로 `Test.ps1`의 `--filter`·TRX 로거 흐름을 유지합니다.
 
+## 자동 실행
+
+`master` 대상 PR과 `master` 푸시마다 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)이 `build.ps1`(Windows)과 `Test.ps1`(Windows, Ubuntu)을 실행합니다. 프로젝트별 통과·실패 수는 실행 요약에 표시하고 TRX는 아티팩트로 14일간 보관합니다. `WindowsMachineGuidIsUsedWithDefaultProviders`는 Windows가 아니면 검증 없이 통과하므로 Windows 결과로 확인합니다.
+
 ## 프로젝트별 기본 회귀 범위
 
 | 원본 | 테스트 프로젝트 | 검증 범위 |
