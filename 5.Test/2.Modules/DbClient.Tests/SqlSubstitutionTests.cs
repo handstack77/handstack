@@ -75,7 +75,7 @@ namespace DbClient.Tests
         [InlineData(DataProviders.SQLite)]
         public void BackslashIsPreservedOutsideMySql(DataProviders provider)
         {
-            Assert.Equal("'C:\\temp\\'", Build("#{A}", provider, ("A", "C:\\temp\\")));
+            Assert.Equal("'C:\\files\\'", Build("#{A}", provider, ("A", "C:\\files\\")));
         }
 
         [Fact]
