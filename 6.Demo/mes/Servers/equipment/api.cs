@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using HandStack.Demo.EquipmentServer;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
@@ -91,172 +92,175 @@ admin.MapPost("/stop", (IHostApplicationLifetime lifetime) =>
     return Results.Accepted(value: new AdminResponse("stopping"));
 });
 
-app.Run();
+await app.RunAsync();
 
-record CommandRequest(string? Command);
-record ErrorResponse(string Error);
-record AdminResponse(string Status);
-record StatusResponse(string Service, string Status, bool Ready, int Pid);
-record Telemetry(string EquipmentCode, string Status, double Temperature, double Vibration, long CycleCount, string AlarmMessage, string CollectedAt);
-record CommandResult(Telemetry? Telemetry, string? Error, int StatusCode);
-
-sealed class AppState
+namespace HandStack.Demo.EquipmentServer
 {
-    public string Phase { get; set; } = "starting";
-    public bool IsDraining { get; set; }
-    public bool IsReady => Phase == "running" && IsDraining == false;
-}
+    record CommandRequest(string? Command);
+    record ErrorResponse(string Error);
+    record AdminResponse(string Status);
+    record StatusResponse(string Service, string Status, bool Ready, int Pid);
+    record Telemetry(string EquipmentCode, string Status, double Temperature, double Vibration, long CycleCount, string AlarmMessage, string CollectedAt);
+    record CommandResult(Telemetry? Telemetry, string? Error, int StatusCode);
 
-sealed class Equipment(string code, double temperature, double vibration, int cycleSeconds, long cycleCount, string status)
-{
-    public string Code { get; } = code;
-    public double Temperature { get; } = temperature;
-    public double Vibration { get; } = vibration;
-    public int CycleSeconds { get; } = cycleSeconds;
-    public long CycleCount { get; set; } = cycleCount;
-    public string Status { get; set; } = status;
-    public string AlarmMessage { get; set; } = "";
-    public DateTime RunningFrom { get; set; } = DateTime.Now;
-
-    public long CurrentCycleCount(DateTime now)
+    sealed class AppState
     {
-        return Status == "RUN" ? CycleCount + (long)((now - RunningFrom).TotalSeconds / CycleSeconds) : CycleCount;
+        public string Phase { get; set; } = "starting";
+        public bool IsDraining { get; set; }
+        public bool IsReady => Phase == "running" && IsDraining == false;
     }
-}
 
-sealed class EquipmentSimulator
-{
-    private readonly Lock syncRoot = new();
-    private readonly Equipment[] equipments =
-    [
-        new("SMT-01", 42.0, 1.4, 20, 12840, "IDLE"),
-        new("SMT-02", 41.2, 1.3, 20, 11920, "IDLE"),
-        new("ASM-01", 31.5, 2.1, 40, 9610, "RUN"),
-        new("ASM-02", 30.8, 2.0, 40, 8730, "IDLE"),
-        new("TST-01", 27.1, 0.4, 15, 20110, "IDLE"),
-        new("PKG-01", 26.3, 1.1, 10, 17450, "IDLE")
-    ];
-
-    public Telemetry[] ReadAll(DateTime now)
+    sealed class Equipment(string code, double temperature, double vibration, int cycleSeconds, long cycleCount, string status)
     {
-        lock (syncRoot)
+        public string Code { get; } = code;
+        public double Temperature { get; } = temperature;
+        public double Vibration { get; } = vibration;
+        public int CycleSeconds { get; } = cycleSeconds;
+        public long CycleCount { get; set; } = cycleCount;
+        public string Status { get; set; } = status;
+        public string AlarmMessage { get; set; } = "";
+        public DateTime RunningFrom { get; set; } = DateTime.Now;
+
+        public long CurrentCycleCount(DateTime now)
         {
-            return [.. equipments.Select(equipment => Read(equipment, now))];
+            return Status == "RUN" ? CycleCount + (long)((now - RunningFrom).TotalSeconds / CycleSeconds) : CycleCount;
         }
     }
 
-    public CommandResult Execute(string equipmentCode, string command, DateTime now)
+    sealed class EquipmentSimulator
     {
-        lock (syncRoot)
+        private readonly Lock syncRoot = new();
+        private readonly Equipment[] equipments =
+        [
+            new("SMT-01", 42.0, 1.4, 20, 12840, "IDLE"),
+            new("SMT-02", 41.2, 1.3, 20, 11920, "IDLE"),
+            new("ASM-01", 31.5, 2.1, 40, 9610, "RUN"),
+            new("ASM-02", 30.8, 2.0, 40, 8730, "IDLE"),
+            new("TST-01", 27.1, 0.4, 15, 20110, "IDLE"),
+            new("PKG-01", 26.3, 1.1, 10, 17450, "IDLE")
+        ];
+
+        public Telemetry[] ReadAll(DateTime now)
         {
-            var equipment = equipments.FirstOrDefault(item => item.Code.Equals(equipmentCode, StringComparison.OrdinalIgnoreCase));
-            if (equipment is null)
+            lock (syncRoot)
             {
-                return new CommandResult(null, $"설비 {equipmentCode}을(를) 찾을 수 없습니다", StatusCodes.Status404NotFound);
+                return [.. equipments.Select(equipment => Read(equipment, now))];
             }
+        }
 
-            if (equipment.Status == "ALARM" && command != "reset")
+        public CommandResult Execute(string equipmentCode, string command, DateTime now)
+        {
+            lock (syncRoot)
             {
-                return new CommandResult(null, "알람을 먼저 해제하세요", StatusCodes.Status409Conflict);
+                var equipment = equipments.FirstOrDefault(item => item.Code.Equals(equipmentCode, StringComparison.OrdinalIgnoreCase));
+                if (equipment is null)
+                {
+                    return new CommandResult(null, $"설비 {equipmentCode}을(를) 찾을 수 없습니다", StatusCodes.Status404NotFound);
+                }
+
+                if (equipment.Status == "ALARM" && command != "reset")
+                {
+                    return new CommandResult(null, "알람을 먼저 해제하세요", StatusCodes.Status409Conflict);
+                }
+
+                switch (command)
+                {
+                    case "start":
+                        ChangeStatus(equipment, "RUN", "", now);
+                        break;
+                    case "stop":
+                    case "reset":
+                        ChangeStatus(equipment, "IDLE", "", now);
+                        break;
+                    case "alarm":
+                        ChangeStatus(equipment, "ALARM", "진동 상한 초과", now);
+                        break;
+                    default:
+                        return new CommandResult(null, "명령은 start, stop, reset, alarm 가운데 하나여야 합니다", StatusCodes.Status400BadRequest);
+                }
+
+                return new CommandResult(Read(equipment, now), null, StatusCodes.Status200OK);
             }
-
-            switch (command)
-            {
-                case "start":
-                    ChangeStatus(equipment, "RUN", "", now);
-                    break;
-                case "stop":
-                case "reset":
-                    ChangeStatus(equipment, "IDLE", "", now);
-                    break;
-                case "alarm":
-                    ChangeStatus(equipment, "ALARM", "진동 상한 초과", now);
-                    break;
-                default:
-                    return new CommandResult(null, "명령은 start, stop, reset, alarm 가운데 하나여야 합니다", StatusCodes.Status400BadRequest);
-            }
-
-            return new CommandResult(Read(equipment, now), null, StatusCodes.Status200OK);
-        }
-    }
-
-    private static void ChangeStatus(Equipment equipment, string status, string alarmMessage, DateTime now)
-    {
-        if (equipment.Status == status)
-        {
-            return;
         }
 
-        equipment.CycleCount = equipment.CurrentCycleCount(now);
-        equipment.Status = status;
-        equipment.AlarmMessage = alarmMessage;
-        equipment.RunningFrom = now;
-    }
-
-    private static Telemetry Read(Equipment equipment, DateTime now)
-    {
-        var wave = Math.Sin((now.TimeOfDay.TotalSeconds + equipment.Code[^1] * 7) / 30);
-        var (temperature, vibration) = equipment.Status switch
+        private static void ChangeStatus(Equipment equipment, string status, string alarmMessage, DateTime now)
         {
-            "RUN" => (equipment.Temperature + wave * 1.5, equipment.Vibration + wave * 0.2),
-            "ALARM" => (equipment.Temperature + 12 + wave, equipment.Vibration + 6 + wave * 0.5),
-            _ => (equipment.Temperature - 4 + wave * 0.3, 0.1)
-        };
-        return new Telemetry(equipment.Code, equipment.Status, Math.Round(temperature, 1), Math.Round(vibration, 2), equipment.CurrentCycleCount(now), equipment.AlarmMessage, now.ToString("yyyy-MM-dd HH:mm:ss"));
-    }
-}
-
-sealed class FileLoggerProvider : ILoggerProvider
-{
-    private readonly Lock syncRoot = new();
-    private readonly StreamWriter writer;
-
-    public FileLoggerProvider(string path)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        writer = new StreamWriter(new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete), new UTF8Encoding(false)) { AutoFlush = true };
-    }
-
-    public ILogger CreateLogger(string categoryName) => new FileLogger(this, categoryName);
-
-    public void Dispose()
-    {
-        lock (syncRoot)
-        {
-            writer.Dispose();
-        }
-    }
-
-    private void Write(string line)
-    {
-        lock (syncRoot)
-        {
-            writer.WriteLine(line);
-        }
-    }
-
-    private sealed class FileLogger(FileLoggerProvider provider, string category) : ILogger
-    {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information && logLevel != LogLevel.None;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            if (IsEnabled(logLevel) == false || (logLevel < LogLevel.Warning && category.StartsWith("Microsoft", StringComparison.Ordinal) == true))
+            if (equipment.Status == status)
             {
                 return;
             }
 
-            provider.Write($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{logLevel}] {formatter(state, exception)}{(exception is null ? "" : Environment.NewLine + exception)}");
+            equipment.CycleCount = equipment.CurrentCycleCount(now);
+            equipment.Status = status;
+            equipment.AlarmMessage = alarmMessage;
+            equipment.RunningFrom = now;
+        }
+
+        private static Telemetry Read(Equipment equipment, DateTime now)
+        {
+            var wave = Math.Sin((now.TimeOfDay.TotalSeconds + equipment.Code[^1] * 7) / 30);
+            var (temperature, vibration) = equipment.Status switch
+            {
+                "RUN" => (equipment.Temperature + wave * 1.5, equipment.Vibration + wave * 0.2),
+                "ALARM" => (equipment.Temperature + 12 + wave, equipment.Vibration + 6 + wave * 0.5),
+                _ => (equipment.Temperature - 4 + wave * 0.3, 0.1)
+            };
+            return new Telemetry(equipment.Code, equipment.Status, Math.Round(temperature, 1), Math.Round(vibration, 2), equipment.CurrentCycleCount(now), equipment.AlarmMessage, now.ToString("yyyy-MM-dd HH:mm:ss"));
         }
     }
-}
 
-[JsonSerializable(typeof(Telemetry))]
-[JsonSerializable(typeof(Telemetry[]))]
-[JsonSerializable(typeof(CommandRequest))]
-[JsonSerializable(typeof(ErrorResponse))]
-[JsonSerializable(typeof(AdminResponse))]
-[JsonSerializable(typeof(StatusResponse))]
-partial class AppJsonContext : JsonSerializerContext;
+    sealed class FileLoggerProvider : ILoggerProvider
+    {
+        private readonly Lock syncRoot = new();
+        private readonly StreamWriter writer;
+
+        public FileLoggerProvider(string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+            writer = new StreamWriter(new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete), new UTF8Encoding(false)) { AutoFlush = true };
+        }
+
+        public ILogger CreateLogger(string categoryName) => new FileLogger(this, categoryName);
+
+        public void Dispose()
+        {
+            lock (syncRoot)
+            {
+                writer.Dispose();
+            }
+        }
+
+        private void Write(string line)
+        {
+            lock (syncRoot)
+            {
+                writer.WriteLine(line);
+            }
+        }
+
+        private sealed class FileLogger(FileLoggerProvider provider, string category) : ILogger
+        {
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+            public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Information && logLevel != LogLevel.None;
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+            {
+                if (IsEnabled(logLevel) == false || (logLevel < LogLevel.Warning && category.StartsWith("Microsoft", StringComparison.Ordinal) == true))
+                {
+                    return;
+                }
+
+                provider.Write($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{logLevel}] {formatter(state, exception)}{(exception is null ? "" : Environment.NewLine + exception)}");
+            }
+        }
+    }
+
+    [JsonSerializable(typeof(Telemetry))]
+    [JsonSerializable(typeof(Telemetry[]))]
+    [JsonSerializable(typeof(CommandRequest))]
+    [JsonSerializable(typeof(ErrorResponse))]
+    [JsonSerializable(typeof(AdminResponse))]
+    [JsonSerializable(typeof(StatusResponse))]
+    partial class AppJsonContext : JsonSerializerContext;
+}

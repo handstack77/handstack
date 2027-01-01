@@ -115,6 +115,7 @@ def analyze(item, rows):
 
 
 class MES050:
+    @staticmethod
     def GF01(parameters, dataContext):
         context = json.loads(dataContext)
         item, rows = read_measurements(context["connectionString"], str(parameters["CheckItemCode"]))
