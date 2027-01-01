@@ -48,7 +48,6 @@ let $ERP031 = {
                 title: '품목 찾기',
                 src: '/view/DMO/DMO010.html?itemType=FG',
                 onResponse(item) {
-                    const lines = $this.method.getLines();
                     syn.uicontrols.$opengrid.insertRow('grdOrderLine', {
                         OrderNo: syn.$l.get('txtOrderNo').value,
                         LineNo: Math.max(0, ...syn.uicontrols.$opengrid.getGridData('grdOrderLine').map((line) => Number(line.LineNo))) + 1,
