@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>SCM</project>
+        <transaction>SCM031</transaction>
+        <datasource>GRAPH01</datasource>
+        <use>Y</use>
+        <desc>공급망 그래프 저장과 영향 분석</desc>
+    </header>
+    <commands>
+        <statement id="MG01" seq="0" use="Y" timeout="30" desc="이전 SCM 그래프 삭제">
+            <![CDATA[
+MATCH (n)
+WHERE n:ScmSite OR n:ScmItem OR n:ScmCustomer OR n:ScmSync
+DETACH DELETE n
+            ]]>
+        </statement>
+
+        <statement id="MG01" seq="1" use="Y" timeout="30" desc="거점 노드">
+            <![CDATA[
+UNWIND $Sites AS row
+CREATE (:ScmSite {code: row.SiteCode, name: row.SiteName, tier: row.Tier, region: row.Region, status: row.Status})
+            ]]>
+            <param id="$Sites" value="" />
+        </statement>
+
+        <statement id="MG01" seq="2" use="Y" timeout="30" desc="품목 노드">
+            <![CDATA[
+UNWIND $Items AS row
+CREATE (:ScmItem {code: row.ItemCode, name: row.ItemName, type: row.ItemType, makeDays: row.LeadTimeDays})
+            ]]>
+            <param id="$Items" value="" />
+        </statement>
+
+        <statement id="MG01" seq="3" use="Y" timeout="30" desc="상위 거점에서 공급사로 가는 관계">
+            <![CDATA[
+UNWIND $Links AS row
+MATCH (source:ScmSite {code: row.FromSite})
+MATCH (target:ScmSite {code: row.ToSite})
+CREATE (source)-[:FEEDS {material: row.MaterialName, share: row.ShareRate, days: row.LeadTimeDays}]->(target)
+            ]]>
+            <param id="$Links" value="" />
+        </statement>
+
+        <statement id="MG01" seq="4" use="Y" timeout="30" desc="공급사에서 품목으로 가는 관계">
+            <![CDATA[
+UNWIND $Supplies AS row
+MATCH (source:ScmSite {code: row.SiteCode})
+MATCH (target:ScmItem {code: row.ItemCode})
+CREATE (source)-[:SUPPLIES {share: row.ShareRate, days: row.LeadTimeDays}]->(target)
+            ]]>
+            <param id="$Supplies" value="" />
+        </statement>
+
+        <statement id="MG01" seq="5" use="Y" timeout="30" desc="하위 품목에서 상위 품목으로 가는 관계">
+            <![CDATA[
+UNWIND $Boms AS row
+MATCH (source:ScmItem {code: row.ChildItem})
+MATCH (target:ScmItem {code: row.ParentItem})
+CREATE (source)-[:USED_IN {qty: row.Qty}]->(target)
+            ]]>
+            <param id="$Boms" value="" />
+        </statement>
+
+        <statement id="MG01" seq="6" use="Y" timeout="30" desc="고객 노드와 수주 관계">
+            <![CDATA[
+UNWIND $Orders AS row
+MATCH (item:ScmItem {code: row.ItemCode})
+MERGE (customer:ScmCustomer {code: row.PartnerCode})
+SET customer.name = row.PartnerName
+CREATE (item)-[:ORDERED_BY {qty: row.Qty, dueDate: row.DueDate}]->(customer)
+            ]]>
+            <param id="$Orders" value="" />
+        </statement>
+
+        <statement id="MG01" seq="7" use="Y" timeout="30" desc="동기화 시각 기록과 건수 반환">
+            <![CDATA[
+CREATE (sync:ScmSync {syncedAt: toString(localdatetime())})
+WITH sync
+OPTIONAL MATCH (n)
+WHERE n:ScmSite OR n:ScmItem OR n:ScmCustomer
+WITH sync, count(n) AS nodeCount
+OPTIONAL MATCH ()-[r:FEEDS|SUPPLIES|USED_IN|ORDERED_BY]->()
+RETURN sync.syncedAt AS SyncedAt, nodeCount AS NodeCount, count(r) AS LinkCount
+            ]]>
+        </statement>
+
+        <statement id="GG01" seq="0" use="Y" timeout="10" desc="마지막 동기화 상태">
+            <![CDATA[
+OPTIONAL MATCH (sync:ScmSync)
+RETURN coalesce(max(sync.syncedAt), '') AS SyncedAt
+            ]]>
+        </statement>
+
+        <statement id="LG01" seq="0" use="Y" timeout="10" desc="거점이 멈추면 영향을 받는 제품과 경로">
+            <![CDATA[
+MATCH path = (site:ScmSite {code: $SiteCode})-[:FEEDS|SUPPLIES|USED_IN*1..8]->(product:ScmItem {type: 'FG'})
+WITH product, path,
+    reduce(rate = 100.0, r IN relationships(path) | rate * coalesce(r.share, 100) / 100) AS exposure
+RETURN product.code AS ItemCode
+    , product.name AS ItemName
+    , length(path) AS StepCount
+    , round(exposure * 10) / 10 AS ExposureRate
+    , reduce(text = '', n IN nodes(path) | text + CASE WHEN text = '' THEN '' ELSE ' → ' END + n.name) AS PathText
+ORDER BY ExposureRate DESC, ItemCode, PathText
+            ]]>
+            <param id="$SiteCode" value="" required="true" />
+        </statement>
+
+        <statement id="LG05" seq="0" use="Y" timeout="10" desc="영향을 받는 고객 수주">
+            <![CDATA[
+MATCH (site:ScmSite {code: $SiteCode})-[:FEEDS|SUPPLIES|USED_IN*1..8]->(product:ScmItem {type: 'FG'})
+WITH DISTINCT product
+MATCH (product)-[ordered:ORDERED_BY]->(customer:ScmCustomer)
+RETURN customer.code AS PartnerCode
+    , customer.name AS PartnerName
+    , product.name AS ItemName
+    , sum(ordered.qty) AS Qty
+    , min(ordered.dueDate) AS DueDate
+ORDER BY DueDate, PartnerCode, ItemName
+            ]]>
+            <param id="$SiteCode" value="" required="true" />
+        </statement>
+
+        <statement id="LG02" seq="0" use="Y" timeout="10" desc="공급사가 둘 이상이어도 모두 같은 상위 거점에 의존하는 자재">
+            <![CDATA[
+MATCH (item:ScmItem)<-[:SUPPLIES]-(site:ScmSite)
+WITH item, collect(DISTINCT site) AS sites
+MATCH (origin:ScmSite)
+WHERE (size(sites) > 1 OR origin = sites[0])
+    AND all(site IN sites WHERE site = origin OR EXISTS { MATCH (origin)-[:FEEDS*1..4]->(site) })
+RETURN item.code AS ItemCode
+    , item.name AS ItemName
+    , size(sites) AS SupplierCount
+    , origin.code AS SiteCode
+    , origin.name AS SiteName
+    , origin.region AS Region
+    , CASE WHEN size(sites) = 1 THEN '단일 공급사' ELSE '숨은 공통 거점' END AS RiskType
+ORDER BY SupplierCount DESC, ItemCode, SiteCode
+            ]]>
+        </statement>
+
+        <statement id="LG03" seq="0" use="Y" timeout="10" desc="제품별로 가장 오래 걸리는 조달 경로">
+            <![CDATA[
+MATCH path = (source)-[:FEEDS|SUPPLIES|USED_IN*1..8]->(product:ScmItem {type: 'FG'})
+WHERE NOT (source)<-[:FEEDS|SUPPLIES|USED_IN]-()
+WITH product, path,
+    reduce(days = 0, r IN relationships(path) | days + coalesce(r.days, 0))
+        + reduce(days = 0, n IN nodes(path) | days + CASE WHEN n.type IN ['FG', 'SF'] THEN n.makeDays ELSE 0 END) AS totalDays
+ORDER BY totalDays DESC
+WITH product, collect({days: totalDays, path: path})[0] AS longest
+RETURN product.code AS ItemCode
+    , product.name AS ItemName
+    , longest.days AS TotalDays
+    , reduce(text = '', n IN nodes(longest.path) | text + CASE WHEN text = '' THEN '' ELSE ' → ' END + n.name) AS PathText
+ORDER BY TotalDays DESC, ItemCode
+            ]]>
+        </statement>
+
+        <statement id="LG04" seq="0" use="Y" timeout="10" desc="그래프 그림에 표시할 노드와 거점의 영향 여부">
+            <![CDATA[
+MATCH (n)
+WHERE n:ScmSite OR n:ScmItem OR n:ScmCustomer
+OPTIONAL MATCH (site:ScmSite {code: $SiteCode})
+RETURN n.code AS Code
+    , n.name AS Name
+    , CASE WHEN n:ScmCustomer THEN 'CUSTOMER' WHEN n:ScmSite THEN 'TIER' + toString(n.tier) ELSE n.type END AS NodeType
+    , coalesce(n.status, 'ACTIVE') AS Status
+    , CASE WHEN site IS NULL THEN 'N'
+        WHEN n = site OR EXISTS { MATCH (site)-[:FEEDS|SUPPLIES|USED_IN|ORDERED_BY*1..9]->(n) } THEN 'Y'
+        ELSE 'N' END AS AffectedYN
+ORDER BY NodeType, Code
+            ]]>
+            <param id="$SiteCode" value="" />
+        </statement>
+
+        <statement id="LG06" seq="0" use="Y" timeout="10" desc="그래프 그림에 표시할 관계">
+            <![CDATA[
+MATCH (source)-[r:FEEDS|SUPPLIES|USED_IN|ORDERED_BY]->(target)
+RETURN source.code AS SourceCode
+    , target.code AS TargetCode
+    , type(r) AS LinkType
+    , max(r.share) AS ShareRate
+ORDER BY SourceCode, TargetCode
+            ]]>
+        </statement>
+    </commands>
+</mapper>

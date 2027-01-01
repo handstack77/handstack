@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>SCM</project>
+        <transaction>SCM020</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>조달 계획</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="계획 목록">
+            <![CDATA[
+SELECT P.PlanNo
+    , P.PlanDate
+    , P.RequiredDate
+    , P.Status
+    , CASE P.Status WHEN 'DRAFT' THEN '작성' WHEN 'CONFIRMED' THEN '확정' ELSE '취소' END AS StatusName
+    , COUNT(L.LineNo) AS LineCount
+    , COALESCE(SUM(L.OrderQty * L.UnitCost), 0) AS SupplyAmount
+FROM SCM_Plan P
+    LEFT OUTER JOIN SCM_PlanLine L ON L.PlanNo = P.PlanNo
+GROUP BY P.PlanNo, P.PlanDate, P.RequiredDate, P.Status
+ORDER BY P.PlanNo DESC;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="계획 품목">
+            <![CDATA[
+SELECT L.PlanNo
+    , L.LineNo
+    , L.BomLevel
+    , CASE L.SupplyType WHEN 'MAKE' THEN '생산' ELSE '구매' END AS SupplyTypeName
+    , L.ItemCode
+    , I.ItemName
+    , COALESCE(S.SiteName, '공급처 없음') AS SiteName
+    , L.GrossQty
+    , L.AvailableQty
+    , L.NetQty
+    , L.OrderQty
+    , L.OrderDate
+    , L.RequiredDate
+    , L.OrderQty * L.UnitCost AS SupplyAmount
+    , CASE WHEN L.OrderDate < P.PlanDate THEN 'Y' ELSE 'N' END AS UrgentYN
+FROM SCM_PlanLine L
+    INNER JOIN SCM_Plan P ON P.PlanNo = L.PlanNo
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+    LEFT OUTER JOIN SCM_Site S ON S.SiteCode = L.SiteCode
+WHERE L.PlanNo = @PlanNo
+ORDER BY L.LineNo;
+            ]]>
+            <param id="@PlanNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="소요량 계산에 필요한 품목 현황, BOM, 공급 조건을 JSON 문자열로 조회">
+            <![CDATA[
+SELECT (
+        SELECT json_group_array(json_object('ItemCode', P.ItemCode, 'ItemType', I.ItemType, 'SafetyStock', I.SafetyStock, 'LeadTimeDays', I.LeadTimeDays
+            , 'OnHand', P.OnHand, 'ScheduledQty', P.ScheduledQty, 'AllocatedQty', P.AllocatedQty, 'DemandQty', P.DemandQty))
+        FROM SCM_ItemPosition P
+            INNER JOIN DMO_Item I ON I.ItemCode = P.ItemCode
+        WHERE I.UseYN = 'Y'
+    ) AS Items
+    , (
+        SELECT json_group_array(json_object('ParentItem', B.ParentItem, 'ChildItem', B.ChildItem, 'Qty', B.Qty))
+        FROM SCM_Bom B
+    ) AS Boms
+    , (
+        SELECT json_group_array(json_object('ItemCode', S.ItemCode, 'SiteCode', S.SiteCode, 'ShareRate', S.ShareRate, 'LeadTimeDays', S.LeadTimeDays
+            , 'UnitCost', S.UnitCost, 'MinOrderQty', S.MinOrderQty, 'LotSize', S.LotSize, 'Status', T.Status))
+        FROM SCM_Supply S
+            INNER JOIN SCM_Site T ON T.SiteCode = S.SiteCode
+    ) AS Supplies;
+            ]]>
+        </statement>
+
+        <statement id="LD03" seq="0" use="Y" timeout="0" desc="계획 기준 재고">
+            <![CDATA[
+SELECT P.ItemCode
+    , I.ItemName
+    , P.OnHand
+    , P.ScheduledQty
+    , P.AllocatedQty
+    , I.SafetyStock
+    , P.DemandQty
+FROM SCM_ItemPosition P
+    INNER JOIN DMO_Item I ON I.ItemCode = P.ItemCode
+ORDER BY CASE I.ItemType WHEN 'FG' THEN 1 WHEN 'SF' THEN 2 ELSE 3 END, P.ItemCode;
+            ]]>
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="계획 기준 재고 저장">
+            <![CDATA[
+UPDATE SCM_Stock
+SET OnHand = @OnHand
+    , UpdatedAt = datetime('now', 'localtime')
+WHERE ItemCode = @ItemCode
+    AND @Flag = 'U';
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@OnHand" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="MD02" seq="0" use="Y" timeout="0" desc="계산 결과를 계획으로 저장">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+VALUES ('SP', strftime('%Y%m%d', 'now', 'localtime'), 1)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+INSERT INTO SCM_Plan (PlanNo, PlanDate, RequiredDate, BaseRevision)
+SELECT 'SP' || N.DocDate || '-' || printf('%03d', N.LastSeq)
+    , date('now', 'localtime')
+    , @RequiredDate
+    , (SELECT COUNT(*) FROM SCM_Plan P WHERE P.Status = 'CONFIRMED')
+FROM DMO_DocNo N
+WHERE N.DocType = 'SP'
+    AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime');
+
+INSERT INTO SCM_PlanLine (PlanNo, LineNo, SupplyType, ItemCode, SiteCode, BomLevel, GrossQty, AvailableQty, NetQty, OrderQty, UnitCost, LeadTimeDays, OrderDate, RequiredDate)
+SELECT (SELECT P.PlanNo FROM SCM_Plan P WHERE P.rowid = last_insert_rowid())
+    , J.key + 1
+    , J.value ->> 'SupplyType'
+    , J.value ->> 'ItemCode'
+    , J.value ->> 'SiteCode'
+    , J.value ->> 'BomLevel'
+    , J.value ->> 'GrossQty'
+    , J.value ->> 'AvailableQty'
+    , J.value ->> 'NetQty'
+    , J.value ->> 'OrderQty'
+    , J.value ->> 'UnitCost'
+    , J.value ->> 'LeadTimeDays'
+    , J.value ->> 'OrderDate'
+    , J.value ->> 'RequiredDate'
+FROM json_each(@LinesJson) J;
+
+SELECT P.PlanNo
+    , P.Status
+    , (SELECT COUNT(*) FROM SCM_PlanLine L WHERE L.PlanNo = P.PlanNo) AS LineCount
+FROM SCM_Plan P
+ORDER BY P.rowid DESC
+LIMIT 1;
+            ]]>
+            <param id="@RequiredDate" type="String" length="10" value="" />
+            <param id="@LinesJson" type="String" length="-1" value="[]" />
+        </statement>
+
+        <statement id="MD03" seq="0" use="Y" timeout="0" desc="작성 중인 계획의 발주 수량 조정">
+            <![CDATA[
+UPDATE SCM_PlanLine
+SET OrderQty = @OrderQty
+WHERE PlanNo = @PlanNo
+    AND LineNo = @LineNo
+    AND @Flag = 'U';
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@PlanNo" type="String" length="20" value="" />
+            <param id="@LineNo" type="Int64" length="-1" value="0" />
+            <param id="@OrderQty" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="계획 확정 전 점검">
+            <![CDATA[
+SELECT CASE WHEN P.PlanNo IS NULL THEN 'N' ELSE 'Y' END AS ExistsYN
+    , COALESCE(P.PlanNo, '') AS PlanNo
+    , COALESCE(P.Status, '') AS Status
+    , CASE WHEN EXISTS (SELECT 1 FROM SCM_PlanLine L WHERE L.PlanNo = P.PlanNo AND L.SiteCode = '') THEN 'N' ELSE 'Y' END AS SourceYN
+    , CASE WHEN P.BaseRevision = (SELECT COUNT(*) FROM SCM_Plan C WHERE C.Status = 'CONFIRMED') THEN 'Y' ELSE 'N' END AS LatestYN
+FROM (SELECT 1) B
+    LEFT OUTER JOIN SCM_Plan P ON P.PlanNo = @PlanNo;
+            ]]>
+            <param id="@PlanNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="계획 확정과 조달 이벤트 등록">
+            <![CDATA[
+UPDATE SCM_Plan
+SET Status = 'CONFIRMED'
+    , ConfirmedAt = datetime('now', 'localtime')
+WHERE PlanNo = @PlanNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty, SupplyAmount, VatAmount, CostAmount)
+SELECT 'SUPPLY_PLANNED', 'SCM', L.PlanNo, L.LineNo, L.RequiredDate, S.PartnerCode, L.ItemCode, L.OrderQty, L.OrderQty * L.UnitCost, L.OrderQty * L.UnitCost / 10, L.OrderQty * L.UnitCost
+FROM SCM_PlanLine L
+    INNER JOIN SCM_Site S ON S.SiteCode = L.SiteCode
+WHERE L.PlanNo = @PlanNo
+    AND L.SupplyType = 'BUY';
+            ]]>
+            <param id="@PlanNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="작성 중인 계획 취소">
+            <![CDATA[
+UPDATE SCM_Plan
+SET Status = 'CANCELED'
+WHERE PlanNo = @PlanNo;
+            ]]>
+            <param id="@PlanNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

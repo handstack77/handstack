@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>SCM</project>
+        <transaction>SCM040</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>공급사 납기</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="확정한 계획의 미입고 품목">
+            <![CDATA[
+SELECT L.PlanNo
+    , L.LineNo
+    , L.SupplyType
+    , CASE L.SupplyType WHEN 'MAKE' THEN '생산' ELSE '구매' END AS SupplyTypeName
+    , I.ItemName
+    , S.SiteName
+    , L.OrderQty
+    , L.RequiredDate
+    , L.ShipmentNo
+    , L.PromisedDate
+    , CASE WHEN L.PromisedDate > L.RequiredDate THEN CAST(julianday(L.PromisedDate) - julianday(L.RequiredDate) AS INTEGER) ELSE 0 END AS DelayDays
+    , L.SupplierComment
+FROM SCM_PlanLine L
+    INNER JOIN SCM_Plan P ON P.PlanNo = L.PlanNo
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+    INNER JOIN SCM_Site S ON S.SiteCode = L.SiteCode
+WHERE P.Status = 'CONFIRMED'
+    AND L.ReceivedYN = 'N'
+            ]]>
+            <if test="(DelayYN == 'Y')">
+                <![CDATA[
+    AND L.PromisedDate > L.RequiredDate
+                ]]>
+            </if>
+            <![CDATA[
+ORDER BY L.RequiredDate, L.PlanNo, L.LineNo;
+            ]]>
+            <param id="@DelayYN" type="String" length="1" value="" />
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="납품 요청 전 점검과 공급사에 보낼 값">
+            <![CDATA[
+SELECT CASE WHEN L.PlanNo IS NULL THEN 'N' ELSE 'Y' END AS ExistsYN
+    , COALESCE(P.Status, '') AS PlanStatus
+    , COALESCE(L.SupplyType, '') AS SupplyType
+    , COALESCE(L.ReceivedYN, 'N') AS ReceivedYN
+    , COALESCE(L.PlanNo || '-' || printf('%03d', L.LineNo), '') AS RequestNo
+    , COALESCE(L.SiteCode, '') AS SiteCode
+    , COALESCE(L.ItemCode, '') AS ItemCode
+    , COALESCE(L.OrderQty, 0) AS Qty
+    , COALESCE(L.LeadTimeDays, 0) AS LeadTimeDays
+FROM (SELECT 1) B
+    LEFT OUTER JOIN SCM_PlanLine L ON L.PlanNo = @PlanNo AND L.LineNo = @LineNo
+    LEFT OUTER JOIN SCM_Plan P ON P.PlanNo = L.PlanNo;
+            ]]>
+            <param id="@PlanNo" type="String" length="20" value="" />
+            <param id="@LineNo" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="공급사가 약속한 납기 저장">
+            <![CDATA[
+UPDATE SCM_PlanLine
+SET ShipmentNo = @ShipmentNo
+    , PromisedDate = @PromisedDate
+    , SupplierComment = @Comment
+WHERE PlanNo = @PlanNo
+    AND LineNo = @LineNo
+    AND ReceivedYN = 'N';
+
+SELECT L.ShipmentNo, L.PromisedDate, L.RequiredDate, L.SupplierComment
+FROM SCM_PlanLine L
+WHERE L.PlanNo = @PlanNo
+    AND L.LineNo = @LineNo;
+            ]]>
+            <param id="@PlanNo" type="String" length="20" value="" />
+            <param id="@LineNo" type="Int64" length="-1" value="0" />
+            <param id="@ShipmentNo" type="String" length="50" value="" />
+            <param id="@PromisedDate" type="String" length="10" value="" />
+            <param id="@Comment" type="String" length="200" value="" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="입고 또는 생산 완료. 재고는 트리거가 변경">
+            <![CDATA[
+UPDATE SCM_PlanLine
+SET ReceivedYN = 'Y'
+    , ReceivedAt = datetime('now', 'localtime')
+WHERE PlanNo = @PlanNo
+    AND LineNo = @LineNo;
+            ]]>
+            <param id="@PlanNo" type="String" length="20" value="" />
+            <param id="@LineNo" type="Int64" length="-1" value="0" />
+        </statement>
+    </commands>
+</mapper>

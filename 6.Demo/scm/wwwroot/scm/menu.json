@@ -1,0 +1,16 @@
+{
+    "moduleID": "scm",
+    "projectID": "SCM",
+    "title": "SCM",
+    "description": "수요 계획, 조달 계획, 공급망 위험, 공급사 납기",
+    "icon": "topology-star-3",
+    "reset": { "transactionID": "SCM000", "functionID": "ZW01" },
+    "screens": [
+        { "screenID": "SCM000", "title": "SCM 대시보드" },
+        { "screenID": "SCM010", "title": "수요 계획" },
+        { "screenID": "SCM020", "title": "조달 계획" },
+        { "screenID": "SCM030", "title": "공급망 구조" },
+        { "screenID": "SCM031", "title": "영향 분석" },
+        { "screenID": "SCM040", "title": "공급사 납기" }
+    ]
+}

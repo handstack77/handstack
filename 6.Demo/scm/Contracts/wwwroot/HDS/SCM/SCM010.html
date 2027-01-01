@@ -1,0 +1,104 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수요 계획 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">SCM &gt; 수요</div>
+                                <h2 class="page-title">수요 계획</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                    <button type="button" id="btnImport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-download" aria-hidden="true"></i>ERP 수주 가져오기</button>
+                                    <button type="button" id="btnForecast" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-chart-line" aria-hidden="true"></i>예측 계산</button>
+                                    <button type="button" id="btnSave" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>조정 저장</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">제품별 예측 <span id="lblForecastCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdForecast" syn-datafield="Forecast" syn-events="['rowClick']" syn-options="{editable: true, height: '200px', columns: [
+                                        ['ItemCode', '품목 코드', 110, false, 'text', true, 'center', ['MD01']],
+                                        ['ItemName', '품목명', 160, false, 'text', true, 'left'],
+                                        ['SalesMonth', '예측 월', 100, false, 'text', true, 'center'],
+                                        ['BaseQty', '계산 예측', 110, false, 'number', true, 'right'],
+                                        ['AdjustQty', '조정 예측', 110, false, 'number', false, 'right', ['MD01']],
+                                        ['OpenQty', '확정 수주', 110, false, 'number', true, 'right'],
+                                        ['DemandQty', '계획 수요', 110, false, 'number', true, 'right'],
+                                        ['Method', '선택한 방법', 180, false, 'text', true, 'left'],
+                                        ['ErrorRate', '평균 오차(%)', 126, false, 'number', true, 'right']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div class="card-footer text-secondary p-2">계획 수요는 조정 예측과 확정 수주 가운데 큰 값입니다. 행을 선택하면 월별 추이를 볼 수 있습니다.</div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-6">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title"><span id="lblChartTitle">월별 추이</span></h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <syn_echarts id="chtHistory" style="width:100%;height:280px" syn-options="{option: {tooltip: {trigger: 'axis'}, legend: {top: 0}, grid: {left: 8, right: 8, top: 36, bottom: 8, containLabel: true}, xAxis: {type: 'category'}, yAxis: {type: 'value'}, series: [{type: 'bar', name: '실적', barMaxWidth: 28, encode: {x: 'SalesMonth', y: 'ActualQty'}}, {type: 'bar', name: '예측', barMaxWidth: 28, barGap: '-100%', encode: {x: 'SalesMonth', y: 'ForecastQty'}}]}}"></syn_echarts>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-6">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">확정 수주 <span id="lblOrderCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdOrder" syn-datafield="Order" syn-options="{editable: false, height: '310px', columns: [
+                                                ['DocNo', '수주 번호', 150, false, 'text', true, 'center'],
+                                                ['DueDate', '납기', 110, false, 'text', true, 'center'],
+                                                ['PartnerName', '고객', 130, false, 'text', true, 'left'],
+                                                ['ItemName', '품목명', 160, false, 'text', true, 'left'],
+                                                ['Qty', '수량', 80, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divOrderEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-file-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">확정 수주가 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">ERP 데모에서 수주를 확정한 뒤 가져오세요.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

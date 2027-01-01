@@ -1,0 +1,460 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "SCM",
+    "TransactionID": "SCM031",
+    "Comment": "공급망 영향 분석",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "그래프로 옮길 거점, 품목, 연결, 공급, BOM, 수주",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD02",
+            "Comment": "분석할 거점 목록",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GG01",
+            "Comment": "마지막 그래프 동기화 시각",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "G",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LG01",
+            "Comment": "거점이 멈출 때 영향을 받는 제품과 경로",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "G",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LG02",
+            "Comment": "단일 공급사와 숨은 공통 거점",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "G",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LG03",
+            "Comment": "제품별 최장 조달 경로",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "G",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LG04",
+            "Comment": "그래프 그림의 노드와 영향 여부",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "G",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LG05",
+            "Comment": "거점이 멈출 때 영향을 받는 고객 수주",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "G",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LG06",
+            "Comment": "그래프 그림의 관계",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "G",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "MG01",
+            "Comment": "이전 그래프를 지우고 노드와 관계를 한 트랜잭션으로 다시 저장",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "G",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UW01",
+            "Comment": "관계형 데이터를 조회해 그래프로 동기화하는 워크플로",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "source",
+                    "CommandType": "D",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM031",
+                    "ServiceID": "LD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "sync",
+                    "CommandType": "G",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM031",
+                    "ServiceID": "MG01",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "GridData0",
+                            "TargetFieldID": "Sites",
+                            "TargetInputIndex": 1,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "GridData1",
+                            "TargetFieldID": "Items",
+                            "TargetInputIndex": 2,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "GridData2",
+                            "TargetFieldID": "Links",
+                            "TargetInputIndex": 3,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "GridData3",
+                            "TargetFieldID": "Supplies",
+                            "TargetInputIndex": 4,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "GridData4",
+                            "TargetFieldID": "Boms",
+                            "TargetInputIndex": 5,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "GridData5",
+                            "TargetFieldID": "Orders",
+                            "TargetInputIndex": 6,
+                            "Required": true
+                        },
+                        {
+                            "SourceFieldID": "",
+                            "TargetFieldID": "SyncYN",
+                            "TargetInputIndex": 7,
+                            "DefaultValue": "Y"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

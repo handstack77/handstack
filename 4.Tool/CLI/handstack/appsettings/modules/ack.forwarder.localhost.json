@@ -44,6 +44,12 @@
             },
             {
                 "lab-slow": "http://localhost:8421/forwarder/api/forward-proxy-lab/target/slow?delayMS=3500"
+            },
+            {
+                "scm-notice": "http://127.0.0.1:5190/notice"
+            },
+            {
+                "scm-capacity": "http://127.0.0.1:5190/api/capacity"
             }
         ],
         "AllowClientIP": [

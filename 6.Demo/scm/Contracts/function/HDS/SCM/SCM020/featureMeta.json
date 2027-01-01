@@ -1,0 +1,46 @@
+{
+    "Header": {
+        "ApplicationID": "HDS",
+        "ProjectID": "SCM",
+        "TransactionID": "SCM020",
+        "DataSourceID": "DEMOFN",
+        "LanguageType": "javascript",
+        "Use": true,
+        "Comment": "자재 소요량 계산"
+    },
+    "Commands": [
+        {
+            "ID": "GF01",
+            "Seq": 0,
+            "Use": true,
+            "Timeout": 10,
+            "Comment": "제품 수요를 반제품과 자재까지 펼쳐 부족 수량을 공급사별로 배분",
+            "Params": [
+                {
+                    "ID": "RequiredDate",
+                    "Type": "String",
+                    "Length": 10,
+                    "Value": ""
+                },
+                {
+                    "ID": "Items",
+                    "Type": "String",
+                    "Length": -1,
+                    "Value": "[]"
+                },
+                {
+                    "ID": "Boms",
+                    "Type": "String",
+                    "Length": -1,
+                    "Value": "[]"
+                },
+                {
+                    "ID": "Supplies",
+                    "Type": "String",
+                    "Length": -1,
+                    "Value": "[]"
+                }
+            ]
+        }
+    ]
+}

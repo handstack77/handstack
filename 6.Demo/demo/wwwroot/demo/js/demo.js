@@ -83,6 +83,11 @@ let $demo = {
             return lines[constraintIndex + 1];
         }
 
+        const nodeError = text.match(/NodeJS\.InvocationException: ([^\r\n]+)/);
+        if (nodeError) {
+            return nodeError[1];
+        }
+
         const workflow = text.match(/Workflow (?:검증|실행) 오류 - ([^\r\n]+)/);
         if (workflow) {
             return workflow[1];

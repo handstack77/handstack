@@ -1,0 +1,125 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공급사 납기 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">SCM &gt; 조달</div>
+                                <h2 class="page-title">공급사 납기</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">공급사 시스템 <span id="lblServerStatus" class="badge bg-secondary-lt ms-2">확인 중</span></h3>
+                                    <div class="card-actions">
+                                        <div class="btn-list">
+                                            <button type="button" id="btnStart" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-player-play" aria-hidden="true"></i>서버 시작</button>
+                                            <button type="button" id="btnStop" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-player-stop" aria-hidden="true"></i>서버 중지</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-body p-2 text-secondary">외부 공급사 시스템을 대신하는 학습용 API 서버입니다. 처음 시작할 때는 빌드하느라 시간이 걸립니다.</div>
+                            </div>
+                            <div class="card mt-3">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">미입고 품목 <span id="lblOpenLineCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                    <div class="card-actions">
+                                        <div class="btn-list">
+                                            <button type="button" id="btnRequest" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-send" aria-hidden="true"></i>납품 요청</button>
+                                            <button type="button" id="btnReceive" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-package-import" aria-hidden="true"></i>입고·생산 완료</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-body p-2">
+                                    <label class="form-check mb-0"><input type="checkbox" id="chkDelay" class="form-check-input" syn-options="{toSynControl: false}" syn-events="['change']"><span class="form-check-label">납기 지연만 보기</span></label>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdOpenLine" syn-datafield="OpenLine" syn-events="['rowClick']" syn-options="{editable: false, height: '300px', columns: [
+                                        ['PlanNo', '계획 번호', 150, false, 'text', true, 'center'],
+                                        ['LineNo', '순번', 90, false, 'number', true, 'center'],
+                                        ['SupplyTypeName', '구분', 92, false, 'text', true, 'center'],
+                                        ['ItemName', '품목명', 150, false, 'text', true, 'left'],
+                                        ['SiteName', '공급처', 120, false, 'text', true, 'left'],
+                                        ['OrderQty', '수량', 80, false, 'number', true, 'right'],
+                                        ['RequiredDate', '필요일', 110, false, 'text', true, 'center'],
+                                        ['PromisedDate', '약속일', 110, false, 'text', true, 'center'],
+                                        ['DelayDays', '지연 일수', 113, false, 'number', true, 'right'],
+                                        ['ShipmentNo', '납품 번호', 200, false, 'text', true, 'left'],
+                                        ['SupplierComment', '공급사 의견', 300, false, 'text', true, 'left']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divOpenLineEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-truck" aria-hidden="true"></i></div>
+                                    <p class="empty-title">표시할 품목이 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">조달 계획을 확정하면 이곳에 표시됩니다.</p>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-6">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">공급사 생산 능력</h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdCapacity" syn-datafield="Capacity" syn-options="{editable: false, height: '240px', columns: [
+                                                ['SiteName', '공급사', 130, false, 'text', true, 'left'],
+                                                ['WeeklyQty', '주간 생산량', 126, false, 'number', true, 'right'],
+                                                ['Notice', '상태', 260, false, 'text', true, 'left']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divCapacityEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-plug-connected-x" aria-hidden="true"></i></div>
+                                            <p class="empty-title">외부 정보를 가져오지 못했습니다</p>
+                                            <p class="empty-subtitle text-secondary">공급사 서버를 시작하고 forwarder 모듈을 확인하세요.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-6">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">공급사 공지</h3>
+                                        </div>
+                                        <iframe id="ifrNotice" title="공급사 공지" sandbox="" style="width:100%;height:240px;border:0"></iframe>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>
