@@ -1,0 +1,96 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>재무제표 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+    <link rel="stylesheet" href="/acc/css/acc.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">회계 &gt; 결산</div>
+                                <h2 class="page-title">재무제표</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <div class="input-group w:auto!">
+                                        <label class="col-form-label px-2" for="ddlActor">처리자</label>
+                                        <select id="ddlActor" class="form-select w:170!" syn-options="{toSynControl: false}"></select>
+                                        <button type="button" id="btnSignIn" class="btn bg-muted-lt">로그인</button>
+                                    </div>
+                                    <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-spreadsheet" aria-hidden="true"></i>CSV 내보내기</button>
+                                    <button type="button" id="btnPrint" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-printer" aria-hidden="true"></i>인쇄</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="d-print-none">
+                                <div class="card">
+                                    <div class="card-status-top bg-dark-overlay"></div>
+                                    <div class="card-body">
+                                        <div class="row g-2 align-items-center">
+                                            <div class="col-12 col-md-6 col-xl-3">
+                                                <div class="input-group">
+                                                    <label class="w:100 col-form-label px-2" for="ddlPeriod">회계 기간</label>
+                                                    <select id="ddlPeriod" class="form-select" syn-options="{toSynControl: false}"></select>
+                                                </div>
+                                            </div>
+                                            <div class="col-12 col-md-6 col-xl-3">
+                                                <div class="input-group">
+                                                    <label class="w:100 col-form-label px-2" for="ddlReport">보고서</label>
+                                                    <select id="ddlReport" class="form-select" syn-options="{toSynControl: false}">
+                                                        <option value="trial">합계잔액시산표</option>
+                                                        <option value="income">손익계산서</option>
+                                                        <option value="balance">재무상태표</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="divReport" class="acc-report card mt-2 max-width:1000! mx-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script type="text/template" id="tplReport">
+        <div class="card-body">
+            <h2 class="text-center mb-1">{{title}}</h2>
+            <div class="d-flex justify-content-between text-secondary mb-2">
+                <div>{{period}} ({{status}})</div>
+                <div>단위: 원</div>
+            </div>
+            <table class="table table-sm">
+                <thead><tr>{{#headers}}<th class="{{align}}">{{text}}</th>{{/headers}}</tr></thead>
+                <tbody>
+                    {{#rows}}<tr class="{{rowClass}}">{{#cells}}<td class="{{align}}">{{text}}</td>{{/cells}}</tr>{{/rows}}
+                </tbody>
+            </table>
+            <div class="text-secondary text-end">작성 시각 {{createdAt}}</div>
+        </div>
+    </script>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/acc/js/acc.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

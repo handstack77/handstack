@@ -1,0 +1,126 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "ACC",
+    "TransactionID": "ACC021",
+    "Comment": "전표 등록",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "사용 중인 거래처",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD01",
+            "Comment": "전표 기본 정보와 분개 조회",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form",
+                    "ValidateRules": [
+                        "HasProperty([FormData0], 'JournalNo') == true|전표를 찾을 수 없습니다. 목록에서 다시 선택하세요"
+                    ]
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "MD01",
+            "Comment": "전표 번호 채번, 분개 저장, 합계 계산을 한 트랜잭션으로 처리",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "List",
+                    "BaseFieldMappings": [
+                        {
+                            "BaseSequence": "0",
+                            "SourceFieldID": "JournalNo",
+                            "TargetFieldID": "JournalNo"
+                        }
+                    ],
+                    "ParameterHandling": "ByPassing"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [
+                        {
+                            "BaseSequence": "0",
+                            "SourceFieldID": "JournalNo",
+                            "TargetFieldID": "JournalNo"
+                        }
+                    ],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

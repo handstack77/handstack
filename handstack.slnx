@@ -103,6 +103,7 @@
     <File Path="6.Demo/run-scenario.mjs" />
     <Project Path="6.Demo/demo/demo.csproj" />
     <Project Path="6.Demo/erp/erp.csproj" />
+    <Project Path="6.Demo/acc/acc.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".dockerignore" />

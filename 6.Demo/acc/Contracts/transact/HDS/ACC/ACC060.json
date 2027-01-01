@@ -1,0 +1,70 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "ACC",
+    "TransactionID": "ACC060",
+    "Comment": "수금과 지급",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "거래처별 잔액과 계좌. 계좌 번호는 끝 세 자리만 표시",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid",
+                    "Maskings": [
+                        {
+                            "TargetFieldID": "AccountNumber",
+                            "MatchPattern": "[0-9](?=[0-9-]*[0-9]{3}$)"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "ServiceID": "MD01",
+            "Comment": "잔액 이내의 수금·지급 전표 작성",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form",
+                    "ValidateRules": [
+                        "HasProperty([FormData0], 'JournalNo') == true|처리 금액은 1원 이상이고 처리 가능 잔액을 넘지 않아야 합니다"
+                    ]
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC030</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>업무 이벤트를 전표로 전환</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="아직 전표로 만들지 않은 업무 문서">
+            <![CDATA[
+SELECT 0 AS SelectYN
+    , C.EventType
+    , CASE C.EventType WHEN 'SALES_SHIPPED' THEN '제품 출하' WHEN 'PURCHASE_RECEIVED' THEN '구매 입고' ELSE '생산 완료' END AS EventName
+    , C.DocNo
+    , C.EventDate
+    , C.JournalDate
+    , COALESCE(P.PartnerName, '') AS PartnerName
+    , C.Amount
+FROM ACC_EventCandidate C
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = C.PartnerCode
+ORDER BY C.EventDate, C.DocNo;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="만들어질 분개 미리 보기">
+            <![CDATA[
+SELECT A.AccountCode
+    , A.AccountName
+    , SUM(C.Debit) AS Debit
+    , SUM(C.Credit) AS Credit
+FROM ACC_EventPosting C
+    INNER JOIN ACC_Account A ON A.AccountCode = C.AccountCode
+WHERE C.EventType = @EventType
+    AND C.DocNo = @DocNo
+    AND C.EventDate = @EventDate
+GROUP BY C.SortNo, A.AccountCode, A.AccountName
+HAVING SUM(C.Debit + C.Credit) > 0
+ORDER BY C.SortNo;
+            ]]>
+            <param id="@EventType" type="String" length="30" value="" />
+            <param id="@DocNo" type="String" length="50" value="" />
+            <param id="@EventDate" type="String" length="10" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="선택한 문서마다 전표, 분개, 처리 기록을 등록">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'JV', replace(C.JournalDate, '-', ''), 1
+FROM ACC_EventCandidate C
+WHERE @SelectYN = '1'
+    AND C.EventType = @EventType
+    AND C.DocNo = @DocNo
+    AND C.EventDate = @EventDate
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+INSERT INTO ACC_Journal (JournalNo, JournalDate, JournalType, Description, DebitTotal, CreditTotal, SourceNo)
+SELECT 'JV' || replace(C.JournalDate, '-', '') || '-' || printf('%03d', N.LastSeq), C.JournalDate, 'EVENT', CASE C.EventType WHEN 'SALES_SHIPPED' THEN '제품 출하' WHEN 'PURCHASE_RECEIVED' THEN '구매 입고' ELSE '생산 완료' END || ' ' || C.DocNo, C.Amount, C.Amount, C.DocNo
+FROM ACC_EventCandidate C
+    INNER JOIN DMO_DocNo N ON N.DocType = 'JV' AND N.DocDate = replace(C.JournalDate, '-', '')
+WHERE @SelectYN = '1'
+    AND C.EventType = @EventType
+    AND C.DocNo = @DocNo
+    AND C.EventDate = @EventDate;
+
+INSERT INTO ACC_JournalLine (JournalNo, LineNo, AccountCode, PartnerCode, Debit, Credit)
+SELECT 'JV' || replace(C.JournalDate, '-', '') || '-' || printf('%03d', N.LastSeq)
+    , ROW_NUMBER() OVER (ORDER BY L.SortNo)
+    , L.AccountCode
+    , CASE A.PartnerYN WHEN 'Y' THEN C.PartnerCode ELSE '' END
+    , L.Debit
+    , L.Credit
+FROM ACC_EventCandidate C
+    INNER JOIN DMO_DocNo N ON N.DocType = 'JV' AND N.DocDate = replace(C.JournalDate, '-', '')
+    INNER JOIN (
+        SELECT E.EventType, E.DocNo, E.EventDate, E.SortNo, E.AccountCode, SUM(E.Debit) AS Debit, SUM(E.Credit) AS Credit
+        FROM ACC_EventPosting E
+        GROUP BY E.EventType, E.DocNo, E.EventDate, E.SortNo, E.AccountCode
+        HAVING SUM(E.Debit + E.Credit) > 0) L ON L.EventType = C.EventType AND L.DocNo = C.DocNo AND L.EventDate = C.EventDate
+    INNER JOIN ACC_Account A ON A.AccountCode = L.AccountCode
+WHERE @SelectYN = '1'
+    AND C.EventType = @EventType
+    AND C.DocNo = @DocNo
+    AND C.EventDate = @EventDate;
+
+INSERT INTO ACC_EventLink (EventType, DocNo, LineNo, EventID, JournalNo)
+SELECT DISTINCT E.EventType, E.DocNo, E.LineNo, E.EventID, 'JV' || replace(C.JournalDate, '-', '') || '-' || printf('%03d', N.LastSeq)
+FROM ACC_EventCandidate C
+    INNER JOIN DMO_DocNo N ON N.DocType = 'JV' AND N.DocDate = replace(C.JournalDate, '-', '')
+    INNER JOIN ACC_EventPosting E ON E.EventType = C.EventType AND E.DocNo = C.DocNo AND E.EventDate = C.EventDate
+WHERE @SelectYN = '1'
+    AND C.EventType = @EventType
+    AND C.DocNo = @DocNo
+    AND C.EventDate = @EventDate;
+            ]]>
+            <param id="@SelectYN" type="String" length="1" value="" />
+            <param id="@EventType" type="String" length="30" value="" />
+            <param id="@DocNo" type="String" length="50" value="" />
+            <param id="@EventDate" type="String" length="10" value="" />
+        </statement>
+    </commands>
+</mapper>

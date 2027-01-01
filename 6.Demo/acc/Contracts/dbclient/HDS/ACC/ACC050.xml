@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC050</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>재무제표</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="머리글, 합계잔액시산표, 손익계산서, 재무상태표">
+            <![CDATA[
+SELECT M.Period
+    , CASE M.Status WHEN 'CLOSED' THEN '마감' ELSE '마감 전' END AS StatusName
+    , datetime('now', 'localtime') AS CreatedAt
+    , (SELECT COALESCE(SUM(T.OpeningBalance + T.Debit - T.Credit), 0) FROM ACC_TrialBalance T WHERE T.Period = M.Period AND T.AccountType = 'ASSET') AS AssetTotal
+    , (SELECT COALESCE(SUM(T.Credit - T.Debit - T.OpeningBalance), 0) FROM ACC_TrialBalance T WHERE T.Period = M.Period AND T.AccountType <> 'ASSET') AS FundingTotal
+FROM ACC_Period M
+WHERE M.Period = @Period;
+
+SELECT T.AccountCode
+    , T.AccountName
+    , T.OpeningBalance
+    , T.Debit
+    , T.Credit
+    , MAX(T.OpeningBalance + T.Debit - T.Credit, 0) AS DebitBalance
+    , MAX(T.Credit - T.Debit - T.OpeningBalance, 0) AS CreditBalance
+FROM ACC_TrialBalance T
+WHERE T.Period = @Period
+    AND (T.OpeningBalance <> 0 OR T.Debit <> 0 OR T.Credit <> 0)
+ORDER BY T.AccountCode;
+
+WITH F AS (
+    SELECT T.AccountCode
+        , T.AccountName
+        , T.StatementGroup
+        , SUM(CASE WHEN T.Period = @Period THEN T.Credit - T.Debit ELSE 0 END) AS MonthAmount
+        , SUM(T.Credit - T.Debit) AS YearAmount
+    FROM ACC_TrialBalance T
+    WHERE T.Period BETWEEN substr(@Period, 1, 4) || '-01' AND @Period
+        AND T.AccountType IN ('REVENUE', 'EXPENSE')
+    GROUP BY T.AccountCode, T.AccountName, T.StatementGroup
+)
+SELECT R.RowType, R.Title, R.MonthAmount, R.YearAmount
+FROM (
+    SELECT 10 AS SortNo, '' AS AccountCode, 'TOTAL' AS RowType, '매출액' AS Title, COALESCE(SUM(MonthAmount), 0) AS MonthAmount, COALESCE(SUM(YearAmount), 0) AS YearAmount FROM F WHERE StatementGroup = 'SALES'
+    UNION ALL
+    SELECT 20, '', 'TOTAL', '매출원가', COALESCE(-SUM(MonthAmount), 0), COALESCE(-SUM(YearAmount), 0) FROM F WHERE StatementGroup = 'COGS'
+    UNION ALL
+    SELECT 30, '', 'TOTAL', '매출총이익', COALESCE(SUM(MonthAmount), 0), COALESCE(SUM(YearAmount), 0) FROM F WHERE StatementGroup IN ('SALES', 'COGS')
+    UNION ALL
+    SELECT 40, '', 'TOTAL', '판매비와관리비', COALESCE(-SUM(MonthAmount), 0), COALESCE(-SUM(YearAmount), 0) FROM F WHERE StatementGroup = 'SGA'
+    UNION ALL
+    SELECT 50, '', 'TOTAL', '영업이익', COALESCE(SUM(MonthAmount), 0), COALESCE(SUM(YearAmount), 0) FROM F
+    UNION ALL
+    SELECT CASE StatementGroup WHEN 'SALES' THEN 11 WHEN 'COGS' THEN 21 ELSE 41 END
+        , AccountCode
+        , 'ITEM'
+        , AccountName
+        , CASE StatementGroup WHEN 'SALES' THEN MonthAmount ELSE -MonthAmount END
+        , CASE StatementGroup WHEN 'SALES' THEN YearAmount ELSE -YearAmount END
+    FROM F
+    WHERE MonthAmount <> 0 OR YearAmount <> 0) R
+ORDER BY R.SortNo, R.AccountCode;
+
+WITH F AS (
+    SELECT T.AccountCode
+        , T.AccountName
+        , T.AccountType
+        , T.StatementGroup
+        , CASE T.AccountType WHEN 'ASSET' THEN 1 ELSE -1 END * (T.OpeningBalance + T.Debit - T.Credit) AS Amount
+    FROM ACC_TrialBalance T
+    WHERE T.Period = @Period
+)
+SELECT R.RowType, R.Title, R.Amount
+FROM (
+    SELECT 10 AS SortNo, '' AS AccountCode, 'TOTAL' AS RowType, '유동자산' AS Title, COALESCE(SUM(Amount), 0) AS Amount FROM F WHERE StatementGroup = 'CURRENT_ASSET'
+    UNION ALL
+    SELECT 20, '', 'TOTAL', '비유동자산', COALESCE(SUM(Amount), 0) FROM F WHERE StatementGroup = 'FIXED_ASSET'
+    UNION ALL
+    SELECT 30, '', 'GRAND', '자산 총계', COALESCE(SUM(Amount), 0) FROM F WHERE AccountType = 'ASSET'
+    UNION ALL
+    SELECT 40, '', 'TOTAL', '부채', COALESCE(SUM(Amount), 0) FROM F WHERE AccountType = 'LIABILITY'
+    UNION ALL
+    SELECT 50, '', 'TOTAL', '자본', COALESCE(SUM(Amount), 0) FROM F WHERE AccountType IN ('EQUITY', 'REVENUE', 'EXPENSE')
+    UNION ALL
+    SELECT 52, '', 'ITEM', '누적 손익(결산 대체 전)', COALESCE(SUM(Amount), 0) FROM F WHERE AccountType IN ('REVENUE', 'EXPENSE')
+    UNION ALL
+    SELECT 60, '', 'GRAND', '부채와 자본 총계', COALESCE(SUM(Amount), 0) FROM F WHERE AccountType <> 'ASSET'
+    UNION ALL
+    SELECT CASE StatementGroup WHEN 'CURRENT_ASSET' THEN 11 WHEN 'FIXED_ASSET' THEN 21 WHEN 'LIABILITY' THEN 41 ELSE 51 END, AccountCode, 'ITEM', AccountName, Amount
+    FROM F
+    WHERE AccountType IN ('ASSET', 'LIABILITY', 'EQUITY')
+        AND Amount <> 0) R
+ORDER BY R.SortNo, R.AccountCode;
+            ]]>
+            <param id="@Period" type="String" length="7" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="선택할 회계 기간">
+            <![CDATA[
+SELECT M.Period
+    , CASE M.Status WHEN 'CLOSED' THEN '마감' ELSE '마감 전' END AS StatusName
+FROM ACC_Period M
+ORDER BY M.Period DESC;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

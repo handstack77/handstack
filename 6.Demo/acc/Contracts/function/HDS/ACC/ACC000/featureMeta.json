@@ -1,0 +1,34 @@
+{
+    "Header": {
+        "ApplicationID": "HDS",
+        "ProjectID": "ACC",
+        "TransactionID": "ACC000",
+        "DataSourceID": "DEMOFN",
+        "LanguageType": "csharp",
+        "Use": true,
+        "Comment": "회계 처리자 확인"
+    },
+    "Commands": [
+        {
+            "ID": "GF01",
+            "Seq": 0,
+            "Use": true,
+            "Timeout": 10,
+            "Comment": "로그인 토큰의 사용자를 우선하고, 토큰이 없으면 화면에서 고른 담당자를 처리자로 반환",
+            "Params": [
+                {
+                    "ID": "ActorID",
+                    "Type": "String",
+                    "Length": 50,
+                    "Value": ""
+                },
+                {
+                    "ID": "@#UserID",
+                    "Type": "String",
+                    "Length": 50,
+                    "Value": ""
+                }
+            ]
+        }
+    ]
+}
