@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>MES</project>
+        <transaction>MES060</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>생산 이력 검색</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="필터 선택 항목">
+            <![CDATA[
+SELECT 'ItemCode' AS GroupID, I.ItemCode AS OptionValue, I.ItemName AS OptionName
+FROM DMO_Item I
+WHERE EXISTS (SELECT 1 FROM MES_Routing R WHERE R.ItemCode = I.ItemCode)
+UNION ALL
+SELECT 'EquipmentCode', E.EquipmentCode, E.EquipmentName
+FROM MES_Equipment E
+UNION ALL
+SELECT 'WorkerName', W.WorkerName, W.WorkerName
+FROM (SELECT DISTINCT R.WorkerName FROM MES_Result R) W
+ORDER BY GroupID, OptionValue;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="공정은 foreach, 나머지 조건은 filters로 검색">
+            <![CDATA[
+SELECT R.ResultID
+    , R.WorkedAt
+    , R.WorkOrderNo
+    , W.ItemCode
+    , I.ItemName
+    , P.ProcessName
+    , R.EquipmentCode
+    , R.GoodQty
+    , R.DefectQty
+    , CASE R.DefectCode WHEN 'SOLDER' THEN '납땜' WHEN 'ASSEMBLY' THEN '조립' WHEN 'FUNCTION' THEN '기능' WHEN 'APPEARANCE' THEN '외관' ELSE '' END AS DefectName
+    , R.WorkerName
+FROM MES_Result R
+    INNER JOIN MES_WorkOrder W ON W.WorkOrderNo = R.WorkOrderNo
+    INNER JOIN MES_Operation O ON O.WorkOrderNo = R.WorkOrderNo AND O.OpSeq = R.OpSeq
+    INNER JOIN MES_Process P ON P.ProcessCode = O.ProcessCode
+    INNER JOIN DMO_Item I ON I.ItemCode = W.ItemCode
+WHERE (@DefectYN = '' OR R.DefectQty > 0)
+            ]]>
+            <foreach collection="ProcessCodes" item="ProcessCode" open=" AND O.ProcessCode IN (" close=") " separator=",">
+                <if test="ProcessCode == 'SMT'">
+                    <![CDATA['SMT']]>
+                </if>
+                <if test="ProcessCode == 'ASM'">
+                    <![CDATA['ASM']]>
+                </if>
+                <if test="ProcessCode == 'TST'">
+                    <![CDATA['TST']]>
+                </if>
+                <if test="ProcessCode == 'PKG'">
+                    <![CDATA['PKG']]>
+                </if>
+            </foreach>
+            <filters parameter="Filters" groupLogic="AND">
+                <field groupID="ItemCode" column="W.ItemCode" type="String" operators="eq,neq" />
+                <field groupID="EquipmentCode" column="R.EquipmentCode" type="String" operators="eq,neq" />
+                <field groupID="WorkerName" column="R.WorkerName" type="String" operators="eq,neq,contains" />
+                <field groupID="WorkOrderNo" column="R.WorkOrderNo" type="String" operators="eq,begins_with,contains" />
+                <field groupID="WorkedAt" column="R.WorkedAt" type="DateTime" operators="gte,lt" />
+            </filters>
+            <![CDATA[
+ORDER BY R.WorkedAt DESC, R.ResultID DESC
+LIMIT 500;
+            ]]>
+            <param id="@DefectYN" type="String" length="1" value="" />
+            <param id="@ProcessCodes" type="String" length="50" value="" transform="@FOREACH" />
+            <param id="@Filters" type="String" length="-1" value="" />
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="작업지시 이력 추적: 기본 정보, 공정, 비가동, 이벤트">
+            <![CDATA[
+SELECT W.WorkOrderNo
+    , I.ItemName
+    , W.PlanQty
+    , W.GoodQty
+    , W.DefectQty
+    , W.DueDate
+    , CASE W.Status WHEN 'PLANNED' THEN '계획' WHEN 'RELEASED' THEN '확정' WHEN 'RUNNING' THEN '진행' WHEN 'COMPLETED' THEN '완료' ELSE '취소' END AS StatusName
+    , COALESCE(D.DocNo, W.Remark) AS SourceDocNo
+FROM MES_WorkOrder W
+    INNER JOIN DMO_Item I ON I.ItemCode = W.ItemCode
+    LEFT OUTER JOIN MES_Demand D ON D.WorkOrderNo = W.WorkOrderNo
+WHERE W.WorkOrderNo = @WorkOrderNo;
+
+SELECT H.EventTime
+    , H.EventName
+    , H.Detail
+FROM (
+    SELECT W.CreatedAt AS EventTime, '작업지시 등록' AS EventName, '계획 ' || W.PlanQty || '개' AS Detail, 0 AS SortNo
+    FROM MES_WorkOrder W
+    WHERE W.WorkOrderNo = @WorkOrderNo
+    UNION ALL
+    SELECT P.StartedAt, P.ProcessName || ' 시작', P.EquipmentCode || ', 투입 ' || P.InputQty || '개', P.OpSeq
+    FROM MES_OperationProgress P
+    WHERE P.WorkOrderNo = @WorkOrderNo
+        AND P.StartedAt IS NOT NULL
+    UNION ALL
+    SELECT R.WorkedAt, P.ProcessName || ' 실적', '양품 ' || R.GoodQty || ', 불량 ' || R.DefectQty || ', ' || R.WorkerName, R.OpSeq + 1
+    FROM MES_Result R
+        INNER JOIN MES_OperationProgress P ON P.WorkOrderNo = R.WorkOrderNo AND P.OpSeq = R.OpSeq
+    WHERE R.WorkOrderNo = @WorkOrderNo
+    UNION ALL
+    SELECT D.StartedAt, '설비 비가동', D.EquipmentCode || ', ' || D.Reason, O.OpSeq
+    FROM MES_Downtime D
+        INNER JOIN MES_Operation O ON O.EquipmentCode = D.EquipmentCode
+            AND D.StartedAt >= O.StartedAt
+            AND D.StartedAt < COALESCE(O.EndedAt, datetime('now', 'localtime'))
+    WHERE O.WorkOrderNo = @WorkOrderNo
+    UNION ALL
+    SELECT W.CompletedAt, '작업지시 완료', '양품 ' || W.GoodQty || '개', 999
+    FROM MES_WorkOrder W
+    WHERE W.WorkOrderNo = @WorkOrderNo
+        AND W.CompletedAt IS NOT NULL
+) H
+ORDER BY H.EventTime, H.SortNo;
+            ]]>
+            <param id="@WorkOrderNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>MES</project>
+        <transaction>MES040</transaction>
+        <server>demo-equipment</server>
+        <use>Y</use>
+        <timeout>10</timeout>
+        <desc>설비 시뮬레이터 중개와 관리</desc>
+    </header>
+    <commands>
+        <request id="LA01" seq="0" use="Y" desc="전체 설비의 현재 상태">
+            <method>GET</method>
+            <path>/api/equipments</path>
+            <output type="Grid" path="" />
+        </request>
+        <request id="UA01" seq="0" use="Y" desc="설비 명령: start, stop, reset, alarm">
+            <method>POST</method>
+            <path>/api/equipments/{@EquipmentCode}/commands</path>
+            <body type="json">{ "Command": {#Command} }</body>
+            <output type="Form" path="" />
+            <param id="@EquipmentCode" type="String" length="20" value="NULL" required="true" />
+            <param id="@Command" type="String" length="10" value="NULL" required="true" />
+        </request>
+        <management id="GA01" seq="0" action="status" desc="API 서버 상태"><output type="Form" /></management>
+        <management id="UA02" seq="0" action="start" desc="API 서버 시작"><output type="Form" /></management>
+        <management id="UA03" seq="0" action="stop" desc="API 서버 중지"><output type="Form" /></management>
+    </commands>
+</mapper>
