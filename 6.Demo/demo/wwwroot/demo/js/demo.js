@@ -84,6 +84,11 @@ let $demo = {
             return workflow[1];
         }
 
+        const rule = text.match(/규칙 위반: ([^'\r\n]+)/);
+        if (rule) {
+            return rule[1];
+        }
+
         const exception = text.match(/InvalidOperationException: ([^\r\n]+)/);
         return exception ? exception[1] : (lines[0] || '요청을 처리하지 못했습니다. 서버 로그를 확인하세요.');
     },
