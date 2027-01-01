@@ -2,16 +2,16 @@
 let $acc = {
     storageKey: 'acc-actor',
 
-    async start(onReady) {
+    start(onReady) {
         const errorMessage = $demo.errorMessage;
         $demo.errorMessage = (errorText) => {
             const rules = [...String(errorText || '').matchAll(/규칙 위반: ([^;'\r\n]+)/g)].map((match) => match[1]);
             return rules.length > 0 ? rules.join('\n') : errorMessage(errorText);
         };
 
-        await $demo.start('acc', async () => {
+        $demo.start('acc', async () => {
             await $acc.loadActors();
-            onReady();
+            await onReady();
         });
     },
 
