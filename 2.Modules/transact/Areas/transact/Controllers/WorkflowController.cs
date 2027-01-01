@@ -556,71 +556,10 @@ namespace transact.Areas.transact.Controllers
                                     return LoggingAndReturn(response, transactionWorkID, "Y", transactionInfo);
                                 }
 
-                                if (transactionInfo.Authorize == true)
+                                if (transactionInfo.Authorize == true && TransactionAuthorization.IsAllowed(transactionInfo, bearerToken, request.Transaction.TransactionToken) == false)
                                 {
-                                    var isRoleYN = true;
-                                    if (transactionInfo.AuthorizeMethod == null || transactionInfo.AuthorizeMethod?.Contains("Role") == true)
-                                    {
-                                        if (transactionInfo.Roles != null && transactionInfo.Roles.Count > 0)
-                                        {
-                                            isRoleYN = false;
-                                            var transactionMinRoleValue = Role.User.GetRoleValue(transactionInfo.Roles, true);
-                                            foreach (var userRole in bearerToken.Policy.Roles)
-                                            {
-                                                if (Enum.TryParse<Role>(userRole, out var parsedUserRole) == true)
-                                                {
-                                                    var userRoleValue = (int)parsedUserRole;
-                                                    if (userRoleValue <= transactionMinRoleValue)
-                                                    {
-                                                        isRoleYN = true;
-                                                        break;
-                                                    }
-                                                }
-
-                                                if (isRoleYN == false && transactionInfo.Roles.Contains(userRole) == true)
-                                                {
-                                                    isRoleYN = true;
-                                                    break;
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    var isClaimYN = true;
-                                    if (transactionInfo.AuthorizeMethod == null || transactionInfo.AuthorizeMethod?.Contains("Policy") == true)
-                                    {
-                                        if (transactionInfo.Policys != null && transactionInfo.Policys.Count > 0)
-                                        {
-                                            isClaimYN = false;
-                                            foreach (var claim in bearerToken.Policy.Claims)
-                                            {
-                                                if (transactionInfo.Policys.ContainsKey(claim.Key) == true)
-                                                {
-                                                    var allowClaims = transactionInfo.Policys[claim.Key];
-                                                    if (allowClaims == null || allowClaims.IndexOf(claim.Value) > -1)
-                                                    {
-                                                        isClaimYN = true;
-                                                        break;
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    var isTransactionTokenYN = false;
-                                    if (transactionInfo.AuthorizeMethod == null || transactionInfo.AuthorizeMethod?.Contains("TransactionToken") == true)
-                                    {
-                                        if (!string.IsNullOrWhiteSpace(request.Transaction.TransactionToken) && transactionInfo.TransactionTokens?.Contains(request.Transaction.TransactionToken) == true)
-                                        {
-                                            isTransactionTokenYN = true;
-                                        }
-                                    }
-
-                                    if (isRoleYN == false && isClaimYN == false && isTransactionTokenYN == false)
-                                    {
-                                        response.ExceptionText = "BearerToken 역할 또는 정책 권한 확인 필요";
-                                        return LoggingAndReturn(response, transactionWorkID, "Y", transactionInfo);
-                                    }
+                                    response.ExceptionText = "BearerToken 역할 또는 정책 권한 확인 필요";
+                                    return LoggingAndReturn(response, transactionWorkID, "Y", transactionInfo);
                                 }
                             }
                             else
