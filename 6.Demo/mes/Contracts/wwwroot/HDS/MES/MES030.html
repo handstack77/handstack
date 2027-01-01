@@ -1,0 +1,156 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>생산 현장 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">MES &gt; 실행</div>
+                                <h2 class="page-title">생산 현장</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">작업일</h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <syn_barcalender id="calWorkDate" syn-events="['change', 'viewChange']" syn-options="{mode: 'day', yearRange: 1}"></syn_barcalender>
+                                            <div class="text-secondary mt-2"><span class="badge bg-blue-lt me-1">예정</span>끝나지 않은 작업이 있는 날<span class="badge bg-green-lt ms-3 me-1">완료</span>작업을 모두 끝낸 날</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">작업지시 <span id="lblOrderCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdOrder" syn-datafield="Order" syn-events="['rowClick']" syn-options="{editable: false, height: '200px', columns: [
+                                                ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 180, false, 'text', true, 'left'],
+                                                ['PlanQty', '계획 수량', 113, false, 'number', true, 'right'],
+                                                ['DueDate', '납기', 110, false, 'text', true, 'center'],
+                                                ['StatusName', '상태', 80, false, 'text', true, 'center'],
+                                                ['Progress', '공정 진행', 113, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divOrderEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">이 날짜에 확정한 작업이 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">표시가 있는 날짜를 선택하거나 작업지시 화면에서 일정을 확정하세요.</p>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnComplete" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-checks" aria-hidden="true"></i>작업지시 완료</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-8">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">공정 <span id="lblWorkOrderNo" class="text-secondary ms-2">작업지시를 선택하세요</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdOperation" syn-datafield="Operation" syn-events="['rowClick']" syn-options="{editable: false, height: '260px', columns: [
+                                                ['OpSeq', '순서', 74, false, 'text', true, 'center'],
+                                                ['ProcessName', '공정', 100, false, 'text', true, 'center'],
+                                                ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
+                                                ['StatusName', '상태', 80, false, 'text', true, 'center'],
+                                                ['PlanStart', '시작', 150, false, 'text', true, 'center'],
+                                                ['InputQty', '투입', 80, false, 'number', true, 'right'],
+                                                ['GoodQty', '양품', 80, false, 'number', true, 'right'],
+                                                ['DefectQty', '불량', 80, false, 'number', true, 'right'],
+                                                ['RemainQty', '남음', 80, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnStart" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-player-play" aria-hidden="true"></i>공정 시작</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-4">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">실적 등록 <span id="lblOperation" class="text-secondary ms-2">진행 중인 공정을 선택하세요</span></h3>
+                                        </div>
+                                        <input type="hidden" id="txtWorkOrderNo" syn-datafield="WorkOrderNo" syn-options="{editType: 'text', belongID: ['UD01', 'MD01', 'UW01']}">
+                                        <input type="hidden" id="txtOpSeq" syn-datafield="OpSeq" syn-options="{editType: 'text', belongID: ['UD01', 'MD01']}">
+                                        <div class="card-body">
+                                            <div class="row g-2">
+                                                <div class="col-12">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtGoodQty">양품</label>
+                                                        <input type="number" id="txtGoodQty" class="form-control" syn-datafield="GoodQty" syn-options="{editType: 'text', belongID: ['MD01']}" min="0" value="0">
+                                                    </div>
+                                                </div>
+                                                <div class="col-12">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtDefectQty">불량</label>
+                                                        <input type="number" id="txtDefectQty" class="form-control" syn-datafield="DefectQty" syn-options="{editType: 'text', belongID: ['MD01']}" min="0" value="0">
+                                                    </div>
+                                                </div>
+                                                <div class="col-12">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="ddlDefectCode">불량 원인</label>
+                                                        <select id="ddlDefectCode" class="form-select" syn-datafield="DefectCode" syn-options="{toSynControl: false, belongID: ['MD01']}"><option value="">없음</option><option value="SOLDER">납땜</option><option value="ASSEMBLY">조립</option><option value="FUNCTION">기능</option><option value="APPEARANCE">외관</option></select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtWorkerName">작업자</label>
+                                                        <input type="text" id="txtWorkerName" class="form-control" syn-datafield="WorkerName" syn-options="{editType: 'text', belongID: ['MD01']}" maxlength="50" value="김현장">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnResult" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>실적 등록</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

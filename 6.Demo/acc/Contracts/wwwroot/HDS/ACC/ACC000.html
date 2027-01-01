@@ -1,0 +1,168 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>회계 대시보드 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">회계 &gt; 대시보드</div>
+                                <h2 class="page-title">회계 대시보드</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <div class="input-group w:auto!">
+                                        <label class="col-form-label px-2" for="ddlActor">처리자</label>
+                                        <select id="ddlActor" class="form-select w:170!" syn-options="{toSynControl: false}"></select>
+                                        <button type="button" id="btnSignIn" class="btn bg-muted-lt">로그인</button>
+                                    </div>
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-deck row-cards">
+                                <div class="col-12 col-sm-6 col-xl-2">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">진행 중인 기간</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblOpenPeriod" class="h2 mb-0 me-2">0</div>
+                                                <div class="text-secondary"></div>
+                                            </div>
+                                            <div class="text-secondary">다음에 마감할 달</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xl-2">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">승인 대기</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblRequestedCount" class="h2 mb-0 me-2">0</div>
+                                                <div class="text-secondary">건</div>
+                                            </div>
+                                            <div class="text-secondary">승인을 요청한 전표</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xl-2">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">전표로 만들 문서</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblEventCount" class="h2 mb-0 me-2">0</div>
+                                                <div class="text-secondary">건</div>
+                                            </div>
+                                            <div class="text-secondary">ERP·MES 업무 이벤트</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xl-2">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">보통예금</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblCashAmount" class="h2 mb-0 me-2">0</div>
+                                                <div class="text-secondary">원</div>
+                                            </div>
+                                            <div class="text-secondary">승인 전표 기준</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xl-2">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">외상매출금</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblReceivableAmount" class="h2 mb-0 me-2">0</div>
+                                                <div class="text-secondary">원</div>
+                                            </div>
+                                            <div class="text-secondary">받을 돈</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xl-2">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">외상매입금</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblPayableAmount" class="h2 mb-0 me-2">0</div>
+                                                <div class="text-secondary">원</div>
+                                            </div>
+                                            <div class="text-secondary">줄 돈</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-6">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">승인 대기 전표 <span id="lblPendingCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdPending" syn-datafield="Pending" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '250px', columns: [
+                                                ['JournalNo', '전표 번호', 150, false, 'text', true, 'center'],
+                                                ['JournalDate', '전표일', 110, false, 'text', true, 'center'],
+                                                ['Description', '적요', 220, false, 'text', true, 'left'],
+                                                ['DebitTotal', '금액', 130, false, 'number', true, 'right'],
+                                                ['RequesterName', '요청자', 90, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divPendingEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">승인을 기다리는 전표가 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">전표·승인 화면에서 작성 중인 전표의 승인을 요청하세요.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-6">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">최근 6개월 손익</h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdProfit" syn-datafield="Profit" syn-options="{editable: false, height: '250px', columns: [
+                                                ['Period', '월', 90, false, 'text', true, 'center'],
+                                                ['StatusName', '상태', 80, false, 'text', true, 'center'],
+                                                ['SalesAmount', '매출액', 120, false, 'number', true, 'right'],
+                                                ['CostAmount', '매출원가', 120, false, 'number', true, 'right'],
+                                                ['ExpenseAmount', '판매비와관리비', 140, false, 'number', true, 'right'],
+                                                ['ProfitAmount', '영업이익', 120, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/acc/js/acc.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

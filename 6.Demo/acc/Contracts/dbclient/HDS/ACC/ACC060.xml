@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC060</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>수금과 지급</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="거래처별 채권·채무 잔액과 계좌">
+            <![CDATA[
+SELECT B.PartnerCode
+    , B.PartnerName
+    , B.PartnerType
+    , CASE B.PartnerType WHEN 'C' THEN '받을 돈' ELSE '줄 돈' END AS BalanceTypeName
+    , B.BalanceAmount
+    , B.PendingAmount
+    , B.BalanceAmount - B.PendingAmount AS AvailableAmount
+    , COALESCE(K.BankName, '') AS BankName
+    , COALESCE(K.AccountNumber, '') AS AccountNumber
+FROM ACC_PartnerBalance B
+    LEFT OUTER JOIN ACC_BankAccount K ON K.PartnerCode = B.PartnerCode
+WHERE (@PartnerType = '' OR B.PartnerType = @PartnerType)
+    AND (@Keyword = '' OR B.PartnerCode LIKE '%' || @Keyword || '%' OR B.PartnerName LIKE '%' || @Keyword || '%')
+ORDER BY B.PartnerType, B.PartnerCode;
+            ]]>
+            <param id="@PartnerType" type="String" length="1" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="잔액 이내일 때만 수금·지급 전표 작성. 같은 PaymentKey는 한 번만 저장">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'JV', strftime('%Y%m%d', @PaymentDate), 1
+FROM ACC_PartnerBalance B
+WHERE @Amount > 0
+    AND B.PartnerCode = @PartnerCode
+    AND @Amount <= B.BalanceAmount - B.PendingAmount
+    AND NOT EXISTS (SELECT 1 FROM ACC_Journal J WHERE J.JournalType = 'PAYMENT' AND J.SourceNo = @PaymentKey)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+INSERT INTO ACC_Journal (JournalNo, JournalDate, JournalType, Description, DebitTotal, CreditTotal, SourceNo)
+SELECT 'JV' || N.DocDate || '-' || printf('%03d', N.LastSeq)
+    , @PaymentDate
+    , 'PAYMENT'
+    , B.PartnerName || CASE B.PartnerType WHEN 'C' THEN ' 수금' ELSE ' 지급' END
+    , @Amount
+    , @Amount
+    , @PaymentKey
+FROM ACC_PartnerBalance B
+    INNER JOIN DMO_DocNo N ON N.DocType = 'JV' AND N.DocDate = strftime('%Y%m%d', @PaymentDate)
+WHERE @Amount > 0
+    AND B.PartnerCode = @PartnerCode
+    AND @Amount <= B.BalanceAmount - B.PendingAmount
+    AND NOT EXISTS (SELECT 1 FROM ACC_Journal J WHERE J.JournalType = 'PAYMENT' AND J.SourceNo = @PaymentKey);
+
+INSERT INTO ACC_JournalLine (JournalNo, LineNo, AccountCode, PartnerCode, Debit, Credit)
+SELECT J.JournalNo
+    , V.column1
+    , CASE V.column1 WHEN 1 THEN CASE P.PartnerType WHEN 'C' THEN '1020' ELSE '2510' END ELSE CASE P.PartnerType WHEN 'C' THEN '1080' ELSE '1020' END END
+    , CASE WHEN (V.column1 = 1 AND P.PartnerType = 'V') OR (V.column1 = 2 AND P.PartnerType = 'C') THEN P.PartnerCode ELSE '' END
+    , CASE V.column1 WHEN 1 THEN J.DebitTotal ELSE 0 END
+    , CASE V.column1 WHEN 2 THEN J.CreditTotal ELSE 0 END
+FROM ACC_Journal J
+    INNER JOIN DMO_Partner P ON P.PartnerCode = @PartnerCode
+    CROSS JOIN (VALUES (1), (2)) V
+WHERE J.JournalType = 'PAYMENT'
+    AND J.SourceNo = @PaymentKey
+    AND NOT EXISTS (SELECT 1 FROM ACC_JournalLine L WHERE L.JournalNo = J.JournalNo);
+
+SELECT J.JournalNo
+    , J.DebitTotal AS Amount
+FROM ACC_Journal J
+WHERE J.JournalType = 'PAYMENT'
+    AND J.SourceNo = @PaymentKey;
+            ]]>
+            <param id="@PartnerCode" type="String" length="20" value="" />
+            <param id="@PaymentDate" type="String" length="10" value="" />
+            <param id="@Amount" type="Int64" length="-1" value="0" />
+            <param id="@PaymentKey" type="String" length="50" value="" />
+        </statement>
+    </commands>
+</mapper>

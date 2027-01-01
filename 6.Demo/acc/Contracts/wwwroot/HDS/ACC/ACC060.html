@@ -1,0 +1,121 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>수금과 지급 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">회계 &gt; 자금</div>
+                                <h2 class="page-title">수금과 지급</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <div class="input-group w:auto!">
+                                        <label class="col-form-label px-2" for="ddlActor">처리자</label>
+                                        <select id="ddlActor" class="form-select w:170!" syn-options="{toSynControl: false}"></select>
+                                        <button type="button" id="btnSignIn" class="btn bg-muted-lt">로그인</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-body">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-12 col-md-6 col-xl-3">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="txtKeyword">거래처</label>
+                                                <input type="text" id="txtKeyword" class="form-control" maxlength="50" placeholder="코드 또는 이름" syn-datafield="Keyword" syn-options="{editType: 'text', belongID: ['LD01']}">
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6 col-xl-3">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="ddlPartnerType">구분</label>
+                                                <select id="ddlPartnerType" class="form-select" syn-datafield="PartnerType" syn-options="{toSynControl: false, belongID: ['LD01']}">
+                                                    <option value="">전체</option>
+                                                    <option value="C">고객</option>
+                                                    <option value="V">공급사</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col text-end">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">거래처별 잔액 <span id="lblBalanceCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdBalance" syn-datafield="Balance" syn-events="['rowClick']" syn-options="{editable: false, height: '320px', columns: [
+                                        ['PartnerCode', '거래처 코드', 126, false, 'text', true, 'center'],
+                                        ['PartnerName', '거래처명', 160, false, 'text', true, 'left'],
+                                        ['BalanceTypeName', '구분', 90, false, 'text', true, 'center'],
+                                        ['BalanceAmount', '잔액', 140, false, 'number', true, 'right'],
+                                        ['PendingAmount', '승인 전 처리액', 140, false, 'number', true, 'right'],
+                                        ['AvailableAmount', '처리 가능 잔액', 140, false, 'number', true, 'right'],
+                                        ['BankName', '은행', 110, false, 'text', true, 'center'],
+                                        ['AccountNumber', '계좌 번호', 180, false, 'text', true, 'center']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divBalanceEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">조회된 거래처가 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">검색 조건을 바꿔 다시 조회하세요.</p>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">수금·지급 등록 <span id="lblPartner" class="text-secondary ms-2">거래처를 선택하세요</span></h3>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row align-items-center">
+                                        <label class="col-2 col-form-label required" for="dtpPaymentDate">처리일</label>
+                                        <div class="col-4"><div class="input-group"><syn_datepicker id="dtpPaymentDate" syn-options="{value: 'now'}"></syn_datepicker></div></div>
+                                        <label class="col-2 col-form-label px-2 required" for="txtAmount">금액</label>
+                                        <div class="col-4"><input type="text" id="txtAmount" class="form-control text-end" inputmode="numeric" maxlength="15" syn-options="{editType: 'text'}"></div>
+                                    </div>
+                                </div>
+                                <div class="card-footer text-end p-2">
+                                    <div class="btn-list justify-content-end">
+                                        <button type="button" id="btnPay" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-cash" aria-hidden="true"></i>전표 작성</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/acc/js/acc.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

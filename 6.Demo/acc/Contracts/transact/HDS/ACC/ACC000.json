@@ -1,0 +1,266 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "ACC",
+    "TransactionID": "ACC000",
+    "Comment": "회계 대시보드, 처리자 확인, 표본 데이터 초기화",
+    "Services": [
+        {
+            "ServiceID": "GD00",
+            "Comment": "회계 테이블 준비 여부. 모든 회계 화면이 처음에 호출",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "AccessScreenID": [
+                "ACC000",
+                "ACC010",
+                "ACC011",
+                "ACC020",
+                "ACC021",
+                "ACC030",
+                "ACC040",
+                "ACC050",
+                "ACC060",
+                "DMO000"
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "ZD01",
+            "Comment": "회계 테이블을 지우고 표본 데이터로 다시 생성. ZW01만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "ZW01",
+            "Comment": "공통 기준정보 준비, 회계 초기화, 결과 확인을 순서대로 실행하는 워크플로",
+            "Authorize": true,
+            "Roles": [
+                "AccManager"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccManager"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "AccessScreenID": [
+                "ACC000",
+                "DMO000"
+            ],
+            "WorkflowSteps": [
+                {
+                    "StepID": "common",
+                    "CommandType": "D",
+                    "TransactionProjectID": "DMO",
+                    "TransactionID": "DMO000",
+                    "ServiceID": "ZD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "reset",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC000",
+                    "ServiceID": "ZD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "ready",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC000",
+                    "ServiceID": "GD00",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ReadyYN"
+                            },
+                            "Message": "회계 표본 데이터를 준비하지 못했습니다. 서버 로그를 확인하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD01",
+            "Comment": "지표, 승인 대기 전표, 월별 손익",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD02",
+            "Comment": "화면에서 선택할 회계 담당자",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "AccessScreenID": [
+                "ACC000",
+                "ACC010",
+                "ACC011",
+                "ACC020",
+                "ACC021",
+                "ACC030",
+                "ACC040",
+                "ACC050",
+                "ACC060"
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GF01",
+            "Comment": "처리자 확인. 로그인 토큰의 사용자를 우선하는 C# 함수",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "F",
+            "TransactionScope": false,
+            "AccessScreenID": [
+                "ACC000",
+                "ACC010",
+                "ACC011",
+                "ACC020",
+                "ACC021",
+                "ACC030",
+                "ACC040",
+                "ACC050",
+                "ACC060"
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

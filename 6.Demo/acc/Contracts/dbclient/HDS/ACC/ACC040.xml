@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC040</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>월 마감</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="회계 기간과 마감 전 확인할 건수">
+            <![CDATA[
+SELECT M.Period
+    , M.Status
+    , M.OpeningYN
+    , CASE M.Status WHEN 'OPEN' THEN '진행' WHEN 'CLOSING' THEN '마감 중' ELSE '마감' END AS StatusName
+    , (SELECT COUNT(*) FROM ACC_Journal J WHERE J.Period = M.Period AND J.Status = 'POSTED') AS PostedCount
+    , (SELECT COUNT(*) FROM ACC_Journal J WHERE J.Period = M.Period AND J.Status <> 'POSTED') AS UnpostedCount
+    , (SELECT COUNT(*) FROM ACC_EventCandidate C WHERE substr(C.JournalDate, 1, 7) = M.Period) AS EventCount
+    , COALESCE(U.UserName, '') AS ActorName
+    , COALESCE(M.ClosedAt, '') AS ClosedAt
+FROM ACC_Period M
+    LEFT OUTER JOIN ACC_User U ON U.UserID = M.ActorID
+ORDER BY M.Period DESC;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="기간 처리 이력">
+            <![CDATA[
+SELECT G.LoggedAt
+    , G.ActionName
+    , COALESCE(U.UserName, G.ActorID) AS ActorName
+    , G.Detail
+FROM ACC_AuditLog G
+    LEFT OUTER JOIN ACC_User U ON U.UserID = G.ActorID
+WHERE G.TargetType = 'PERIOD'
+    AND G.TargetNo = @Period
+ORDER BY G.LogID DESC;
+            ]]>
+            <param id="@Period" type="String" length="7" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="1단계: 기간을 잠그고 점검 결과 반환">
+            <![CDATA[
+UPDATE ACC_Period
+SET Status = 'CLOSING'
+    , CloseKey = @CloseKey
+    , ActorID = @ActorID
+    , Reason = ''
+WHERE Period = @Period
+    AND Status = 'OPEN'
+    AND EXISTS (SELECT 1 FROM ACC_User WHERE UserID = @ActorID AND RoleName = 'AccManager');
+
+SELECT @Period AS Period
+    , CASE WHEN EXISTS (SELECT 1 FROM ACC_User U WHERE U.UserID = @ActorID AND U.RoleName = 'AccManager') THEN 'Y' ELSE 'N' END AS ManagerYN
+    , CASE WHEN EXISTS (SELECT 1 FROM ACC_Period M WHERE M.Period = @Period AND M.Status = 'CLOSING' AND M.CloseKey = @CloseKey) THEN 'Y' ELSE 'N' END AS LockedYN
+    , (SELECT COUNT(*) FROM ACC_Period M WHERE M.Period < @Period AND M.Status <> 'CLOSED') AS PriorOpenCount
+    , (SELECT COUNT(*) FROM ACC_Journal J WHERE J.Period = @Period AND J.Status <> 'POSTED') AS UnpostedCount
+    , (SELECT COUNT(*) FROM ACC_EventCandidate C WHERE substr(C.JournalDate, 1, 7) = @Period) AS EventCount;
+            ]]>
+            <param id="@Period" type="String" length="7" value="" />
+            <param id="@ActorID" type="String" length="50" value="" />
+            <param id="@CloseKey" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="2단계: 계정별 잔액을 계산해 저장하고 합계 반환">
+            <![CDATA[
+DELETE FROM ACC_Balance
+WHERE Period = @Period
+    AND EXISTS (SELECT 1 FROM ACC_Period WHERE Period = @Period AND Status = 'CLOSING' AND CloseKey = @CloseKey);
+
+INSERT INTO ACC_Balance (Period, AccountCode, OpeningBalance, Debit, Credit, ClosingBalance)
+SELECT T.Period, T.AccountCode, T.OpeningBalance, T.Debit, T.Credit, T.OpeningBalance + T.Debit - T.Credit
+FROM ACC_TrialBalance T
+    INNER JOIN ACC_Period M ON M.Period = T.Period
+WHERE T.Period = @Period
+    AND M.Status = 'CLOSING'
+    AND M.CloseKey = @CloseKey;
+
+SELECT B.Period
+    , COUNT(*) AS AccountCount
+    , SUM(B.Debit) AS DebitTotal
+    , SUM(B.Credit) AS CreditTotal
+    , SUM(B.ClosingBalance) AS DifferenceAmount
+FROM ACC_Balance B
+WHERE B.Period = @Period
+GROUP BY B.Period;
+            ]]>
+            <param id="@Period" type="String" length="7" value="" />
+            <param id="@CloseKey" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="UD03" seq="0" use="Y" timeout="0" desc="3단계: 마감 확정">
+            <![CDATA[
+UPDATE ACC_Period
+SET Status = 'CLOSED'
+    , ClosedAt = datetime('now', 'localtime')
+WHERE Period = @Period
+    AND Status = 'CLOSING'
+    AND CloseKey = @CloseKey;
+
+SELECT M.Period, M.Status, M.ClosedAt
+FROM ACC_Period M
+WHERE M.Period = @Period;
+            ]]>
+            <param id="@Period" type="String" length="7" value="" />
+            <param id="@CloseKey" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="UD09" seq="0" use="Y" timeout="0" desc="검증에 실패한 마감의 잠금 해제. 같은 요청이 잠근 기간만 대상">
+            <![CDATA[
+UPDATE ACC_Period
+SET Status = 'OPEN'
+    , CloseKey = ''
+    , Reason = substr(replace(replace(substr(@ExceptionText, max(instr(@ExceptionText, '규칙 위반: '), 1)), '규칙 위반: ', ''), '''', ''), 1, 500)
+WHERE Status = 'CLOSING'
+    AND CloseKey <> ''
+    AND CloseKey = (
+        SELECT json_extract(F.value, '$.value')
+        FROM json_each(@TransactionRequest, '$.payLoad.dataMapSet[0]') F
+        WHERE json_extract(F.value, '$.id') = 'CloseKey');
+            ]]>
+            <param id="@TransactionRequest" type="String" length="-1" value="" />
+            <param id="@ExceptionText" type="String" length="-1" value="" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="마감 취소 점검">
+            <![CDATA[
+SELECT @Period AS Period
+    , COALESCE(M.Status, '') AS Status
+    , CASE WHEN EXISTS (SELECT 1 FROM ACC_User U WHERE U.UserID = @ActorID AND U.RoleName = 'AccManager') THEN 'Y' ELSE 'N' END AS ManagerYN
+    , COALESCE(M.OpeningYN, 'N') AS OpeningYN
+    , CASE WHEN EXISTS (SELECT 1 FROM ACC_Period N WHERE N.Period > @Period AND N.Status = 'CLOSED') THEN 'N' ELSE 'Y' END AS LastYN
+FROM (SELECT 1) B
+    LEFT OUTER JOIN ACC_Period M ON M.Period = @Period;
+            ]]>
+            <param id="@Period" type="String" length="7" value="" />
+            <param id="@ActorID" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="UD04" seq="0" use="Y" timeout="0" desc="마감 취소와 저장한 잔액 삭제. 중단된 마감도 해제">
+            <![CDATA[
+UPDATE ACC_Period
+SET Status = 'OPEN'
+    , CloseKey = ''
+    , ActorID = @ActorID
+    , Reason = @Reason
+    , ClosedAt = NULL
+WHERE Period = @Period
+    AND Status IN ('CLOSED', 'CLOSING')
+    AND EXISTS (SELECT 1 FROM ACC_User WHERE UserID = @ActorID AND RoleName = 'AccManager');
+
+DELETE FROM ACC_Balance
+WHERE Period = @Period
+    AND EXISTS (SELECT 1 FROM ACC_Period WHERE Period = @Period AND Status = 'OPEN');
+            ]]>
+            <param id="@Period" type="String" length="7" value="" />
+            <param id="@ActorID" type="String" length="50" value="" />
+            <param id="@Reason" type="String" length="200" value="" />
+        </statement>
+    </commands>
+</mapper>

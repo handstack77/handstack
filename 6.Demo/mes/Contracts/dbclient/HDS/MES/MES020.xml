@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>MES</project>
+        <transaction>MES020</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>작업지시와 일정 계획</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="작업지시를 만들지 않은 생산 요청">
+            <![CDATA[
+SELECT 0 AS SelectYN
+    , D.DemandID
+    , D.DocNo
+    , CASE WHEN D.SourceEventID IS NULL THEN '표본' ELSE 'ERP 수주' END AS SourceName
+    , D.ItemCode
+    , I.ItemName
+    , D.Qty
+    , D.DueDate
+FROM MES_Demand D
+    INNER JOIN DMO_Item I ON I.ItemCode = D.ItemCode
+WHERE D.Status = 'OPEN'
+ORDER BY D.DueDate, D.DemandID;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="작업지시 목록">
+            <![CDATA[
+SELECT W.WorkOrderNo
+    , W.ItemCode
+    , I.ItemName
+    , W.PlanQty
+    , W.DueDate
+    , W.Priority
+    , CASE W.Priority WHEN 1 THEN '긴급' WHEN 2 THEN '보통' ELSE '낮음' END AS PriorityName
+    , W.Status
+    , CASE W.Status WHEN 'PLANNED' THEN '계획' WHEN 'RELEASED' THEN '확정' WHEN 'RUNNING' THEN '진행' WHEN 'COMPLETED' THEN '완료' ELSE '취소' END AS StatusName
+    , (SELECT MAX(O.PlanEnd) FROM MES_Operation O WHERE O.WorkOrderNo = W.WorkOrderNo) AS PlanEnd
+    , W.Remark
+FROM MES_WorkOrder W
+    INNER JOIN DMO_Item I ON I.ItemCode = W.ItemCode
+WHERE (@Status = '' OR W.Status = @Status OR (@Status = 'OPEN' AND W.Status IN ('PLANNED', 'RELEASED', 'RUNNING')))
+ORDER BY W.WorkOrderNo DESC
+LIMIT 200;
+            ]]>
+            <param id="@Status" type="String" length="10" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="ERP 수주 이벤트를 생산 요청으로 가져오기">
+            <![CDATA[
+INSERT OR IGNORE INTO MES_Demand (SourceEventID, DocNo, LineNo, ItemCode, Qty, DueDate)
+SELECT E.EventID, E.DocNo, E.LineNo, E.ItemCode, E.Qty, E.EventDate
+FROM DMO_Event E
+WHERE E.EventType = 'SALES_CONFIRMED'
+    AND EXISTS (SELECT 1 FROM MES_Routing R WHERE R.ItemCode = E.ItemCode)
+    AND NOT EXISTS (
+        SELECT 1
+        FROM DMO_Event C
+        WHERE C.EventType IN ('SALES_CANCELED', 'SALES_SHIPPED')
+            AND C.DocNo = E.DocNo
+            AND C.LineNo = E.LineNo);
+
+UPDATE MES_Demand
+SET Status = 'CLOSED'
+WHERE Status = 'OPEN'
+    AND SourceEventID IS NOT NULL
+    AND EXISTS (
+        SELECT 1
+        FROM DMO_Event C
+        WHERE C.EventType IN ('SALES_CANCELED', 'SALES_SHIPPED')
+            AND C.DocNo = MES_Demand.DocNo
+            AND C.LineNo = MES_Demand.LineNo);
+
+SELECT COUNT(*) AS OpenCount
+FROM MES_Demand
+WHERE Status = 'OPEN';
+            ]]>
+        </statement>
+
+        <statement id="MD02" seq="0" use="Y" timeout="0" desc="선택한 생산 요청 한 행마다 작업지시 등록">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'WO', strftime('%Y%m%d', 'now', 'localtime'), 1
+FROM MES_Demand D
+WHERE D.DemandID = @DemandID
+    AND D.Status = 'OPEN'
+    AND @SelectYN IN ('1', 'true', 'True')
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+INSERT INTO MES_WorkOrder (WorkOrderNo, ItemCode, PlanQty, DueDate, Remark, CreatedAt)
+SELECT 'WO' || N.DocDate || '-' || printf('%03d', N.LastSeq), D.ItemCode, D.Qty, D.DueDate, D.DocNo, datetime('now', 'localtime')
+FROM MES_Demand D
+    INNER JOIN DMO_DocNo N ON N.DocType = 'WO' AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime')
+WHERE D.DemandID = @DemandID
+    AND D.Status = 'OPEN'
+    AND @SelectYN IN ('1', 'true', 'True');
+
+UPDATE MES_Demand
+SET Status = 'ORDERED'
+    , WorkOrderNo = (SELECT 'WO' || N.DocDate || '-' || printf('%03d', N.LastSeq) FROM DMO_DocNo N WHERE N.DocType = 'WO' AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime'))
+WHERE DemandID = @DemandID
+    AND Status = 'OPEN'
+    AND @SelectYN IN ('1', 'true', 'True');
+            ]]>
+            <param id="@SelectYN" type="String" length="5" value="" />
+            <param id="@DemandID" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="MD03" seq="0" use="Y" timeout="0" desc="작업지시 직접 등록">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'WO', strftime('%Y%m%d', 'now', 'localtime'), 1
+WHERE 1 = 1
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+INSERT INTO MES_WorkOrder (WorkOrderNo, ItemCode, PlanQty, DueDate, Priority, Remark, CreatedAt)
+SELECT 'WO' || N.DocDate || '-' || printf('%03d', N.LastSeq), @ItemCode, @PlanQty, @DueDate, @Priority, @Remark, datetime('now', 'localtime')
+FROM DMO_DocNo N
+WHERE N.DocType = 'WO'
+    AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime');
+
+SELECT W.WorkOrderNo, W.Status
+FROM MES_WorkOrder W
+WHERE W.rowid = last_insert_rowid();
+            ]]>
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@PlanQty" type="Int64" length="-1" value="0" />
+            <param id="@DueDate" type="String" length="10" value="" />
+            <param id="@Priority" type="Int64" length="-1" value="0" />
+            <param id="@Remark" type="String" length="200" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="시작하지 않은 작업지시 취소">
+            <![CDATA[
+UPDATE MES_WorkOrder
+SET Status = 'CANCELED'
+WHERE WorkOrderNo = @WorkOrderNo;
+
+UPDATE MES_Operation
+SET EquipmentCode = NULL
+    , PlanStart = NULL
+    , PlanEnd = NULL
+WHERE WorkOrderNo = @WorkOrderNo;
+
+UPDATE MES_Demand
+SET Status = 'OPEN'
+    , WorkOrderNo = NULL
+WHERE WorkOrderNo = @WorkOrderNo;
+            ]]>
+            <param id="@WorkOrderNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD04" seq="0" use="Y" timeout="0" desc="제안한 일정 JSON을 저장하고 모든 공정에 일정이 있는 작업지시를 확정">
+            <![CDATA[
+UPDATE MES_Operation
+SET EquipmentCode = NULL
+    , PlanStart = NULL
+    , PlanEnd = NULL
+WHERE json_array_length(@ScheduleJson) > 0
+    AND Status = 'WAIT'
+    AND WorkOrderNo IN (SELECT W.WorkOrderNo FROM MES_WorkOrder W WHERE W.Status IN ('PLANNED', 'RELEASED', 'RUNNING'));
+
+UPDATE MES_Operation
+SET EquipmentCode = json_extract(S.value, '$.EquipmentCode')
+    , PlanStart = json_extract(S.value, '$.PlanStart')
+    , PlanEnd = json_extract(S.value, '$.PlanEnd')
+FROM json_each(@ScheduleJson) S
+WHERE MES_Operation.WorkOrderNo = json_extract(S.value, '$.WorkOrderNo')
+    AND MES_Operation.OpSeq = json_extract(S.value, '$.OpSeq')
+    AND MES_Operation.Status = 'WAIT'
+    AND MES_Operation.WorkOrderNo IN (SELECT W.WorkOrderNo FROM MES_WorkOrder W WHERE W.Status IN ('PLANNED', 'RELEASED', 'RUNNING'));
+
+UPDATE MES_WorkOrder
+SET Status = CASE WHEN EXISTS (SELECT 1 FROM MES_Operation O WHERE O.WorkOrderNo = MES_WorkOrder.WorkOrderNo AND O.PlanStart IS NULL) THEN 'PLANNED' ELSE 'RELEASED' END
+WHERE Status IN ('PLANNED', 'RELEASED')
+    AND Status <> CASE WHEN EXISTS (SELECT 1 FROM MES_Operation O WHERE O.WorkOrderNo = MES_WorkOrder.WorkOrderNo AND O.PlanStart IS NULL) THEN 'PLANNED' ELSE 'RELEASED' END;
+
+SELECT COUNT(*) AS ReleasedCount
+FROM MES_WorkOrder
+WHERE Status = 'RELEASED';
+            ]]>
+            <param id="@ScheduleJson" type="String" length="-1" value="[]" />
+        </statement>
+    </commands>
+</mapper>

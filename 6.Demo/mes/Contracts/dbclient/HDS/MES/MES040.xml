@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>MES</project>
+        <transaction>MES040</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>설비 상태 저장과 종합효율</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="마지막으로 수집한 설비 상태와 비가동 이력">
+            <![CDATA[
+SELECT E.EquipmentCode
+    , E.EquipmentName
+    , P.ProcessName
+    , E.Status
+    , CASE E.Status WHEN 'RUN' THEN '가동' WHEN 'ALARM' THEN '알람' ELSE '대기' END AS StatusName
+    , E.Temperature
+    , E.Vibration
+    , E.CycleCount
+    , E.AlarmMessage
+    , E.CollectedAt
+FROM MES_Equipment E
+    INNER JOIN MES_Process P ON P.ProcessCode = E.ProcessCode
+ORDER BY P.SortNo, E.EquipmentCode;
+
+SELECT D.EquipmentCode
+    , D.Reason
+    , D.StartedAt
+    , COALESCE(D.EndedAt, '진행 중') AS EndedAt
+    , CAST(ROUND((julianday(COALESCE(D.EndedAt, datetime('now', 'localtime'))) - julianday(D.StartedAt)) * 1440) AS INTEGER) AS DownMinutes
+FROM MES_Downtime D
+ORDER BY D.DowntimeID DESC
+LIMIT 50;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="최근 7일 완료 공정으로 계산한 설비 종합효율">
+            <![CDATA[
+WITH Work AS (
+    SELECT O.EquipmentCode
+        , SUM(julianday(O.EndedAt) - julianday(O.StartedAt)) * 1440 AS LoadMinutes
+        , SUM(R.SetupMinutes + (O.GoodQty + O.DefectQty) * R.CycleSeconds / 60.0) AS StandardMinutes
+        , SUM(O.GoodQty) AS GoodQty
+        , SUM(O.GoodQty + O.DefectQty) AS TotalQty
+    FROM MES_Operation O
+        INNER JOIN MES_WorkOrder W ON W.WorkOrderNo = O.WorkOrderNo
+        INNER JOIN MES_Routing R ON R.ItemCode = W.ItemCode AND R.OpSeq = O.OpSeq
+    WHERE O.Status = 'DONE'
+        AND O.EndedAt > O.StartedAt
+        AND O.EndedAt >= date('now', 'localtime', '-6 day')
+    GROUP BY O.EquipmentCode
+), Down AS (
+    SELECT O.EquipmentCode
+        , SUM(julianday(MIN(D.EndedAt, O.EndedAt)) - julianday(MAX(D.StartedAt, O.StartedAt))) * 1440 AS DownMinutes
+    FROM MES_Downtime D
+        INNER JOIN MES_Operation O ON O.EquipmentCode = D.EquipmentCode
+            AND O.Status = 'DONE'
+            AND O.StartedAt < D.EndedAt
+            AND O.EndedAt > D.StartedAt
+    WHERE O.EndedAt >= date('now', 'localtime', '-6 day')
+    GROUP BY O.EquipmentCode
+), Rate AS (
+    SELECT W.EquipmentCode
+        , W.LoadMinutes
+        , COALESCE(D.DownMinutes, 0) AS DownMinutes
+        , (W.LoadMinutes - COALESCE(D.DownMinutes, 0)) / W.LoadMinutes AS Availability
+        , MIN(1.0, W.StandardMinutes / NULLIF(W.LoadMinutes - COALESCE(D.DownMinutes, 0), 0)) AS Performance
+        , W.GoodQty * 1.0 / NULLIF(W.TotalQty, 0) AS Quality
+    FROM Work W
+        LEFT OUTER JOIN Down D ON D.EquipmentCode = W.EquipmentCode
+)
+SELECT R.EquipmentCode
+    , CAST(ROUND(R.LoadMinutes) AS INTEGER) AS LoadMinutes
+    , CAST(ROUND(R.DownMinutes) AS INTEGER) AS DownMinutes
+    , ROUND(R.Availability * 100, 1) AS AvailabilityRate
+    , ROUND(R.Performance * 100, 1) AS PerformanceRate
+    , ROUND(R.Quality * 100, 1) AS QualityRate
+    , ROUND(R.Availability * R.Performance * R.Quality * 100, 1) AS OeeRate
+FROM Rate R
+ORDER BY R.EquipmentCode;
+            ]]>
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="API 서버에서 받은 설비 상태 JSON 저장">
+            <![CDATA[
+INSERT OR IGNORE INTO MES_EquipmentLog (EquipmentCode, Status, Temperature, Vibration, CycleCount, AlarmMessage, CollectedAt)
+SELECT json_extract(T.value, '$.EquipmentCode')
+    , json_extract(T.value, '$.Status')
+    , json_extract(T.value, '$.Temperature')
+    , json_extract(T.value, '$.Vibration')
+    , json_extract(T.value, '$.CycleCount')
+    , COALESCE(json_extract(T.value, '$.AlarmMessage'), '')
+    , json_extract(T.value, '$.CollectedAt')
+FROM json_each(@TelemetryJson) T
+WHERE json_extract(T.value, '$.EquipmentCode') IN (SELECT E.EquipmentCode FROM MES_Equipment E);
+
+SELECT COUNT(*) AS SavedCount
+    , MAX(L.CollectedAt) AS CollectedAt
+FROM MES_EquipmentLog L
+WHERE L.CollectedAt = (SELECT MAX(X.CollectedAt) FROM MES_EquipmentLog X);
+            ]]>
+            <param id="@TelemetryJson" type="String" length="-1" value="" />
+        </statement>
+    </commands>
+</mapper>

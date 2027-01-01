@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC021</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>전표 등록</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="사용 중인 거래처">
+            <![CDATA[
+SELECT P.PartnerCode, P.PartnerName
+FROM DMO_Partner P
+WHERE P.UseYN = 'Y'
+ORDER BY P.PartnerCode;
+            ]]>
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="전표 기본 정보와 분개">
+            <![CDATA[
+SELECT J.JournalNo
+    , J.JournalDate
+    , J.Description
+    , J.Status
+    , J.RejectReason
+FROM ACC_Journal J
+WHERE J.JournalNo = @JournalNo;
+
+SELECT L.LineNo
+    , L.AccountCode
+    , A.AccountName
+    , L.PartnerCode
+    , L.Debit
+    , L.Credit
+    , L.Remark
+FROM ACC_JournalLine L
+    INNER JOIN ACC_Account A ON A.AccountCode = L.AccountCode
+WHERE L.JournalNo = @JournalNo
+ORDER BY L.LineNo;
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="신규이면 번호를 채번하고 기본 정보 저장">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'JV', strftime('%Y%m%d', @JournalDate), 1
+WHERE @JournalNo = ''
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+INSERT INTO ACC_Journal (JournalNo, JournalDate, Description)
+SELECT 'JV' || N.DocDate || '-' || printf('%03d', N.LastSeq), @JournalDate, trim(@Description)
+FROM DMO_DocNo N
+WHERE @JournalNo = ''
+    AND N.DocType = 'JV'
+    AND N.DocDate = strftime('%Y%m%d', @JournalDate);
+
+UPDATE ACC_Journal
+SET JournalDate = @JournalDate
+    , Description = trim(@Description)
+WHERE JournalNo = @JournalNo;
+
+SELECT CASE WHEN @JournalNo <> '' THEN @JournalNo ELSE 'JV' || N.DocDate || '-' || printf('%03d', N.LastSeq) END AS JournalNo
+FROM (SELECT 1) B
+    LEFT OUTER JOIN DMO_DocNo N ON N.DocType = 'JV' AND N.DocDate = strftime('%Y%m%d', @JournalDate);
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+            <param id="@JournalDate" type="String" length="10" value="" />
+            <param id="@Description" type="String" length="200" value="" />
+        </statement>
+
+        <statement id="MD01" seq="1" use="Y" timeout="0" desc="Flag에 따라 분개를 등록, 수정, 삭제. 빈 행은 키 값으로 제외">
+            <![CDATA[
+DELETE FROM ACC_JournalLine
+WHERE JournalNo = @JournalNo
+    AND LineNo = @LineNo
+    AND @Flag = 'D';
+
+INSERT INTO ACC_JournalLine (JournalNo, LineNo, AccountCode, PartnerCode, Debit, Credit, Remark)
+SELECT @JournalNo, @LineNo, @AccountCode, @PartnerCode, @Debit, @Credit, @Remark
+WHERE @Flag <> 'D'
+    AND @LineNo > 0
+ON CONFLICT (JournalNo, LineNo) DO UPDATE
+SET AccountCode = excluded.AccountCode
+    , PartnerCode = excluded.PartnerCode
+    , Debit = excluded.Debit
+    , Credit = excluded.Credit
+    , Remark = excluded.Remark;
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@JournalNo" type="String" length="20" value="" />
+            <param id="@LineNo" type="Int64" length="-1" value="0" />
+            <param id="@AccountCode" type="String" length="4" value="" />
+            <param id="@PartnerCode" type="String" length="20" value="" />
+            <param id="@Debit" type="Int64" length="-1" value="0" />
+            <param id="@Credit" type="Int64" length="-1" value="0" />
+            <param id="@Remark" type="String" length="200" value="" />
+        </statement>
+
+        <statement id="MD01" seq="2" use="Y" timeout="0" desc="저장된 분개로 차변과 대변 합계 계산">
+            <![CDATA[
+UPDATE ACC_Journal
+SET DebitTotal = COALESCE((SELECT SUM(L.Debit) FROM ACC_JournalLine L WHERE L.JournalNo = @JournalNo), 0)
+    , CreditTotal = COALESCE((SELECT SUM(L.Credit) FROM ACC_JournalLine L WHERE L.JournalNo = @JournalNo), 0)
+WHERE JournalNo = @JournalNo;
+
+SELECT J.JournalNo, J.Status, J.DebitTotal, J.CreditTotal
+FROM ACC_Journal J
+WHERE J.JournalNo = @JournalNo;
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>
