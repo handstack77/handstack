@@ -3148,7 +3148,7 @@ TransactionException:
                                         }
 
                                         var keyString = "";
-                                        commandText = DatabaseMapper.RecursiveParameters(commandText.ToStringSafe(), adHocParameters, keyString);
+                                        commandText = DatabaseMapper.RecursiveParameters(commandText.ToStringSafe(), adHocParameters, keyString, businessConnectionInfo.Item2);
 
                                         using (var businessDatabase = new DatabaseFactory(businessConnectionInfo.Item1, businessConnectionInfo.Item2))
                                         {
