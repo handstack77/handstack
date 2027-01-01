@@ -82,13 +82,22 @@ let $WMS010 = {
         },
 
         btnAdjust_click() {
+            const locationCode = syn.$l.get('txtLocationCode').value.trim().toUpperCase();
+            const lotNo = syn.$l.get('txtLotNo').value.trim().toUpperCase();
+            if (locationCode == '' || lotNo == '') {
+                syn.$w.alert('실사할 로케이션과 로트 번호를 입력하세요');
+                return;
+            }
+
             const countedQty = syn.$l.get('txtCountedQty').value;
             if (countedQty == '' || Number.isInteger(Number(countedQty)) == false || Number(countedQty) < 0) {
                 syn.$w.alert('실사 수량은 0 이상의 정수로 입력하세요');
                 return;
             }
 
-            $demo.confirm(`${$this.prop.stock.LocationCode}의 현재고를 ${countedQty}(으)로 맞출까요?`, '실사 조정', () => syn.$w.transactionAction('MD02'));
+            syn.$l.get('txtLocationCode').value = locationCode;
+            syn.$l.get('txtLotNo').value = lotNo;
+            $demo.confirm(`${locationCode}에 있는 ${lotNo}의 현재고를 ${countedQty}(으)로 맞출까요?`, '실사 조정', () => syn.$w.transactionAction('MD02'));
         }
     },
 
@@ -103,7 +112,7 @@ let $WMS010 = {
             syn.$l.get('txtCountedQty').value = stock ? stock.OnHand : '';
             syn.$l.get('txtRemark').value = '';
             syn.$l.get('lblLotNo').textContent = stock ? `${stock.LotNo} ${stock.ItemName}` : '재고를 선택하세요';
-            ['btnFindLocation', 'btnMove', 'btnAdjust'].forEach((id) => {
+            ['btnFindLocation', 'btnMove'].forEach((id) => {
                 syn.$l.get(id).disabled = stock == null;
             });
             if (stock) {

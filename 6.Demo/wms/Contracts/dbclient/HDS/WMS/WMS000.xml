@@ -190,6 +190,9 @@ GROUP BY L.LocationCode, L.WarehouseCode, L.Zone, L.LocationType, L.Capacity, L.
 
 CREATE TRIGGER TRG_WMS_StockMove_Check BEFORE INSERT ON WMS_StockMove
 BEGIN
+    SELECT RAISE(ABORT, '등록되지 않은 로트 번호입니다')
+    WHERE NOT EXISTS (SELECT 1 FROM WMS_Lot T WHERE T.LotNo = NEW.LotNo);
+
     SELECT RAISE(ABORT, '보내는 로케이션의 재고가 부족하거나 피킹에 예약되어 있습니다')
     WHERE NEW.FromLocation <> ''
         AND NOT EXISTS (

@@ -99,6 +99,11 @@ export default async function ({ assert, check, call, callFail }) {
         await adjust(58);
         assert.equal(await history(), before + 1);
         assert.equal((await stockAt('B-02-03')).OnHand, 58);
+        await adjust(0);
+        assert.equal(await stockAt('B-02-03'), undefined);
+        await adjust(58);
+        assert.equal((await stockAt('B-02-03')).OnHand, 58);
+        await callFail('등록되지 않은 로트', ...d('WMS010', 'MD02', { LocationCode: 'B-02-03', LotNo: 'LT00000000-000', CountedQty: 1, Remark: '실사' }));
     });
 
     const order = (await outbounds('SMP-SO-002'))[0].OutboundNo;

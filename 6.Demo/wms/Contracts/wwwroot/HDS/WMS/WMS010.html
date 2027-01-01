@@ -108,9 +108,9 @@
                                         <div class="card-body">
                                             <div class="row mb-2 align-items-center">
                                                 <label class="col-2 col-form-label" for="txtLocationCode">로케이션</label>
-                                                <div class="col-4"><input type="text" id="txtLocationCode" class="form-control" readonly placeholder="위 목록에서 재고를 선택하세요" syn-datafield="LocationCode" syn-options="{editType: 'text', belongID: ['MD01', 'MD02']}"></div>
+                                                <div class="col-4"><input type="text" id="txtLocationCode" class="form-control" maxlength="20" placeholder="목록에서 선택하거나 입력" syn-datafield="LocationCode" syn-options="{editType: 'text', belongID: ['MD01', 'MD02']}"></div>
                                                 <label class="col-2 col-form-label px-2" for="txtLotNo">로트 번호</label>
-                                                <div class="col-4"><input type="text" id="txtLotNo" class="form-control" readonly syn-datafield="LotNo" syn-options="{editType: 'text', belongID: ['LD02', 'MD01', 'MD02']}"></div>
+                                                <div class="col-4"><input type="text" id="txtLotNo" class="form-control" maxlength="20" syn-datafield="LotNo" syn-options="{editType: 'text', belongID: ['LD02', 'MD01', 'MD02']}"></div>
                                             </div>
                                             <div class="row mb-2 align-items-center">
                                                 <label class="col-2 col-form-label required" for="txtToLocation">받는 곳</label>

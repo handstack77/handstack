@@ -112,16 +112,14 @@ WHERE M.DocNo = @MoveNo;
             <![CDATA[
 INSERT INTO WMS_StockMove (MoveType, ItemCode, LotNo, FromLocation, ToLocation, Qty, Remark)
 SELECT 'ADJ'
-    , S.ItemCode
-    , S.LotNo
-    , CASE WHEN @CountedQty < S.OnHand THEN S.LocationCode ELSE '' END
-    , CASE WHEN @CountedQty > S.OnHand THEN S.LocationCode ELSE '' END
-    , ABS(@CountedQty - S.OnHand)
+    , COALESCE((SELECT T.ItemCode FROM WMS_Lot T WHERE T.LotNo = @LotNo), '')
+    , @LotNo
+    , CASE WHEN @CountedQty < C.OnHand THEN @LocationCode ELSE '' END
+    , CASE WHEN @CountedQty > C.OnHand THEN @LocationCode ELSE '' END
+    , ABS(@CountedQty - C.OnHand)
     , @Remark
-FROM WMS_Stock S
-WHERE S.LocationCode = @LocationCode
-    AND S.LotNo = @LotNo
-    AND S.OnHand <> @CountedQty;
+FROM (SELECT COALESCE(SUM(S.OnHand), 0) AS OnHand FROM WMS_Stock S WHERE S.LocationCode = @LocationCode AND S.LotNo = @LotNo) C
+WHERE C.OnHand <> @CountedQty;
 
 SELECT @LocationCode AS LocationCode
     , COALESCE((SELECT S.OnHand FROM WMS_Stock S WHERE S.LocationCode = @LocationCode AND S.LotNo = @LotNo), 0) AS CountedQty;
