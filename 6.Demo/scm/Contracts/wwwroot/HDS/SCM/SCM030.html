@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>공급망 구조 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -93,17 +92,17 @@
                                                 </div>
                                             </div>
                                             <div class="form-fieldset p-0 mb-0">
-                                                <syn_opengrid id="grdSupply" syn-datafield="Supply" syn-options="{editable: true, height: '260px', columns: [
+                                                <syn_auigrid id="grdSupply" syn-datafield="Supply" syn-options="{enableCellMerge: true, editable: true, height: '260px', columns: [
                                                     ['ItemCode', '품목 코드', 10, true, 'text', true, 'left', ['MD01']],
                                                     ['SiteCode', '거점 코드', 10, true, 'text', true, 'left', ['MD01']],
-                                                    ['ItemName', '품목명', 150, false, 'text', true, 'left'],
+                                                    ['ItemName', '품목명', 150, false, 'text', true, 'left', null, {cellMerge: true}],
                                                     ['SiteName', '공급사', 120, false, 'text', true, 'left'],
-                                                    ['ShareRate', '공급 비율(%)', 126, false, 'number', false, 'right', ['MD01']],
-                                                    ['LeadTimeDays', '조달 일수', 113, false, 'number', false, 'right', ['MD01']],
-                                                    ['UnitCost', '단가', 90, false, 'number', true, 'right'],
-                                                    ['MinOrderQty', '최소 수량', 113, false, 'number', true, 'right'],
-                                                    ['LotSize', '주문 단위', 113, false, 'number', true, 'right']
-                                                ]}"></syn_opengrid>
+                                                    ['ShareRate', '공급 비율(%)', 126, false, 'numeric', false, 'right', ['MD01']],
+                                                    ['LeadTimeDays', '조달 일수', 113, false, 'numeric', false, 'right', ['MD01']],
+                                                    ['UnitCost', '단가', 90, false, 'numeric', true, 'right'],
+                                                    ['MinOrderQty', '최소 수량', 113, false, 'numeric', true, 'right'],
+                                                    ['LotSize', '주문 단위', 113, false, 'numeric', true, 'right']
+                                                ]}"></syn_auigrid>
                                             </div>
                                             <div id="divSupplyEmpty" class="empty hidden">
                                                 <div class="empty-icon"><i class="f:24 ti ti-link-off" aria-hidden="true"></i></div>
@@ -120,7 +119,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/scm/js/scm.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

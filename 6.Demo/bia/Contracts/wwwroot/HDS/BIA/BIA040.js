@@ -10,7 +10,7 @@ let $BIA040 = {
 
     hook: {
         pageLoad() {
-            $demo.start('bia', async () => {
+            $bia.start('bia', async () => {
                 await $bia.loadMonths('ddlReportMonth', true);
                 syn.$l.get('txtComment').addEventListener('input', () => $this.method.checkNumbers());
                 await $this.method.loadList();
@@ -27,13 +27,13 @@ let $BIA040 = {
             $this.method.leave(() => $this.method.loadList());
         },
 
-        grdReport_rowClick(elID, rowIndex, row) {
+        grdReport_cellClick({ item: row }) {
             $this.method.leave(() => $this.method.loadReport(row.ReportNo));
         },
 
         btnCreate_click() {
             $this.method.leave(async () => {
-                const [result] = await $demo.call({ functionID: 'MD01', values: { ReportMonth: syn.$l.get('ddlReportMonth').value }, outputs: ['Form'] }) || [];
+                const [result] = await $bia.call({ functionID: 'MD01', values: { ReportMonth: syn.$l.get('ddlReportMonth').value }, outputs: ['Form'] }) || [];
                 if (result) {
                     syn.$w.notify('success', `보고서 ${result.ReportNo}을(를) 만들었습니다`);
                     await $this.method.loadList();
@@ -58,8 +58,8 @@ let $BIA040 = {
 
         btnIssue_click() {
             const report = $this.prop.report;
-            $demo.confirm(`${report.ReportMonth} 보고서를 발행할까요? 발행하면 숫자와 해설, 이 달의 목표를 바꿀 수 없습니다.`, '보고서 발행', async () => {
-                if (await $this.method.saveComment() && await $demo.call({ functionID: 'UD02', values: { ReportNo: report.ReportNo } })) {
+            $bia.confirm(`${report.ReportMonth} 보고서를 발행할까요? 발행하면 숫자와 해설, 이 달의 목표를 바꿀 수 없습니다.`, '보고서 발행', async () => {
+                if (await $this.method.saveComment() && await $bia.call({ functionID: 'UD02', values: { ReportNo: report.ReportNo } })) {
                     syn.$w.notify('success', '보고서를 발행했습니다');
                     await $this.method.loadList();
                     await $this.method.loadReport(report.ReportNo);
@@ -69,8 +69,8 @@ let $BIA040 = {
 
         btnDelete_click() {
             const report = $this.prop.report;
-            $demo.confirm(`작성 중인 ${report.ReportMonth} 보고서를 삭제할까요?`, '보고서 삭제', async () => {
-                if (await $demo.call({ functionID: 'DD01', values: { ReportNo: report.ReportNo } })) {
+            $bia.confirm(`작성 중인 ${report.ReportMonth} 보고서를 삭제할까요?`, '보고서 삭제', async () => {
+                if (await $bia.call({ functionID: 'DD01', values: { ReportNo: report.ReportNo } })) {
                     syn.$w.notify('success', '보고서를 삭제했습니다');
                     $this.method.loadList();
                 }
@@ -88,7 +88,7 @@ let $BIA040 = {
         leave(action) {
             const report = $this.prop.report;
             if (report && report.Status == 'DRAFT' && syn.$l.get('txtComment').value != $this.prop.savedComment) {
-                $demo.confirm('저장하지 않은 해설이 있습니다. 저장하지 않고 이동할까요?', '해설 저장 안 함', action);
+                $bia.confirm('저장하지 않은 해설이 있습니다. 저장하지 않고 이동할까요?', '해설 저장 안 함', action);
                 return;
             }
 
@@ -97,7 +97,7 @@ let $BIA040 = {
 
         replaceComment(action) {
             if (syn.$l.get('txtComment').value.trim() != '') {
-                $demo.confirm('지금 입력한 해설을 초안으로 바꿀까요?', '초안 만들기', action);
+                $bia.confirm('지금 입력한 해설을 초안으로 바꿀까요?', '초안 만들기', action);
                 return;
             }
 
@@ -107,20 +107,23 @@ let $BIA040 = {
         showReport(visible) {
             syn.$l.get('divReport').classList.toggle('hidden', visible == false);
             syn.$l.get('divReportSelect').classList.toggle('hidden', visible);
+            if (visible) {
+                AUIGrid.resize('#grdKpi');
+            }
         },
 
         async loadList() {
-            const [reports] = await $demo.call({ functionID: 'LD01', outputs: ['Grid'] }) || [];
+            const [reports] = await $bia.call({ functionID: 'LD01', outputs: ['Grid'] }) || [];
             if (reports) {
-                syn.uicontrols.$opengrid.setValue('grdReport', reports);
-                $demo.updateGridState('grdReport', 'lblReportCount', 'divReportEmpty');
+                syn.uicontrols.$auigrid.setValue('grdReport', reports);
+                $bia.updateGridState('grdReport', 'lblReportCount', 'divReportEmpty');
                 $this.prop.report = null;
                 $this.method.showReport(false);
             }
         },
 
         async loadReport(reportNo) {
-            const [report, kpis] = await $demo.call({ functionID: 'GD01', values: { ReportNo: reportNo }, outputs: ['Form', 'Grid', 'Grid'] }) || [];
+            const [report, kpis] = await $bia.call({ functionID: 'GD01', values: { ReportNo: reportNo }, outputs: ['Form', 'Grid', 'Grid'] }) || [];
             if (report == null || report.ReportNo === undefined) {
                 return;
             }
@@ -131,7 +134,7 @@ let $BIA040 = {
             $this.method.showReport(true);
             syn.$l.get('lblReportTitle').textContent = `${report.ReportMonth} 월간 보고서 (${report.RevisionName})`;
             syn.$l.get('lblReportStatus').textContent = report.StatusName;
-            syn.uicontrols.$opengrid.setValue('grdKpi', kpis.map((kpi) => ({
+            syn.uicontrols.$auigrid.setValue('grdKpi', kpis.map((kpi) => ({
                 ...kpi,
                 ActualText: $bia.format(kpi.ActualValue, kpi.Unit),
                 TargetText: $bia.format(kpi.TargetValue, kpi.Unit),
@@ -152,7 +155,7 @@ let $BIA040 = {
         },
 
         async loadFacts() {
-            const [facts] = await $demo.call({ functionID: 'GD02', values: { ReportNo: $this.prop.report.ReportNo }, outputs: ['Form'] }) || [];
+            const [facts] = await $bia.call({ functionID: 'GD02', values: { ReportNo: $this.prop.report.ReportNo }, outputs: ['Form'] }) || [];
             if (facts) {
                 $this.prop.facts = facts.FactsText;
                 syn.$l.get('lblFacts').textContent = facts.FactsText;
@@ -194,7 +197,7 @@ let $BIA040 = {
                     }
                     resolve(null);
                 };
-                $demo.call({ functionID: 'GP01', commandType: 'P', values: { ReportNo: $this.prop.report.ReportNo, Focus: syn.$l.get('txtFocus').value }, outputs: ['Form'] }).then(resolve, () => resolve(null));
+                $bia.call({ functionID: 'GP01', commandType: 'P', values: { ReportNo: $this.prop.report.ReportNo, Focus: syn.$l.get('txtFocus').value }, outputs: ['Form'] }).then(resolve, () => resolve(null));
             });
             syn.$w.serviceClientException = showError;
             button.disabled = false;
@@ -230,7 +233,7 @@ let $BIA040 = {
 
         async saveComment() {
             const text = syn.$l.get('txtComment').value.trim();
-            const result = await $demo.call({ functionID: 'UD01', values: { ReportNo: $this.prop.report.ReportNo, CommentText: text, CommentSource: $this.prop.commentSource } });
+            const result = await $bia.call({ functionID: 'UD01', values: { ReportNo: $this.prop.report.ReportNo, CommentText: text, CommentSource: $this.prop.commentSource } });
             if (result == null) {
                 return false;
             }

@@ -21,7 +21,7 @@ let $BIA030 = {
 
     hook: {
         pageLoad() {
-            $demo.start('bia', () => {
+            $bia.start('bia', () => {
                 const year = new Date().getFullYear();
                 syn.$l.get('ddlTargetYear').innerHTML = [year + 1, year, year - 1].map((item) => `<option value="${item}"${item == year ? ' selected' : ''}>${item}</option>`).join('');
                 syn.$w.transactionAction('LD01');
@@ -38,26 +38,25 @@ let $BIA030 = {
             $this.method.renderChart();
         },
 
-        grdTarget_cellEditEnd(elID, rowIndex, field, oldValue, newValue, row) {
+        grdTarget_cellEditEndBefore(elID, { dataField: field, item: row, oldValue, value: newValue }) {
             const value = Number(newValue);
             const message = row.LockName != '' ? '보고서를 발행한 달의 목표는 바꿀 수 없습니다'
                 : newValue === '' || Number.isFinite(value) == false || value < 0 ? '목표는 0 이상의 숫자로 입력하세요'
                     : field == 'MarginTarget' && value > 100 ? '이익률 목표는 100% 이하로 입력하세요' : '';
             if (message != '') {
                 syn.$w.alert(message);
-                syn.uicontrols.$opengrid.setCellValue(elID, rowIndex, field, oldValue);
-                syn.uicontrols.$opengrid.setFlag(elID, rowIndex, 'R');
+                return oldValue ?? '';
             }
         },
 
         btnSave_click() {
-            const changes = syn.uicontrols.$opengrid.getUpdateItems('grdTarget');
+            const changes = $bia.getChangedRows('grdTarget');
             if (changes.length == 0) {
                 syn.$w.alert('바꾼 목표가 없습니다');
                 return;
             }
 
-            $demo.confirm(`${changes.length}개 달의 목표를 저장할까요?`, '목표 저장', () => syn.$w.transactionAction('MD01'));
+            $bia.confirm(`${changes.length}개 달의 목표를 저장할까요?`, '목표 저장', () => syn.$w.transactionAction('MD01'));
         },
 
         btnApply_click() {
@@ -69,8 +68,8 @@ let $BIA030 = {
             }
 
             const year = syn.$l.get('ddlTargetYear').value;
-            $demo.confirm(`${year - 1}년 실적에 ${growthRate}%를 적용해 ${year}년 목표를 만들까요? 이미 입력한 목표도 바뀝니다. 이익률은 전년 값을 그대로 씁니다.`, '목표 만들기', async () => {
-                const [result] = await $demo.call({ functionID: 'UD01', values: { TargetYear: year, GrowthRate: growthRate }, outputs: ['Form'] }) || [];
+            $bia.confirm(`${year - 1}년 실적에 ${growthRate}%를 적용해 ${year}년 목표를 만들까요? 이미 입력한 목표도 바뀝니다. 이익률은 전년 값을 그대로 씁니다.`, '목표 만들기', async () => {
+                const [result] = await $bia.call({ functionID: 'UD01', values: { TargetYear: year, GrowthRate: growthRate }, outputs: ['Form'] }) || [];
                 if (result == null) {
                     return;
                 }
@@ -89,7 +88,7 @@ let $BIA030 = {
     method: {
         renderChart() {
             const control = syn.$l.get('ddlKpi');
-            const rows = syn.uicontrols.$opengrid.getGridData('grdTarget');
+            const rows = syn.uicontrols.$auigrid.getGridData('grdTarget');
             syn.uicontrols.$chartjs.setConfig('chtTarget', {
                 type: 'bar',
                 data: {

@@ -23,7 +23,7 @@ let $ACC021 = {
 
     hook: {
         async pageInit() {
-            const [partners] = await $demo.call({ functionID: 'LD01', outputs: ['Grid'], noProgress: true }) || [[]];
+            const [partners] = await $acc.call({ functionID: 'LD01', outputs: ['Grid'], noProgress: true }) || [[]];
             $this.config.dataSource.PartnerCode.DataSource = [{ PartnerCode: '', PartnerName: '' }, ...partners];
         },
 
@@ -51,7 +51,7 @@ let $ACC021 = {
         },
 
         btnAddLine_click() {
-            $demo.openPopup({
+            $acc.openPopup({
                 title: '계정과목 찾기',
                 src: '/view/ACC/ACC011.html',
                 onResponse(account) {
@@ -62,18 +62,18 @@ let $ACC021 = {
         },
 
         btnRemoveLine_click() {
-            if (syn.uicontrols.$opengrid.getSelectedItem('grdJournalLine') == null) {
+            if (syn.uicontrols.$auigrid.getSelectedItem('grdJournalLine') == null) {
                 syn.$w.alert('삭제할 분개를 선택하세요');
                 return;
             }
 
-            syn.uicontrols.$opengrid.removeRow('grdJournalLine');
+            syn.uicontrols.$auigrid.removeRow('grdJournalLine');
             $this.method.updateTotal();
         },
 
         btnSplitVat_click() {
-            const rowIndex = syn.uicontrols.$opengrid.getActiveRowIndex('grdJournalLine');
-            const line = syn.uicontrols.$opengrid.getSelectedItem('grdJournalLine');
+            const rowIndex = syn.uicontrols.$auigrid.getActiveRowIndex('grdJournalLine');
+            const line = syn.uicontrols.$auigrid.getSelectedItem('grdJournalLine');
             if (line == null || Number(line.Debit) <= 0) {
                 syn.$w.alert('부가세가 포함된 차변 분개를 선택하세요');
                 return;
@@ -81,7 +81,7 @@ let $ACC021 = {
 
             const supplyAmount = Math.round(Number(line.Debit) / 1.1);
             const vatAmount = Number(line.Debit) - supplyAmount;
-            syn.uicontrols.$opengrid.updateRow('grdJournalLine', { Debit: supplyAmount }, rowIndex);
+            syn.uicontrols.$auigrid.updateRow('grdJournalLine', { Debit: supplyAmount }, rowIndex);
             $this.method.addLine({ AccountCode: '1350', AccountName: '부가세대급금' }, '', vatAmount, 0);
         },
 
@@ -110,7 +110,7 @@ let $ACC021 = {
             syn.$w.transactionAction('MD01');
         },
 
-        grdJournalLine_cellEditEnd() {
+        grdJournalLine_afterChange() {
             $this.method.updateTotal();
         },
 
@@ -134,8 +134,8 @@ let $ACC021 = {
 
     method: {
         addLine(account, partnerCode, debit, credit) {
-            const lineNo = Math.max(0, ...syn.uicontrols.$opengrid.getGridData('grdJournalLine').map((line) => Number(line.LineNo))) + 1;
-            syn.uicontrols.$opengrid.insertRow('grdJournalLine', {
+            const lineNo = Math.max(0, ...syn.uicontrols.$auigrid.getGridData('grdJournalLine').map((line) => Number(line.LineNo))) + 1;
+            syn.uicontrols.$auigrid.insertRow('grdJournalLine', { rowIndex: 'last', values: {
                 JournalNo: syn.$l.get('txtJournalNo').value,
                 LineNo: lineNo,
                 AccountCode: account.AccountCode,
@@ -144,12 +144,12 @@ let $ACC021 = {
                 Debit: debit,
                 Credit: credit,
                 Remark: ''
-            }, 'last');
+            } });
             $this.method.updateTotal();
         },
 
         async loadJournal(journalNo) {
-            const result = await $demo.call({ functionID: 'GD01', values: { JournalNo: journalNo }, outputs: ['Form', 'Grid'] });
+            const result = await $acc.call({ functionID: 'GD01', values: { JournalNo: journalNo }, outputs: ['Form', 'Grid'] });
             if (result == null) {
                 return;
             }
@@ -158,7 +158,7 @@ let $ACC021 = {
             syn.$l.get('txtJournalNo').value = journal.JournalNo;
             syn.$l.get('txtDescription').value = journal.Description;
             syn.uicontrols.$datepicker.setValue('dtpJournalDate', journal.JournalDate);
-            syn.uicontrols.$opengrid.setValue('grdJournalLine', lines.map((line) => ({ JournalNo: journal.JournalNo, ...line })));
+            syn.uicontrols.$auigrid.setValue('grdJournalLine', lines.map((line) => ({ JournalNo: journal.JournalNo, ...line })));
             syn.$l.get('divReject').textContent = `반려 사유: ${journal.RejectReason}`;
             syn.$l.get('divReject').classList.toggle('hidden', journal.Status != 'REJECTED');
             $this.method.setEditable(journal.Status);
@@ -178,7 +178,7 @@ let $ACC021 = {
         },
 
         getLines() {
-            return syn.uicontrols.$opengrid.getGridData('grdJournalLine').filter((line) => line.Flag != 'D');
+            return syn.uicontrols.$auigrid.getGridData('grdJournalLine').filter((line) => line.Flag != 'D');
         },
 
         getDifference() {
@@ -190,9 +190,9 @@ let $ACC021 = {
             const debit = lines.reduce((sum, line) => sum + Number(line.Debit), 0);
             const credit = lines.reduce((sum, line) => sum + Number(line.Credit), 0);
             syn.$l.get('lblLineCount').textContent = `${lines.length}건`;
-            syn.$l.get('lblDebitTotal').textContent = $demo.number(debit);
-            syn.$l.get('lblCreditTotal').textContent = $demo.number(credit);
-            syn.$l.get('lblDifference').textContent = $demo.number(debit - credit);
+            syn.$l.get('lblDebitTotal').textContent = $acc.number(debit);
+            syn.$l.get('lblCreditTotal').textContent = $acc.number(credit);
+            syn.$l.get('lblDifference').textContent = $acc.number(debit - credit);
             syn.$l.get('lblDifference').classList.toggle('text-danger', debit != credit);
         },
 

@@ -18,7 +18,7 @@ let $SCM030 = {
 
     hook: {
         pageLoad() {
-            $demo.start('scm', () => $this.method.loadTree());
+            $scm.start('scm', () => $this.method.loadTree());
         }
     },
 
@@ -68,7 +68,7 @@ let $SCM030 = {
         },
 
         btnSave_click() {
-            const rows = syn.uicontrols.$opengrid.getGridData('grdSupply');
+            const rows = syn.uicontrols.$auigrid.getGridData('grdSupply');
             const isInvalid = rows.some((row) => [row.ShareRate, row.LeadTimeDays].some((value) => Number.isInteger(Number(value)) == false || Number(value) < 0) || Number(row.ShareRate) > 100);
             if (isInvalid) {
                 syn.$w.alert('공급 비율은 0에서 100, 조달 일수는 0 이상의 정수로 입력하세요');
@@ -81,7 +81,7 @@ let $SCM030 = {
 
     method: {
         async loadTree() {
-            const result = await $demo.call({ functionID: 'LD01', outputs: ['Grid'] });
+            const result = await $scm.call({ functionID: 'LD01', outputs: ['Grid'] });
             if (result) {
                 syn.uicontrols.$tree.setValue('tvlSupply', result[0]);
                 syn.uicontrols.$tree.expendLevel('tvlSupply', 4);
@@ -92,7 +92,7 @@ let $SCM030 = {
         async loadDetail() {
             const node = $this.prop.node;
             const isSite = node.NodeType == 'SITE';
-            const result = await $demo.call({
+            const result = await $scm.call({
                 functionID: isSite ? 'GD01' : 'GD02',
                 values: isSite ? { SiteCode: node.NodeCode } : { ItemCode: node.NodeCode },
                 outputs: ['Form', 'Grid'],
@@ -112,7 +112,7 @@ let $SCM030 = {
             badge.className = `badge ms-2 ${isSite && detail.Status != 'ACTIVE' ? 'bg-red-lt' : 'bg-blue-lt'}`;
             const facts = isSite
                 ? { '거점 코드': detail.SiteCode, '단계': `${detail.Tier}차`, '지역': detail.Region, '중단 사유': detail.StatusReason || '없음', '변경 일시': detail.UpdatedAt }
-                : { '품목 코드': detail.ItemCode, '현재고': $demo.number(detail.OnHand), '안전재고': $demo.number(detail.SafetyStock), '제품 수요': $demo.number(detail.DemandQty) };
+                : { '품목 코드': detail.ItemCode, '현재고': $scm.number(detail.OnHand), '안전재고': $scm.number(detail.SafetyStock), '제품 수요': $scm.number(detail.DemandQty) };
             syn.$l.get('divFacts').replaceChildren(...Object.entries(facts).map(([title, content]) => $this.method.createFact(title, content)));
             if (isSite) {
                 syn.$l.get('txtReason').value = detail.StatusReason;
@@ -120,8 +120,8 @@ let $SCM030 = {
                 syn.$l.get('btnRestore').disabled = detail.Status == 'ACTIVE';
             }
 
-            syn.uicontrols.$opengrid.setValue('grdSupply', supplies);
-            $demo.toggleEmpty('grdSupply', 'divSupplyEmpty', supplies.length == 0);
+            syn.uicontrols.$auigrid.setValue('grdSupply', supplies);
+            $scm.toggleEmpty('grdSupply', 'divSupplyEmpty', supplies.length == 0);
             syn.$l.get('btnSave').disabled = supplies.length == 0;
         },
 
@@ -138,7 +138,7 @@ let $SCM030 = {
 
         async changeStatus(status, reason) {
             const values = { SiteCode: $this.prop.node.NodeCode, Status: status, StatusReason: reason };
-            if (await $demo.call({ functionID: 'UD01', values: values, outputs: ['Form'] })) {
+            if (await $scm.call({ functionID: 'UD01', values: values, outputs: ['Form'] })) {
                 syn.$w.notify('success', status == 'ACTIVE' ? '공급을 재개했습니다' : '공급 중단을 등록했습니다. 조달 계획을 다시 계산하세요');
                 $this.method.loadTree();
                 $this.method.loadDetail();

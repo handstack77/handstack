@@ -28,7 +28,7 @@ let $MES030 = {
 
     hook: {
         pageLoad() {
-            $demo.start('mes', () => {
+            $mes.start('mes', () => {
                 syn.uicontrols.$barcalender.setValue('calWorkDate', $date.toString(new Date(), 'd'));
                 $this.method.reload();
             });
@@ -44,11 +44,11 @@ let $MES030 = {
             $this.method.loadCalendar(evt.detail.year, evt.detail.month);
         },
 
-        grdOrder_rowClick(elID, rowIndex, row) {
+        grdOrder_cellClick({ item: row }) {
             $this.method.selectOrder(row.WorkOrderNo);
         },
 
-        grdOperation_rowClick(elID, rowIndex, row) {
+        grdOperation_cellClick({ item: row }) {
             $this.method.selectOperation(row.OpSeq);
         },
 
@@ -71,15 +71,15 @@ let $MES030 = {
                 return;
             }
 
-            const result = await $demo.call({ functionID: 'MD01', values, outputs: ['Form'] });
+            const result = await $mes.call({ functionID: 'MD01', values, outputs: ['Form'] });
             if (result) {
-                syn.$w.notify('success', result[0].OperationStatus == 'DONE' ? '공정을 끝냈습니다' : `실적을 등록했습니다. ${$demo.number(result[0].RemainQty)}개 남았습니다`);
+                syn.$w.notify('success', result[0].OperationStatus == 'DONE' ? '공정을 끝냈습니다' : `실적을 등록했습니다. ${$mes.number(result[0].RemainQty)}개 남았습니다`);
                 $this.method.reload();
             }
         },
 
         btnComplete_click() {
-            $demo.confirm(`${$this.prop.order.WorkOrderNo} 작업지시를 완료할까요? 완료하면 되돌릴 수 없습니다.`, '작업지시 완료', () => syn.$w.transactionAction('UW01', { commandType: 'W', endpoint: 'workflow' }));
+            $mes.confirm(`${$this.prop.order.WorkOrderNo} 작업지시를 완료할까요? 완료하면 되돌릴 수 없습니다.`, '작업지시 완료', () => syn.$w.transactionAction('UW01', { commandType: 'W', endpoint: 'workflow' }));
         }
     },
 
@@ -91,19 +91,19 @@ let $MES030 = {
         },
 
         async loadCalendar(year, month) {
-            const [days] = await $demo.call({ functionID: 'LD02', values: { WorkMonth: `${year}-${String(month).padStart(2, '0')}` }, outputs: ['Grid'], noProgress: true }) || [[]];
+            const [days] = await $mes.call({ functionID: 'LD02', values: { WorkMonth: `${year}-${String(month).padStart(2, '0')}` }, outputs: ['Grid'], noProgress: true }) || [[]];
             const control = syn.uicontrols.$barcalender.getControl('calWorkDate');
             control.setting.highlights = Object.fromEntries(days.map((day) => [day.WorkDate, day.OpenCount > 0 ? 'bg-blue-lt' : 'bg-green-lt']));
             syn.uicontrols.$barcalender.render(control);
         },
 
         async loadOrders(workOrderNo) {
-            const [orders] = await $demo.call({ functionID: 'LD01', values: { WorkDate: syn.uicontrols.$barcalender.getValue('calWorkDate') }, outputs: ['Grid'] }) || [[]];
+            const [orders] = await $mes.call({ functionID: 'LD01', values: { WorkDate: syn.uicontrols.$barcalender.getValue('calWorkDate') }, outputs: ['Grid'] }) || [[]];
             $this.prop.orders = orders;
-            syn.uicontrols.$opengrid.setValue('grdOrder', orders.map(({ Operations, ...order }) => ({
+            syn.uicontrols.$auigrid.setValue('grdOrder', orders.map(({ Operations, ...order }) => ({
                 ...order, Progress: `${Operations.filter((item) => item.Status == 'DONE').length} / ${Operations.length}`
             })));
-            $demo.updateGridState('grdOrder', 'lblOrderCount', 'divOrderEmpty');
+            $mes.updateGridState('grdOrder', 'lblOrderCount', 'divOrderEmpty');
             const selected = orders.find((item) => item.WorkOrderNo == workOrderNo) || orders.find((item) => item.Status == 'RUNNING') || orders[0];
             $this.method.selectOrder(selected ? selected.WorkOrderNo : null);
         },
@@ -115,7 +115,7 @@ let $MES030 = {
             syn.$l.get('txtWorkOrderNo').value = order ? order.WorkOrderNo : '';
             syn.$l.get('lblWorkOrderNo').textContent = order ? `${order.WorkOrderNo} ${order.ItemName}` : '작업지시를 선택하세요';
             syn.$l.get('btnComplete').disabled = order == null || order.Status != 'RUNNING' || operations.some((item) => item.Status != 'DONE');
-            syn.uicontrols.$opengrid.setValue('grdOperation', operations);
+            syn.uicontrols.$auigrid.setValue('grdOperation', operations);
             const current = operations.find((item) => item.Status == 'RUN') || operations.find((item) => item.StartableYN == 'Y');
             $this.method.selectOperation(current ? current.OpSeq : null);
         },
@@ -139,7 +139,7 @@ let $MES030 = {
             }
 
             if (GoodQty + DefectQty > $this.prop.operation.RemainQty) {
-                return `남은 수량 ${$demo.number($this.prop.operation.RemainQty)}개보다 많이 등록할 수 없습니다`;
+                return `남은 수량 ${$mes.number($this.prop.operation.RemainQty)}개보다 많이 등록할 수 없습니다`;
             }
 
             if ((DefectQty > 0) != (DefectCode != '')) {

@@ -9,7 +9,7 @@ let $WMS031 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Outbound' }],
             callback() {
-                $demo.updateGridState('grdOutbound', 'lblOutboundCount', 'divOutboundEmpty');
+                $wms.updateGridState('grdOutbound', 'lblOutboundCount', 'divOutboundEmpty');
                 $this.method.loadOutbound(syn.$l.get('txtOutboundNo').value);
             }
         },
@@ -35,7 +35,7 @@ let $WMS031 = {
 
     hook: {
         pageLoad() {
-            $demo.start('wms', () => {
+            $wms.start('wms', () => {
                 syn.$l.get('txtOutboundNo').value = syn.$r.query('outboundNo') || '';
                 syn.$w.transactionAction('LD01');
             });
@@ -47,7 +47,7 @@ let $WMS031 = {
             syn.$w.transactionAction('LD01');
         },
 
-        grdOutbound_rowClick(elID, rowIndex, row) {
+        grdOutbound_cellClick({ item: row }) {
             $wms.clearLabel();
             $this.method.loadOutbound(row.OutboundNo);
         },
@@ -86,7 +86,7 @@ let $WMS031 = {
 
     method: {
         async loadOutbound(outboundNo) {
-            const result = outboundNo == '' ? [null, []] : await $demo.call({ functionID: 'GD01', values: { OutboundNo: outboundNo }, outputs: ['Form', 'Grid'] });
+            const result = outboundNo == '' ? [null, []] : await $wms.call({ functionID: 'GD01', values: { OutboundNo: outboundNo }, outputs: ['Form', 'Grid'] });
             if (result == null) {
                 return;
             }
@@ -100,7 +100,7 @@ let $WMS031 = {
             syn.$l.get('txtReceiverName').value = outbound ? outbound.ReceiverName : '';
             syn.$l.get('txtVehicleNo').value = outbound ? outbound.VehicleNo : '';
             syn.$l.get('lblTrackingNo').textContent = outbound && outbound.TrackingNo ? `${outbound.CarrierName} ${outbound.TrackingNo}` : '';
-            syn.uicontrols.$opengrid.setValue('grdLoad', loads);
+            syn.uicontrols.$auigrid.setValue('grdLoad', loads);
             await syn.uicontrols.$signaturepad.setValue('sigReceiver', outbound ? outbound.SignatureImage : '');
             syn.uicontrols.$signaturepad.setReadOnly('sigReceiver', isWaiting == false);
             ['txtReceiverName', 'txtVehicleNo', 'btnClearSign', 'btnShip'].forEach((id) => {

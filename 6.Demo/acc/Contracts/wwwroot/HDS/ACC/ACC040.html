@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>월 마감 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -45,15 +44,15 @@
                                     <h3 class="card-title">회계 기간</h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdPeriod" syn-datafield="PeriodList" syn-events="['rowClick']" syn-options="{editable: false, height: '300px', columns: [
+                                    <syn_auigrid id="grdPeriod" syn-datafield="PeriodList" syn-events="['cellClick']" syn-options="{editable: false, height: '300px', columns: [
                                         ['Period', '회계 기간', 110, false, 'text', true, 'center'],
                                         ['StatusName', '상태', 100, false, 'text', true, 'center'],
-                                        ['PostedCount', '승인 전표', 113, false, 'number', true, 'right'],
-                                        ['UnpostedCount', '미승인 전표', 126, false, 'number', true, 'right'],
-                                        ['EventCount', '남은 업무 문서', 140, false, 'number', true, 'right'],
+                                        ['PostedCount', '승인 전표', 113, false, 'numeric', true, 'right'],
+                                        ['UnpostedCount', '미승인 전표', 126, false, 'numeric', true, 'right'],
+                                        ['EventCount', '남은 업무 문서', 140, false, 'numeric', true, 'right'],
                                         ['ActorName', '처리자', 100, false, 'text', true, 'center'],
                                         ['ClosedAt', '마감 시각', 180, false, 'text', true, 'center']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div class="card-footer text-end p-2">
                                     <div class="btn-list justify-content-end">
@@ -70,12 +69,12 @@
                                 </div>
                                 <input type="hidden" id="txtPeriod" syn-datafield="Period" syn-options="{editType: 'text', belongID: ['LD02']}">
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdHistory" syn-datafield="History" syn-options="{editable: false, height: '240px', columns: [
+                                    <syn_auigrid id="grdHistory" syn-datafield="History" syn-options="{editable: false, height: '240px', columns: [
                                         ['LoggedAt', '처리 시각', 170, false, 'text', true, 'center'],
                                         ['ActionName', '처리', 100, false, 'text', true, 'center'],
                                         ['ActorName', '처리자', 100, false, 'text', true, 'center'],
                                         ['Detail', '내용', 420, false, 'text', true, 'left']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                             </div>
                         </div>
@@ -84,7 +83,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/acc/js/acc.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

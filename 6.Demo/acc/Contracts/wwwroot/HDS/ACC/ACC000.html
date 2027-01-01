@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>회계 대시보드 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -121,13 +120,13 @@
                                             <h3 class="card-title">승인 대기 전표 <span id="lblPendingCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdPending" syn-datafield="Pending" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '250px', columns: [
+                                            <syn_auigrid id="grdPending" syn-datafield="Pending" syn-events="['cellDoubleClick']" syn-options="{editable: false, height: '250px', columns: [
                                                 ['JournalNo', '전표 번호', 150, false, 'text', true, 'center'],
                                                 ['JournalDate', '전표일', 110, false, 'text', true, 'center'],
                                                 ['Description', '적요', 220, false, 'text', true, 'left'],
-                                                ['DebitTotal', '금액', 130, false, 'number', true, 'right'],
+                                                ['DebitTotal', '금액', 130, false, 'numeric', true, 'right'],
                                                 ['RequesterName', '요청자', 90, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divPendingEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -143,14 +142,14 @@
                                             <h3 class="card-title">최근 6개월 손익</h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdProfit" syn-datafield="Profit" syn-options="{editable: false, height: '250px', columns: [
+                                            <syn_auigrid id="grdProfit" syn-datafield="Profit" syn-options="{editable: false, height: '250px', columns: [
                                                 ['Period', '월', 90, false, 'text', true, 'center'],
                                                 ['StatusName', '상태', 80, false, 'text', true, 'center'],
-                                                ['SalesAmount', '매출액', 120, false, 'number', true, 'right'],
-                                                ['CostAmount', '매출원가', 120, false, 'number', true, 'right'],
-                                                ['ExpenseAmount', '판매비와관리비', 140, false, 'number', true, 'right'],
-                                                ['ProfitAmount', '영업이익', 120, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['SalesAmount', '매출액', 120, false, 'numeric', true, 'right'],
+                                                ['CostAmount', '매출원가', 120, false, 'numeric', true, 'right'],
+                                                ['ExpenseAmount', '판매비와관리비', 140, false, 'numeric', true, 'right'],
+                                                ['ProfitAmount', '영업이익', 120, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -161,7 +160,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/acc/js/acc.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

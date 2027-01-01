@@ -10,7 +10,7 @@ let $ACC040 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'PeriodList' }],
             callback() {
-                const periods = syn.uicontrols.$opengrid.getGridData('grdPeriod');
+                const periods = syn.uicontrols.$auigrid.getGridData('grdPeriod');
                 $this.method.selectPeriod(periods.find((item) => item.Period == $this.prop.openPeriod) || null);
             }
         },
@@ -38,13 +38,13 @@ let $ACC040 = {
             syn.$w.transactionAction('LD01');
         },
 
-        grdPeriod_rowClick(elID, rowIndex, row) {
+        grdPeriod_cellClick({ item: row }) {
             $this.method.selectPeriod(row);
         },
 
         btnClose_click() {
             const period = $this.prop.period.Period;
-            $demo.confirm(`${period} 기간을 마감할까요? 마감하면 이 달의 전표를 등록하거나 승인할 수 없습니다.`, '월 마감', async () => {
+            $acc.confirm(`${period} 기간을 마감할까요? 마감하면 이 달의 전표를 등록하거나 승인할 수 없습니다.`, '월 마감', async () => {
                 const result = await $acc.run({ functionID: 'US01', commandType: 'S', values: { Period: period, CloseKey: $acc.newKey() } });
                 if (result) {
                     syn.$w.notify('success', `${period} 기간을 마감했습니다`);
@@ -85,7 +85,7 @@ let $ACC040 = {
                 syn.$w.transactionAction('LD02');
             }
             else {
-                syn.uicontrols.$opengrid.clear('grdHistory');
+                syn.uicontrols.$auigrid.clear('grdHistory');
             }
         }
     }

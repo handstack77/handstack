@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>공급망 영향 분석 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -81,11 +80,11 @@
                                                 <h3 class="card-title">영향받는 제품 <span id="lblImpactCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                             </div>
                                             <div class="form-fieldset p-0 mb-0">
-                                                <syn_opengrid id="grdImpact" syn-datafield="Impact" syn-options="{editable: false, height: '240px', columns: [
+                                                <syn_auigrid id="grdImpact" syn-datafield="Impact" syn-options="{editable: false, height: '240px', columns: [
                                                     ['ItemName', '제품', 140, false, 'text', true, 'left'],
-                                                    ['ExposureRate', '경로 비중(%)', 135, false, 'number', true, 'right'],
+                                                    ['ExposureRate', '경로 비중(%)', 135, false, 'numeric', true, 'right'],
                                                     ['PathText', '경로', 620, false, 'text', true, 'left']
-                                                ]}"></syn_opengrid>
+                                                ]}"></syn_auigrid>
                                             </div>
                                             <div id="divImpactEmpty" class="empty hidden">
                                                 <div class="empty-icon"><i class="f:24 ti ti-shield-check" aria-hidden="true"></i></div>
@@ -99,12 +98,12 @@
                                                 <h3 class="card-title">영향받는 고객 수주 <span id="lblCustomerCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                             </div>
                                             <div class="form-fieldset p-0 mb-0">
-                                                <syn_opengrid id="grdCustomer" syn-datafield="Customer" syn-options="{editable: false, height: '200px', columns: [
+                                                <syn_auigrid id="grdCustomer" syn-datafield="Customer" syn-options="{editable: false, height: '200px', columns: [
                                                     ['PartnerName', '고객', 130, false, 'text', true, 'left'],
                                                     ['ItemName', '제품', 150, false, 'text', true, 'left'],
-                                                    ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                                    ['Qty', '수량', 80, false, 'numeric', true, 'right'],
                                                     ['DueDate', '납기', 110, false, 'text', true, 'center']
-                                                ]}"></syn_opengrid>
+                                                ]}"></syn_auigrid>
                                             </div>
                                             <div id="divCustomerEmpty" class="empty hidden">
                                                 <div class="empty-icon"><i class="f:24 ti ti-users" aria-hidden="true"></i></div>
@@ -122,13 +121,13 @@
                                                 <h3 class="card-title">한 거점에 의존하는 자재</h3>
                                             </div>
                                             <div class="form-fieldset p-0 mb-0">
-                                                <syn_opengrid id="grdCommon" syn-datafield="Common" syn-options="{editable: false, height: '220px', columns: [
+                                                <syn_auigrid id="grdCommon" syn-datafield="Common" syn-options="{editable: false, height: '220px', columns: [
                                                     ['ItemName', '자재', 140, false, 'text', true, 'left'],
-                                                    ['SupplierCount', '공급사 수', 113, false, 'number', true, 'right'],
+                                                    ['SupplierCount', '공급사 수', 113, false, 'numeric', true, 'right'],
                                                     ['RiskType', '위험 유형', 130, false, 'text', true, 'center'],
                                                     ['SiteName', '의존 거점', 130, false, 'text', true, 'left'],
                                                     ['Region', '지역', 80, false, 'text', true, 'center']
-                                                ]}"></syn_opengrid>
+                                                ]}"></syn_auigrid>
                                             </div>
                                         </div>
                                     </div>
@@ -139,11 +138,11 @@
                                                 <h3 class="card-title">제품별 최장 조달 경로</h3>
                                             </div>
                                             <div class="form-fieldset p-0 mb-0">
-                                                <syn_opengrid id="grdLongest" syn-datafield="Longest" syn-options="{editable: false, height: '220px', columns: [
+                                                <syn_auigrid id="grdLongest" syn-datafield="Longest" syn-options="{editable: false, height: '220px', columns: [
                                                     ['ItemName', '제품', 150, false, 'text', true, 'left'],
-                                                    ['TotalDays', '총 일수', 100, false, 'number', true, 'right'],
+                                                    ['TotalDays', '총 일수', 100, false, 'numeric', true, 'right'],
                                                     ['PathText', '경로', 560, false, 'text', true, 'left']
-                                                ]}"></syn_opengrid>
+                                                ]}"></syn_auigrid>
                                             </div>
                                         </div>
                                     </div>
@@ -155,7 +154,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/scm/js/scm.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

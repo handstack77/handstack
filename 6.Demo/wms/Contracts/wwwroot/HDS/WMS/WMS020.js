@@ -5,7 +5,7 @@ let $WMS020 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Inbound' }],
             callback() {
-                $demo.updateGridState('grdInbound', 'lblInboundCount', 'divInboundEmpty');
+                $wms.updateGridState('grdInbound', 'lblInboundCount', 'divInboundEmpty');
                 syn.$l.get('btnOpen').disabled = true;
             }
         },
@@ -24,7 +24,7 @@ let $WMS020 = {
 
     hook: {
         pageLoad() {
-            $demo.start('wms', () => syn.$w.transactionAction('LD01'));
+            $wms.start('wms', () => syn.$w.transactionAction('LD01'));
         }
     },
 
@@ -38,14 +38,14 @@ let $WMS020 = {
         },
 
         btnOpen_click() {
-            $this.method.openInbound(syn.uicontrols.$opengrid.getSelectedItem('grdInbound'));
+            $this.method.openInbound(syn.uicontrols.$auigrid.getSelectedItem('grdInbound'));
         },
 
-        grdInbound_rowClick() {
+        grdInbound_cellClick() {
             syn.$l.get('btnOpen').disabled = false;
         },
 
-        grdInbound_rowDoubleClick(elID, rowIndex, row) {
+        grdInbound_cellDoubleClick({ item: row }) {
             $this.method.openInbound(row);
         }
     },

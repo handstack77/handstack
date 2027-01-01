@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BOM·공정 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -75,14 +74,14 @@
                                             <h3 class="card-title">공정 순서</h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdRouting" syn-datafield="Routing" syn-options="{editable: false, height: '210px', columns: [
+                                            <syn_auigrid id="grdRouting" syn-datafield="Routing" syn-options="{editable: false, height: '250px', columns: [
                                                 ['OpSeq', '순서', 74, false, 'text', true, 'center'],
                                                 ['ProcessName', '공정', 113, false, 'text', true, 'center'],
-                                                ['SetupMinutes', '준비(분)', 100, false, 'number', true, 'right'],
-                                                ['CycleSeconds', '개당(초)', 100, false, 'number', true, 'right'],
-                                                ['TotalMinutes', '예상 시간(분)', 140, false, 'number', true, 'right'],
+                                                ['SetupMinutes', '준비(분)', 100, false, 'numeric', true, 'right'],
+                                                ['CycleSeconds', '개당(초)', 100, false, 'numeric', true, 'right'],
+                                                ['TotalMinutes', '예상 시간(분)', 140, false, 'numeric', true, 'right'],
                                                 ['Equipments', '사용 설비', 180, false, 'text', true, 'left']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                     <div class="card mt-3">
@@ -91,12 +90,12 @@
                                             <h3 class="card-title">원자재 소요량</h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdMaterial" syn-datafield="Material" syn-options="{editable: false, height: '210px', columns: [
+                                            <syn_auigrid id="grdMaterial" syn-datafield="Material" syn-options="{editable: false, height: '210px', columns: [
                                                 ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 200, false, 'text', true, 'left'],
-                                                ['RequiredQty', '소요량', 113, false, 'number', true, 'right'],
-                                                ['MaterialCost', '표준 원가', 126, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['RequiredQty', '소요량', 113, false, 'numeric', true, 'right'],
+                                                ['MaterialCost', '표준 원가', 126, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -107,7 +106,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/mes/js/mes.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

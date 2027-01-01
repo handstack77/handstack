@@ -4,8 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>월간 보고서 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
-    <link rel="stylesheet" href="/bia/css/bia.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -49,13 +47,13 @@
                                             </div>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdReport" syn-datafield="Report" syn-events="['rowClick']" syn-options="{editable: false, height: '480px', columns: [
-                                                ['ReportMonth', '월', 90, false, 'text', true, 'center'],
+                                            <syn_auigrid id="grdReport" syn-datafield="Report" syn-events="['cellClick']" syn-options="{enableCellMerge: true, editable: false, height: '480px', columns: [
+                                                ['ReportMonth', '월', 90, false, 'text', true, 'center', null, {cellMerge: true}],
                                                 ['RevisionName', '차수', 90, false, 'text', true, 'center'],
                                                 ['StatusName', '상태', 74, false, 'text', true, 'center'],
                                                 ['ReportNo', '보고서 번호', 150, false, 'text', true, 'center'],
                                                 ['IssuedAt', '발행 시각', 170, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divReportEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -72,14 +70,14 @@
                                                 <h3 class="card-title"><span id="lblReportTitle">월간 보고서</span> <span id="lblReportStatus" class="badge bg-blue-lt ms-2"></span></h3>
                                             </div>
                                             <div class="form-fieldset p-0 mb-0">
-                                                <syn_opengrid id="grdKpi" syn-datafield="Kpi" syn-options="{editable: false, height: '180px', columns: [
+                                                <syn_auigrid id="grdKpi" syn-datafield="Kpi" syn-options="{editable: false, height: '220px', columns: [
                                                     ['KpiName', '지표', 120, false, 'text', true, 'left'],
                                                     ['ActualText', '실적', 130, false, 'text', true, 'right'],
                                                     ['TargetText', '목표', 130, false, 'text', true, 'right'],
-                                                    ['AchieveRate', '목표 대비(%)', 126, false, 'number', true, 'right', null, {format: '#,##0.0'}],
+                                                    ['AchieveRate', '목표 대비(%)', 126, false, 'numeric', true, 'right', null, {formatString: '#,##0.0'}],
                                                     ['PrevText', '전월', 130, false, 'text', true, 'right'],
                                                     ['StatusName', '판정', 80, false, 'text', true, 'center']
-                                                ]}"></syn_opengrid>
+                                                ]}"></syn_auigrid>
                                             </div>
                                             <div class="card-body">
                                                 <div id="divDraft" class="row g-2 mb-2 align-items-center">
@@ -125,7 +123,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/bia/js/bia.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

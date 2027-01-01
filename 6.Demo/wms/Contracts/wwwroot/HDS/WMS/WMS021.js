@@ -6,7 +6,7 @@ let $WMS021 = {
 
     hook: {
         pageLoad() {
-            $demo.start('wms', async () => {
+            $wms.start('wms', async () => {
                 $this.method.setInbound(null, []);
                 await syn.uicontrols.$filedropzone.whenReady('fdzPhoto');
                 const inboundNo = syn.$r.query('inboundNo');
@@ -37,7 +37,7 @@ let $WMS021 = {
                 return;
             }
 
-            const result = await $demo.call({ functionID: 'UD01', values: { InboundNo: inbound.InboundNo, ReceivedQty: receivedQty, InspectRemark: remark }, outputs: ['Form'] });
+            const result = await $wms.call({ functionID: 'UD01', values: { InboundNo: inbound.InboundNo, ReceivedQty: receivedQty, InspectRemark: remark }, outputs: ['Form'] });
             if (result) {
                 syn.$w.notify('success', `${result[0].LotNo} 로트로 검수했습니다`);
                 $this.method.load(inbound.InboundNo);
@@ -46,7 +46,7 @@ let $WMS021 = {
 
         btnFindLocation_click() {
             const inbound = $this.prop.inbound;
-            $demo.openPopup({
+            $wms.openPopup({
                 title: '로케이션 찾기',
                 src: `/view/WMS/WMS011.html?warehouseCode=${inbound.WarehouseCode}&itemCode=${encodeURIComponent(inbound.ItemCode)}&qty=${syn.$l.get('txtPutQty').value || 1}`,
                 onResponse(location) {
@@ -65,7 +65,7 @@ let $WMS021 = {
                 return;
             }
 
-            const result = await $demo.call({ functionID: 'UD02', values: { InboundNo: inbound.InboundNo, ToLocation: toLocation, PutQty: putQty }, outputs: ['Form'] });
+            const result = await $wms.call({ functionID: 'UD02', values: { InboundNo: inbound.InboundNo, ToLocation: toLocation, PutQty: putQty }, outputs: ['Form'] });
             if (result) {
                 syn.$w.notify('success', `${toLocation}에 ${putQty}개를 적치했습니다`);
                 $this.method.load(inbound.InboundNo);
@@ -95,7 +95,7 @@ let $WMS021 = {
 
     method: {
         async load(inboundNo) {
-            const result = await $demo.call({ functionID: 'GD01', values: { InboundNo: inboundNo }, outputs: ['Form', 'Grid'] });
+            const result = await $wms.call({ functionID: 'GD01', values: { InboundNo: inboundNo }, outputs: ['Form', 'Grid'] });
             if (result) {
                 $this.method.setInbound(result[0], result[1]);
             }
@@ -113,12 +113,12 @@ let $WMS021 = {
                 syn.$l.get('txtPartnerName').value = inbound.PartnerName;
                 syn.$l.get('txtItemName').value = `${inbound.ItemCode} ${inbound.ItemName}`;
                 syn.$l.get('txtLotNo').value = inbound.LotNo;
-                syn.$l.get('txtExpectedQty').value = $demo.number(inbound.ExpectedQty);
+                syn.$l.get('txtExpectedQty').value = $wms.number(inbound.ExpectedQty);
                 syn.$l.get('txtReceivedQty').value = status == 'EXPECTED' ? inbound.ExpectedQty : inbound.ReceivedQty;
                 syn.$l.get('txtInspectRemark').value = inbound.InspectRemark;
                 syn.$l.get('txtToLocation').value = '';
                 syn.$l.get('txtPutQty').value = inbound.RemainQty || '';
-                syn.$l.get('lblRemain').textContent = `남은 수량 ${$demo.number(inbound.RemainQty)}`;
+                syn.$l.get('lblRemain').textContent = `남은 수량 ${$wms.number(inbound.RemainQty)}`;
             }
             else {
                 syn.uicontrols.$filedropzone.setDisabled('fdzPhoto', true);
@@ -132,7 +132,7 @@ let $WMS021 = {
             });
             syn.$l.get('btnLabel').disabled = ['RECEIVED', 'STORED'].includes(status) == false;
             syn.$l.get('btnPrint').disabled = syn.$l.get('divLabel').classList.contains('hidden');
-            syn.uicontrols.$opengrid.setValue('grdPutaway', putaways);
+            syn.uicontrols.$auigrid.setValue('grdPutaway', putaways);
         }
     }
 };

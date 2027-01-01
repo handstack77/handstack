@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SCM 대시보드 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -101,12 +100,12 @@
                                             <h3 class="card-title">공급 위험 자재 <span id="lblRiskCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdRisk" syn-datafield="Risk" syn-options="{editable: false, height: '180px', columns: [
+                                            <syn_auigrid id="grdRisk" syn-datafield="Risk" syn-options="{editable: false, height: '180px', columns: [
                                                 ['ItemCode', '품목 코드', 110, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 150, false, 'text', true, 'left'],
                                                 ['RiskName', '위험', 110, false, 'text', true, 'center'],
                                                 ['SupplierNames', '가동 중인 공급사', 160, false, 'text', true, 'left']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divRiskEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-shield-check" aria-hidden="true"></i></div>
@@ -122,16 +121,16 @@
                                             <h3 class="card-title">처리할 조달 품목 <span id="lblOpenLineCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdOpenLine" syn-datafield="OpenLine" syn-options="{editable: false, height: '560px', columns: [
+                                            <syn_auigrid id="grdOpenLine" syn-datafield="OpenLine" syn-options="{editable: false, height: '560px', columns: [
                                                 ['PlanNo', '계획 번호', 150, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 150, false, 'text', true, 'left'],
                                                 ['SiteName', '공급처', 120, false, 'text', true, 'left'],
-                                                ['OrderQty', '수량', 80, false, 'number', true, 'right'],
+                                                ['OrderQty', '수량', 80, false, 'numeric', true, 'right'],
                                                 ['OrderDate', '발주일', 110, false, 'text', true, 'center'],
                                                 ['RequiredDate', '필요일', 110, false, 'text', true, 'center'],
                                                 ['PromisedDate', '약속일', 110, false, 'text', true, 'center'],
                                                 ['StateName', '상태', 100, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divOpenLineEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-truck" aria-hidden="true"></i></div>
@@ -147,7 +146,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/scm/js/scm.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

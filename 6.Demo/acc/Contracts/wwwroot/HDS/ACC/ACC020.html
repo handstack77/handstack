@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>전표 조회와 승인 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -83,23 +82,27 @@
                                     <h3 class="card-title">전표 목록 <span id="lblJournalCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                     <div class="card-actions">
                                         <div class="btn-list">
-                                            <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-spreadsheet" aria-hidden="true"></i>CSV 내보내기</button>
+                                            <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-spreadsheet" aria-hidden="true"></i>Excel 내보내기</button>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdJournal" syn-datafield="Journal" syn-events="['rowClick', 'rowDoubleClick']" syn-options="{editable: false, height: '280px', columns: [
+                                    <syn_auigrid id="grdJournal" syn-datafield="Journal" syn-events="['cellClick', 'cellDoubleClick']" syn-options="{showInlineFilter: true, fixedColumnCount: 2, showFooter: true, grandTotals: [
+                                        {labelText: '합계', positionField: 'Description'},
+                                        {dataField: 'DebitTotal', positionField: 'DebitTotal', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                        {dataField: 'CreditTotal', positionField: 'CreditTotal', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                        ], editable: false, height: '340px', columns: [
                                         ['JournalNo', '전표 번호', 150, false, 'text', true, 'center'],
                                         ['JournalDate', '전표일', 110, false, 'text', true, 'center'],
                                         ['TypeName', '종류', 100, false, 'text', true, 'center'],
                                         ['Description', '적요', 260, false, 'text', true, 'left'],
                                         ['StatusName', '상태', 100, false, 'text', true, 'center'],
-                                        ['DebitTotal', '차변', 130, false, 'number', true, 'right'],
-                                        ['CreditTotal', '대변', 130, false, 'number', true, 'right'],
+                                        ['DebitTotal', '차변', 130, false, 'numeric', true, 'right'],
+                                        ['CreditTotal', '대변', 130, false, 'numeric', true, 'right'],
                                         ['RequesterName', '요청자', 90, false, 'text', true, 'center'],
                                         ['ApproverName', '승인자', 90, false, 'text', true, 'center'],
                                         ['RejectReason', '반려 사유', 200, false, 'text', true, 'left']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divJournalEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -114,15 +117,19 @@
                                 </div>
                                 <input type="hidden" id="txtJournalNo" syn-datafield="JournalNo" syn-options="{editType: 'text', belongID: ['LD02', 'DD01', 'MD01']}">
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdJournalLine" syn-datafield="JournalLine" syn-options="{editable: false, height: '200px', columns: [
+                                    <syn_auigrid id="grdJournalLine" syn-datafield="JournalLine" syn-options="{showFooter: true, grandTotals: [
+                                        {labelText: '합계', positionField: 'AccountName'},
+                                        {dataField: 'Debit', positionField: 'Debit', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                        {dataField: 'Credit', positionField: 'Credit', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                        ], editable: false, height: '230px', columns: [
                                         ['LineNo', '순번', 74, false, 'text', true, 'center'],
                                         ['AccountCode', '계정 코드', 110, false, 'text', true, 'center'],
                                         ['AccountName', '계정과목', 160, false, 'text', true, 'left'],
                                         ['PartnerName', '거래처', 150, false, 'text', true, 'left'],
-                                        ['Debit', '차변', 140, false, 'number', true, 'right'],
-                                        ['Credit', '대변', 140, false, 'number', true, 'right'],
+                                        ['Debit', '차변', 140, false, 'numeric', true, 'right'],
+                                        ['Credit', '대변', 140, false, 'numeric', true, 'right'],
                                         ['Remark', '비고', 240, false, 'text', true, 'left']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div class="card-footer text-end p-2">
                                     <div class="btn-list justify-content-end">
@@ -142,12 +149,12 @@
                                     <h3 class="card-title">처리 이력</h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdHistory" syn-datafield="History" syn-options="{editable: false, height: '150px', columns: [
+                                    <syn_auigrid id="grdHistory" syn-datafield="History" syn-options="{editable: false, height: '150px', columns: [
                                         ['LoggedAt', '처리 시각', 170, false, 'text', true, 'center'],
                                         ['ActionName', '처리', 100, false, 'text', true, 'center'],
                                         ['ActorName', '처리자', 100, false, 'text', true, 'center'],
                                         ['Detail', '내용', 420, false, 'text', true, 'left']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                             </div>
                         </div>
@@ -156,7 +163,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/acc/js/acc.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

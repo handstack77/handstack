@@ -5,8 +5,8 @@ let $ERP040 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Suggestion' }],
             callback() {
-                $demo.updateGridState('grdSuggestion', 'lblSuggestionCount', 'divSuggestionEmpty');
-                syn.$l.get('btnOrder').disabled = syn.uicontrols.$opengrid.countRows('grdSuggestion') == 0;
+                $erp.updateGridState('grdSuggestion', 'lblSuggestionCount', 'divSuggestionEmpty');
+                syn.$l.get('btnOrder').disabled = syn.uicontrols.$auigrid.countRows('grdSuggestion') == 0;
             }
         },
 
@@ -14,7 +14,7 @@ let $ERP040 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Purchase' }],
             callback() {
-                $demo.updateGridState('grdPurchase', 'lblPurchaseCount', 'divPurchaseEmpty');
+                $erp.updateGridState('grdPurchase', 'lblPurchaseCount', 'divPurchaseEmpty');
                 $this.method.selectPurchase(null);
             }
         },
@@ -50,7 +50,7 @@ let $ERP040 = {
 
     hook: {
         pageLoad() {
-            $demo.start('erp', () => $this.method.load());
+            $erp.start('erp', () => $this.method.load());
         }
     },
 
@@ -60,7 +60,7 @@ let $ERP040 = {
         },
 
         btnOrder_click() {
-            const items = syn.uicontrols.$opengrid.getGridData('grdSuggestion').filter((item) => $string.toBoolean(item.SelectYN) == true);
+            const items = syn.uicontrols.$auigrid.getGridData('grdSuggestion').filter((item) => $string.toBoolean(item.SelectYN) == true);
             if (items.length == 0) {
                 syn.$w.alert('발주할 품목을 선택하세요');
                 return;
@@ -72,15 +72,15 @@ let $ERP040 = {
                 return;
             }
 
-            $demo.confirm(`선택한 ${items.length}개 품목을 공급사별로 나누어 발주할까요?`, '구매 발주', () => syn.$w.transactionAction('MD01'));
+            $erp.confirm(`선택한 ${items.length}개 품목을 공급사별로 나누어 발주할까요?`, '구매 발주', () => syn.$w.transactionAction('MD01'));
         },
 
-        grdPurchase_rowClick(elID, rowIndex, row) {
+        grdPurchase_cellClick({ item: row }) {
             $this.method.selectPurchase(row);
         },
 
         btnReceive_click() {
-            $demo.confirm(`${syn.$l.get('txtPurchaseNo').value} 발주를 입고 처리할까요? 입고하면 되돌릴 수 없습니다.`, '입고 처리', () => syn.$w.transactionAction('UD01'));
+            $erp.confirm(`${syn.$l.get('txtPurchaseNo').value} 발주를 입고 처리할까요? 입고하면 되돌릴 수 없습니다.`, '입고 처리', () => syn.$w.transactionAction('UD01'));
         }
     },
 
@@ -98,7 +98,7 @@ let $ERP040 = {
                 syn.$w.transactionAction('LD03');
             }
             else {
-                syn.uicontrols.$opengrid.clear('grdPurchaseLine');
+                syn.uicontrols.$auigrid.clear('grdPurchaseLine');
             }
         }
     }

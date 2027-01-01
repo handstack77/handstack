@@ -5,14 +5,14 @@ let $ACC011 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Account' }],
             callback() {
-                $demo.updateGridState('grdAccount', 'lblAccountCount', 'divAccountEmpty');
+                $acc.updateGridState('grdAccount', 'lblAccountCount', 'divAccountEmpty');
             }
         }
     },
 
     hook: {
         pageLoad() {
-            syn.$w.serviceClientException = (title, message, stack) => $demo.showError(stack || message);
+            syn.$w.serviceClientException = (title, message, stack) => $acc.showError(stack || message);
             const channelID = syn.$r.query('channelID');
             if (window != window.parent && channelID) {
                 syn.$n.rooms.connect({ window: window.parent, origin: '*', scope: channelID });
@@ -28,10 +28,10 @@ let $ACC011 = {
         },
 
         btnConfirm_click() {
-            $this.method.returnAccount(syn.uicontrols.$opengrid.getSelectedItem('grdAccount'));
+            $this.method.returnAccount(syn.uicontrols.$auigrid.getSelectedItem('grdAccount'));
         },
 
-        grdAccount_rowDoubleClick(elID, rowIndex, row) {
+        grdAccount_cellDoubleClick({ item: row }) {
             $this.method.returnAccount(row);
         }
     },

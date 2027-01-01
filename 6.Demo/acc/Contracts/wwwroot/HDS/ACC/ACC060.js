@@ -10,7 +10,7 @@ let $ACC060 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Balance' }],
             callback() {
-                $demo.updateGridState('grdBalance', 'lblBalanceCount', 'divBalanceEmpty');
+                $acc.updateGridState('grdBalance', 'lblBalanceCount', 'divBalanceEmpty');
                 $this.method.selectPartner(null);
             }
         }
@@ -27,7 +27,11 @@ let $ACC060 = {
             syn.$w.transactionAction('LD01');
         },
 
-        grdBalance_rowClick(elID, rowIndex, row) {
+        grdBalance_cellClick({ item: row }) {
+            if (row._$isBranch || row._$isGroupSumField) {
+                return;
+            }
+
             $this.method.selectPartner(row);
         },
 
@@ -38,7 +42,7 @@ let $ACC060 = {
                 return;
             }
 
-            const [payment] = await $demo.call({
+            const [payment] = await $acc.call({
                 functionID: 'MD01',
                 values: { PartnerCode: $this.prop.partner.PartnerCode, PaymentDate: syn.uicontrols.$datepicker.getValue('dtpPaymentDate'), Amount: amount, PaymentKey: $this.prop.paymentKey },
                 outputs: ['Form']

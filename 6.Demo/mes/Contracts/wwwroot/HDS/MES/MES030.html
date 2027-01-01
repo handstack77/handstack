@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>생산 현장 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -51,14 +50,14 @@
                                             <h3 class="card-title">작업지시 <span id="lblOrderCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdOrder" syn-datafield="Order" syn-events="['rowClick']" syn-options="{editable: false, height: '200px', columns: [
+                                            <syn_auigrid id="grdOrder" syn-datafield="Order" syn-events="['cellClick']" syn-options="{editable: false, height: '200px', columns: [
                                                 ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 180, false, 'text', true, 'left'],
-                                                ['PlanQty', '계획 수량', 113, false, 'number', true, 'right'],
+                                                ['PlanQty', '계획 수량', 113, false, 'numeric', true, 'right'],
                                                 ['DueDate', '납기', 110, false, 'text', true, 'center'],
                                                 ['StatusName', '상태', 80, false, 'text', true, 'center'],
                                                 ['Progress', '공정 진행', 113, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divOrderEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -81,17 +80,17 @@
                                             <h3 class="card-title">공정 <span id="lblWorkOrderNo" class="text-secondary ms-2">작업지시를 선택하세요</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdOperation" syn-datafield="Operation" syn-events="['rowClick']" syn-options="{editable: false, height: '260px', columns: [
+                                            <syn_auigrid id="grdOperation" syn-datafield="Operation" syn-events="['cellClick']" syn-options="{editable: false, height: '260px', columns: [
                                                 ['OpSeq', '순서', 74, false, 'text', true, 'center'],
                                                 ['ProcessName', '공정', 100, false, 'text', true, 'center'],
                                                 ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
                                                 ['StatusName', '상태', 80, false, 'text', true, 'center'],
                                                 ['PlanStart', '시작', 150, false, 'text', true, 'center'],
-                                                ['InputQty', '투입', 80, false, 'number', true, 'right'],
-                                                ['GoodQty', '양품', 80, false, 'number', true, 'right'],
-                                                ['DefectQty', '불량', 80, false, 'number', true, 'right'],
-                                                ['RemainQty', '남음', 80, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['InputQty', '투입', 80, false, 'numeric', true, 'right'],
+                                                ['GoodQty', '양품', 80, false, 'numeric', true, 'right'],
+                                                ['DefectQty', '불량', 80, false, 'numeric', true, 'right'],
+                                                ['RemainQty', '남음', 80, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div class="card-footer text-end p-2">
                                             <div class="btn-list justify-content-end">
@@ -150,7 +149,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/mes/js/mes.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

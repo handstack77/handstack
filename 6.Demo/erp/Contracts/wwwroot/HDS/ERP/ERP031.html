@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>수주 등록 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -72,18 +71,23 @@
                                     </div>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdOrderLine" syn-datafield="OrderLine" syn-events="['cellEditEnd']" syn-options="{editable: true, height: '260px', columns: [
+                                    <syn_auigrid id="grdOrderLine" syn-datafield="OrderLine" syn-events="['afterChange']" syn-options="{showFooter: true, grandTotals: [
+                                        {labelText: '합계', positionField: 'ItemName'},
+                                        {dataField: 'Qty', positionField: 'Qty', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                        {dataField: 'SupplyAmount', positionField: 'SupplyAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                        {dataField: 'VatAmount', positionField: 'VatAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                        ], editable: true, height: '290px', columns: [
                                         ['OrderNo', '수주 번호', 10, true, 'text', true, 'left', ['MD01']],
-                                        ['LineNo', '순번', 74, false, 'number', true, 'center', ['MD01']],
+                                        ['LineNo', '순번', 74, false, 'numeric', true, 'center', ['MD01']],
                                         ['ItemCode', '품목 코드', 113, false, 'text', true, 'center', ['MD01']],
                                         ['ItemName', '품목명', 200, false, 'text', true, 'left'],
-                                        ['Qty', '수량', 90, false, 'number', false, 'right', ['MD01']],
-                                        ['UnitPrice', '단가', 120, false, 'number', false, 'right', ['MD01']],
-                                        ['DiscountRate', '할인율(%)', 126, false, 'number', false, 'right', ['MD01']],
-                                        ['SupplyAmount', '공급가액', 140, false, 'number', true, 'right'],
-                                        ['VatAmount', '부가세', 120, false, 'number', true, 'right'],
+                                        ['Qty', '수량', 90, false, 'numeric', false, 'right', ['MD01']],
+                                        ['UnitPrice', '단가', 120, false, 'numeric', false, 'right', ['MD01']],
+                                        ['DiscountRate', '할인율(%)', 126, false, 'numeric', false, 'right', ['MD01']],
+                                        ['SupplyAmount', '공급가액', 140, false, 'numeric', true, 'right'],
+                                        ['VatAmount', '부가세', 120, false, 'numeric', true, 'right'],
                                         ['Message', '출하 가능 여부', 170, false, 'text', true, 'left']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div class="card-footer text-end p-2">
                                     <div class="btn-list justify-content-end">
@@ -114,7 +118,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/erp/js/erp.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

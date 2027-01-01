@@ -5,14 +5,14 @@ let $WMS011 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Location' }],
             callback() {
-                $demo.updateGridState('grdLocation', 'lblLocationCount', 'divLocationEmpty');
+                $wms.updateGridState('grdLocation', 'lblLocationCount', 'divLocationEmpty');
             }
         }
     },
 
     hook: {
         pageLoad() {
-            syn.$w.serviceClientException = (title, message, stack) => $demo.showError(stack || message);
+            syn.$w.serviceClientException = (title, message, stack) => $wms.showError(stack || message);
             syn.$l.get('txtWarehouseCode').value = syn.$r.query('warehouseCode') || '';
             syn.$l.get('txtItemCode').value = syn.$r.query('itemCode') || '';
             syn.$l.get('txtQty').value = syn.$r.query('qty') || '1';
@@ -27,10 +27,10 @@ let $WMS011 = {
 
     event: {
         btnConfirm_click() {
-            $this.method.returnLocation(syn.uicontrols.$opengrid.getSelectedItem('grdLocation'));
+            $this.method.returnLocation(syn.uicontrols.$auigrid.getSelectedItem('grdLocation'));
         },
 
-        grdLocation_rowDoubleClick(elID, rowIndex, row) {
+        grdLocation_cellDoubleClick({ item: row }) {
             $this.method.returnLocation(row);
         }
     },

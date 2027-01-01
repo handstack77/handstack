@@ -75296,8 +75296,8 @@ if (typeof module !== 'undefined' && module.exports) {
             var gridID = $auigrid.getGridID(elID);
             if (gridID) {
                 var selectedItems = AUIGrid.getSelectedItems(gridID);
-                if (result.length > 0) {
-                    result = selectedItems[0];
+                if (selectedItems.length > 0) {
+                    result = selectedItems[0].item;
                 }
             }
 

@@ -13,7 +13,7 @@ let $ERP010 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Partner' }],
             callback() {
-                $demo.updateGridState('grdPartner', 'lblPartnerCount', 'divPartnerEmpty');
+                $erp.updateGridState('grdPartner', 'lblPartnerCount', 'divPartnerEmpty');
             }
         },
 
@@ -29,7 +29,7 @@ let $ERP010 = {
 
     hook: {
         pageLoad() {
-            $demo.start('erp', () => syn.$w.transactionAction('LD01'));
+            $erp.start('erp', () => syn.$w.transactionAction('LD01'));
         }
     },
 
@@ -39,23 +39,24 @@ let $ERP010 = {
         },
 
         btnAdd_click() {
-            $demo.toggleEmpty('grdPartner', 'divPartnerEmpty', false);
-            syn.uicontrols.$opengrid.insertRow('grdPartner', {
-                PartnerCode: '', PartnerName: '', PartnerType: 'C', BizNo: '', Grade: 'C', CreditLimit: 0, Outstanding: 0, CreditRemain: 0, ContactName: '', Phone: '', Email: '', UseYN: 'Y'
-            }, 'last');
+            $erp.toggleEmpty('grdPartner', 'divPartnerEmpty', false);
+            syn.uicontrols.$auigrid.insertRow('grdPartner', {
+                values: { PartnerCode: '', PartnerName: '', PartnerType: 'C', BizNo: '', Grade: 'C', CreditLimit: 0, Outstanding: 0, CreditRemain: 0, ContactName: '', Phone: '', Email: '', UseYN: 'Y' },
+                rowIndex: 'last'
+            });
         },
 
         btnRemove_click() {
-            if (syn.uicontrols.$opengrid.getSelectedItem('grdPartner') == null) {
+            if (syn.uicontrols.$auigrid.getSelectedItem('grdPartner') == null) {
                 syn.$w.alert('삭제할 거래처를 선택하세요');
                 return;
             }
 
-            syn.uicontrols.$opengrid.removeRow('grdPartner');
+            syn.uicontrols.$auigrid.removeRow('grdPartner');
         },
 
         btnSave_click() {
-            const changes = syn.uicontrols.$opengrid.getUpdateItems('grdPartner');
+            const changes = $erp.getChangedRows('grdPartner');
             if (changes.length == 0) {
                 syn.$w.alert('변경한 거래처가 없습니다');
                 return;
@@ -67,13 +68,13 @@ let $ERP010 = {
                 return;
             }
 
-            $demo.confirm(`변경한 ${changes.length}건을 저장할까요? 거래 이력이 있는 거래처는 삭제하지 않고 사용을 중지합니다.`, '거래처 저장', () => syn.$w.transactionAction('MD01'));
+            $erp.confirm(`변경한 ${changes.length}건을 저장할까요? 거래 이력이 있는 거래처는 삭제하지 않고 사용을 중지합니다.`, '거래처 저장', () => syn.$w.transactionAction('MD01'));
         },
 
-        grdPartner_cellEditEnd(elID, rowIndex, field, oldValue, newValue, row) {
-            if (field == 'PartnerCode' && row.Flag == 'R') {
+        grdPartner_cellEditEndBefore(elID, { dataField, item, oldValue, value }) {
+            if (dataField == 'PartnerCode' && item.Flag != 'C' && value != oldValue) {
                 syn.$w.alert('이미 저장한 거래처 코드는 바꿀 수 없습니다. 새 거래처를 추가하세요');
-                syn.uicontrols.$opengrid.setCellValue(elID, rowIndex, field, oldValue);
+                return oldValue;
             }
         }
     }

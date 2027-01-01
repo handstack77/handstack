@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WMS 대시보드 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -104,13 +103,16 @@
                                             <h3 class="card-title">처리할 출고 <span id="lblOutboundCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdOutbound" syn-datafield="Outbound" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '230px', columns: [
+                                            <syn_auigrid id="grdOutbound" syn-datafield="Outbound" syn-events="['cellDoubleClick']" syn-options="{showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'OutboundNo'},
+                                                {dataField: 'Qty', positionField: 'Qty', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '260px', columns: [
                                                 ['OutboundNo', '출고 번호', 150, false, 'text', true, 'center'],
                                                 ['DueDate', '출고 기한', 113, false, 'text', true, 'center'],
                                                 ['PartnerName', '거래처', 150, false, 'text', true, 'left'],
                                                 ['StatusName', '상태', 100, false, 'text', true, 'center'],
-                                                ['Qty', '수량', 90, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['Qty', '수량', 90, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divOutboundEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -124,13 +126,13 @@
                                             <h3 class="card-title">보충이 필요한 품목 <span id="lblReplenishCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdReplenish" syn-datafield="Replenish" syn-options="{editable: false, height: '230px', columns: [
+                                            <syn_auigrid id="grdReplenish" syn-datafield="Replenish" syn-options="{editable: false, height: '230px', columns: [
                                                 ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 160, false, 'text', true, 'left'],
-                                                ['AvailableQty', '가용 재고', 113, false, 'number', true, 'right'],
-                                                ['SafetyStock', '안전재고', 113, false, 'number', true, 'right'],
-                                                ['ShortageQty', '부족 수량', 113, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['AvailableQty', '가용 재고', 113, false, 'numeric', true, 'right'],
+                                                ['SafetyStock', '안전재고', 113, false, 'numeric', true, 'right'],
+                                                ['ShortageQty', '부족 수량', 113, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divReplenishEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -146,13 +148,13 @@
                                             <h3 class="card-title">구역별 보관 현황</h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdZone" syn-datafield="Zone" syn-options="{editable: false, height: '230px', columns: [
+                                            <syn_auigrid id="grdZone" syn-datafield="Zone" syn-options="{editable: false, height: '230px', columns: [
                                                 ['WarehouseName', '창고', 130, false, 'text', true, 'left'],
                                                 ['Zone', '구역', 74, false, 'text', true, 'center'],
-                                                ['LocationCount', '로케이션', 100, false, 'number', true, 'right'],
-                                                ['EmptyCount', '빈 곳', 80, false, 'number', true, 'right'],
-                                                ['UsageRate', '사용률(%)', 113, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['LocationCount', '로케이션', 100, false, 'numeric', true, 'right'],
+                                                ['EmptyCount', '빈 곳', 80, false, 'numeric', true, 'right'],
+                                                ['UsageRate', '사용률(%)', 113, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -163,7 +165,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/wms/js/wms.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

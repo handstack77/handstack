@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>거래처 관리 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -80,20 +79,20 @@
                                     <h3 class="card-title">거래처 목록 <span id="lblPartnerCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdPartner" syn-datafield="Partner" syn-events="['cellEditEnd']" syn-options="{editable: true, height: '520px', columns: [
+                                    <syn_auigrid id="grdPartner" syn-datafield="Partner" syn-events="['cellEditEndBefore']" syn-options="{showInlineFilter: true, editable: true, height: '550px', columns: [
                                         ['PartnerCode', '거래처 코드', 126, false, 'text', false, 'center', ['MD01']],
                                         ['PartnerName', '거래처명', 160, false, 'text', false, 'left', ['MD01']],
                                         ['PartnerType', '구분', 90, false, 'dropdown', false, 'center', ['MD01'], {dataSourceID: 'PartnerType'}],
                                         ['BizNo', '사업자번호', 130, false, 'text', false, 'center', ['MD01']],
                                         ['Grade', '등급', 74, false, 'dropdown', false, 'center', ['MD01'], {dataSourceID: 'Grade'}],
-                                        ['CreditLimit', '여신 한도', 130, false, 'number', false, 'right', ['MD01']],
-                                        ['Outstanding', '미수금', 130, false, 'number', true, 'right'],
-                                        ['CreditRemain', '여신 잔액', 130, false, 'number', true, 'right'],
+                                        ['CreditLimit', '여신 한도', 130, false, 'numeric', false, 'right', ['MD01']],
+                                        ['Outstanding', '미수금', 130, false, 'numeric', true, 'right'],
+                                        ['CreditRemain', '여신 잔액', 130, false, 'numeric', true, 'right'],
                                         ['ContactName', '담당자', 100, false, 'text', false, 'left', ['MD01']],
                                         ['Phone', '전화번호', 130, false, 'text', false, 'left', ['MD01']],
                                         ['Email', '이메일', 180, false, 'text', false, 'left', ['MD01']],
                                         ['UseYN', '사용', 80, false, 'dropdown', false, 'center', ['MD01'], {dataSourceID: 'UseYN'}]
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divPartnerEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -107,7 +106,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/erp/js/erp.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

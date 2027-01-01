@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>매출 분석 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -24,7 +23,7 @@
                             </div>
                             <div class="col-auto ms-auto d-print-none">
                                 <div class="btn-list">
-                                    <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-download" aria-hidden="true"></i>CSV 내보내기</button>
+                                    <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-spreadsheet" aria-hidden="true"></i>Excel 내보내기</button>
                                 </div>
                             </div>
                         </div>
@@ -128,17 +127,24 @@
                                         <h3 class="card-title">항목별 비교 <span id="lblResultCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                     </div>
                                     <div class="form-fieldset p-0 mb-0">
-                                        <syn_opengrid id="grdResult" syn-datafield="Result" syn-options="{editable: false, exportFileName: 'bi-sales.csv', height: '230px', columns: [
+                                        <syn_auigrid id="grdResult" syn-datafield="Result" syn-options="{showFooter: true, grandTotals: [
+                                            {labelText: '합계', positionField: 'DimName'},
+                                            {dataField: 'Qty', positionField: 'Qty', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'SalesAmount', positionField: 'SalesAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'MarginAmount', positionField: 'MarginAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'PrevAmount', positionField: 'PrevAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'DiffAmount', positionField: 'DiffAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                            ], editable: false, height: '260px', columns: [
                                             ['DimName', '항목', 180, false, 'text', true, 'left'],
-                                            ['Qty', '수량', 90, false, 'number', true, 'right'],
-                                            ['SalesAmount', '매출', 130, false, 'number', true, 'right'],
-                                            ['MarginAmount', '매출총이익', 130, false, 'number', true, 'right'],
-                                            ['MarginRate', '이익률(%)', 113, false, 'number', true, 'right', null, {format: '#,##0.0'}],
-                                            ['ShareRate', '비중(%)', 100, false, 'number', true, 'right', null, {format: '#,##0.0'}],
-                                            ['PrevAmount', '비교 기간 매출', 140, false, 'number', true, 'right'],
-                                            ['DiffAmount', '증감', 120, false, 'number', true, 'right'],
-                                            ['GrowthRate', '증감률(%)', 113, false, 'number', true, 'right', null, {format: '#,##0.0'}]
-                                        ]}"></syn_opengrid>
+                                            ['Qty', '수량', 90, false, 'numeric', true, 'right'],
+                                            ['SalesAmount', '매출', 130, false, 'numeric', true, 'right'],
+                                            ['MarginAmount', '매출총이익', 130, false, 'numeric', true, 'right'],
+                                            ['MarginRate', '이익률(%)', 113, false, 'numeric', true, 'right', null, {formatString: '#,##0.0'}],
+                                            ['ShareRate', '비중(%)', 100, false, 'numeric', true, 'right', null, {formatString: '#,##0.0'}],
+                                            ['PrevAmount', '비교 기간 매출', 140, false, 'numeric', true, 'right'],
+                                            ['DiffAmount', '증감', 120, false, 'numeric', true, 'right'],
+                                            ['GrowthRate', '증감률(%)', 113, false, 'numeric', true, 'right', null, {formatString: '#,##0.0'}]
+                                        ]}"></syn_auigrid>
                                     </div>
                                     <div id="divResultEmpty" class="empty hidden">
                                         <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -154,16 +160,16 @@
                                         <h3 class="card-title">출하 내역 <span id="lblLineCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                     </div>
                                     <div class="form-fieldset p-0 mb-0">
-                                        <syn_opengrid id="grdLine" syn-datafield="Line" syn-options="{editable: false, height: '260px', columns: [
+                                        <syn_auigrid id="grdLine" syn-datafield="Line" syn-options="{groupingFields: ['PartnerName'], groupingSummary: {dataFields: ['Qty', 'SupplyAmount', 'MarginAmount']}, displayTreeOpen: true, useGroupingPanel: true, editable: false, height: '300px', columns: [
                                             ['FactDate', '출하일', 110, false, 'text', true, 'center'],
                                             ['DocNo', '문서 번호', 150, false, 'text', true, 'center'],
                                             ['PartnerName', '거래처', 130, false, 'text', true, 'left'],
                                             ['ItemName', '품목', 160, false, 'text', true, 'left'],
-                                            ['Qty', '수량', 80, false, 'number', true, 'right'],
-                                            ['SupplyAmount', '매출', 120, false, 'number', true, 'right'],
-                                            ['MarginAmount', '매출총이익', 130, false, 'number', true, 'right'],
+                                            ['Qty', '수량', 80, false, 'numeric', true, 'right'],
+                                            ['SupplyAmount', '매출', 120, false, 'numeric', true, 'right'],
+                                            ['MarginAmount', '매출총이익', 130, false, 'numeric', true, 'right'],
                                             ['SourceName', '자료', 113, false, 'text', true, 'center']
-                                        ]}"></syn_opengrid>
+                                        ]}"></syn_auigrid>
                                     </div>
                                     <div id="divLineEmpty" class="empty hidden">
                                         <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -178,7 +184,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/bia/js/bia.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

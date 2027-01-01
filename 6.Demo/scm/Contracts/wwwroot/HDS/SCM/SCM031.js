@@ -6,7 +6,7 @@ let $SCM031 = {
 
     hook: {
         pageLoad() {
-            $demo.start('scm', async () => {
+            $scm.start('scm', async () => {
                 const showError = syn.$w.serviceClientException;
                 syn.$w.serviceClientException = (...args) => {
                     if ($this.prop.failProbe) {
@@ -24,7 +24,7 @@ let $SCM031 = {
 
     event: {
         async btnSync_click() {
-            const result = await $demo.call({ functionID: 'UW01', commandType: 'W', outputs: ['Form'] });
+            const result = await $scm.call({ functionID: 'UW01', commandType: 'W', outputs: ['Form'] });
             if (result) {
                 syn.$w.notify('success', `노드 ${result[0].NodeCount}개와 관계 ${result[0].LinkCount}개를 옮겼습니다`);
                 $this.method.connect();
@@ -42,7 +42,7 @@ let $SCM031 = {
 
     method: {
         async loadSites() {
-            const result = await $demo.call({ functionID: 'LD02', outputs: ['Grid'], noProgress: true });
+            const result = await $scm.call({ functionID: 'LD02', outputs: ['Grid'], noProgress: true });
             if (result) {
                 syn.$l.get('ddlSite').replaceChildren(...result[0].map((site) => new Option(`${site.SiteName} (${site.Tier}차, ${site.Region})`, site.SiteCode)));
             }
@@ -55,7 +55,7 @@ let $SCM031 = {
         },
 
         graph(functionID, values) {
-            return $demo.call({ functionID: functionID, commandType: 'G', values: values, outputs: [functionID == 'GG01' ? 'Form' : 'Grid'], noProgress: true });
+            return $scm.call({ functionID: functionID, commandType: 'G', values: values, outputs: [functionID == 'GG01' ? 'Form' : 'Grid'], noProgress: true });
         },
 
         probe() {
@@ -88,8 +88,8 @@ let $SCM031 = {
             $this.method.show('divAnalysis');
             syn.$l.get('lblSyncedAt').textContent = state[0].SyncedAt.replace('T', ' ').slice(0, 19);
             const [common, longest] = await Promise.all([$this.method.graph('LG02'), $this.method.graph('LG03')]);
-            syn.uicontrols.$opengrid.setValue('grdCommon', common ? common[0] : []);
-            syn.uicontrols.$opengrid.setValue('grdLongest', longest ? longest[0] : []);
+            syn.uicontrols.$auigrid.setValue('grdCommon', common ? common[0] : []);
+            syn.uicontrols.$auigrid.setValue('grdLongest', longest ? longest[0] : []);
             $this.method.analyze();
         },
 
@@ -101,10 +101,10 @@ let $SCM031 = {
                 return;
             }
 
-            syn.uicontrols.$opengrid.setValue('grdImpact', impacts[0]);
-            syn.uicontrols.$opengrid.setValue('grdCustomer', customers[0]);
-            $demo.updateGridState('grdImpact', 'lblImpactCount', 'divImpactEmpty');
-            $demo.updateGridState('grdCustomer', 'lblCustomerCount', 'divCustomerEmpty');
+            syn.uicontrols.$auigrid.setValue('grdImpact', impacts[0]);
+            syn.uicontrols.$auigrid.setValue('grdCustomer', customers[0]);
+            $scm.updateGridState('grdImpact', 'lblImpactCount', 'divImpactEmpty');
+            $scm.updateGridState('grdCustomer', 'lblCustomerCount', 'divCustomerEmpty');
             $this.method.drawGraph(siteCode, nodes[0], links[0]);
         },
 

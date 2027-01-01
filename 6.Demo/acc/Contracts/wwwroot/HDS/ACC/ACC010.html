@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>계정과목 관리 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -88,15 +87,15 @@
                                     <h3 class="card-title">계정과목 목록 <span id="lblAccountCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdAccount" syn-datafield="Account" syn-events="['cellEditEnd']" syn-options="{editable: true, height: '520px', columns: [
+                                    <syn_auigrid id="grdAccount" syn-datafield="Account" syn-events="['cellEditEndBefore']" syn-options="{showInlineFilter: true, editable: true, height: '550px', columns: [
                                         ['AccountCode', '계정 코드', 110, false, 'text', false, 'center', ['MD01']],
                                         ['AccountName', '계정과목', 180, false, 'text', false, 'left', ['MD01']],
                                         ['AccountType', '구분', 110, false, 'dropdown', false, 'center', ['MD01'], {dataSourceID: 'AccountType'}],
                                         ['StatementGroup', '재무제표 분류', 150, false, 'dropdown', false, 'center', ['MD01'], {dataSourceID: 'StatementGroup'}],
                                         ['PartnerYN', '거래처 필수', 126, false, 'dropdown', false, 'center', ['MD01'], {dataSourceID: 'PartnerYN'}],
                                         ['UseYN', '사용', 90, false, 'dropdown', false, 'center', ['MD01'], {dataSourceID: 'UseYN'}],
-                                        ['LineCount', '사용한 분개', 120, false, 'number', true, 'right']
-                                    ]}"></syn_opengrid>
+                                        ['LineCount', '사용한 분개', 120, false, 'numeric', true, 'right']
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divAccountEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -110,7 +109,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/acc/js/acc.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

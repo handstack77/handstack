@@ -2,7 +2,7 @@
 let $BIA000 = {
     hook: {
         pageLoad() {
-            $demo.start('bia', async () => {
+            $bia.start('bia', async () => {
                 await $bia.loadMonths('ddlBaseMonth');
                 $this.method.load();
             });
@@ -22,7 +22,7 @@ let $BIA000 = {
             $this.method.selectMonth(params.name);
         },
 
-        grdTrend_rowDoubleClick(elID, rowIndex, row) {
+        grdTrend_cellDoubleClick({ item: row }) {
             $this.method.selectMonth(row.KpiMonth);
         }
     },
@@ -37,7 +37,7 @@ let $BIA000 = {
         },
 
         async load() {
-            const result = await $demo.call({ functionID: 'LD01', values: { BaseMonth: syn.$l.get('ddlBaseMonth').value }, outputs: ['Form', 'Grid', 'Grid', 'Grid', 'Grid'] });
+            const result = await $bia.call({ functionID: 'LD01', values: { BaseMonth: syn.$l.get('ddlBaseMonth').value }, outputs: ['Form', 'Grid', 'Grid', 'Grid', 'Grid'] });
             if (result == null) {
                 return;
             }
@@ -46,13 +46,13 @@ let $BIA000 = {
             syn.$l.get('lblLoaded').textContent = `마지막 수집 ${header.LoadedAt}`;
             const pending = syn.$l.get('lnkPending');
             pending.classList.toggle('hidden', header.PendingCount == 0);
-            pending.textContent = `미수집 이벤트 ${$demo.number(header.PendingCount)}건 확인`;
+            pending.textContent = `미수집 이벤트 ${$bia.number(header.PendingCount)}건 확인`;
 
             $this.method.renderKpis(kpis);
             $this.method.renderCharts(trend, items);
-            syn.uicontrols.$opengrid.setValue('grdTrend', trend);
-            syn.uicontrols.$opengrid.setValue('grdItem', items);
-            syn.uicontrols.$opengrid.setValue('grdActivity', activities);
+            syn.uicontrols.$auigrid.setValue('grdTrend', trend);
+            syn.uicontrols.$auigrid.setValue('grdItem', items);
+            syn.uicontrols.$auigrid.setValue('grdActivity', activities);
         },
 
         renderKpis(kpis) {

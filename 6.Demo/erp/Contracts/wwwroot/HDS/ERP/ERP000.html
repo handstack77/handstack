@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ERP 대시보드 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -98,11 +97,15 @@
                                             }}"></syn_echarts>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdMonthlySales" syn-datafield="MonthlySales" syn-options="{editable: false, height: '250px', columns: [
+                                            <syn_auigrid id="grdMonthlySales" syn-datafield="MonthlySales" syn-options="{showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'SalesMonth'},
+                                                {dataField: 'SupplyAmount', positionField: 'SupplyAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                                {dataField: 'OrderCount', positionField: 'OrderCount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '280px', columns: [
                                                 ['SalesMonth', '월', 100, false, 'text', true, 'center'],
-                                                ['SupplyAmount', '공급가액', 160, false, 'number', true, 'right'],
-                                                ['OrderCount', '수주 건수', 113, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['SupplyAmount', '공급가액', 160, false, 'numeric', true, 'right'],
+                                                ['OrderCount', '수주 건수', 113, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -113,13 +116,16 @@
                                             <h3 class="card-title">진행 중 수주 <span id="lblOpenOrderCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdOpenOrder" syn-datafield="OpenOrder" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '230px', columns: [
+                                            <syn_auigrid id="grdOpenOrder" syn-datafield="OpenOrder" syn-events="['cellDoubleClick']" syn-options="{showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'OrderNo'},
+                                                {dataField: 'TotalAmount', positionField: 'TotalAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '260px', columns: [
                                                 ['OrderNo', '수주 번호', 150, false, 'text', true, 'center'],
                                                 ['DueDate', '납기', 110, false, 'text', true, 'center'],
                                                 ['PartnerName', '거래처', 150, false, 'text', true, 'left'],
                                                 ['StatusName', '상태', 80, false, 'text', true, 'center'],
-                                                ['TotalAmount', '합계 금액', 140, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['TotalAmount', '합계 금액', 140, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divOpenOrderEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -133,15 +139,15 @@
                                             <h3 class="card-title">안전재고 미달 품목 <span id="lblShortageCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdShortage" syn-datafield="Shortage" syn-options="{editable: false, height: '230px', columns: [
+                                            <syn_auigrid id="grdShortage" syn-datafield="Shortage" syn-options="{editable: false, height: '230px', columns: [
                                                 ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 160, false, 'text', true, 'left'],
-                                                ['SafetyStock', '안전재고', 100, false, 'number', true, 'right'],
-                                                ['Available', '가용 재고', 113, false, 'number', true, 'right'],
-                                                ['OnOrder', '입고 예정', 113, false, 'number', true, 'right'],
-                                                ['ShortageQty', '부족 수량', 113, false, 'number', true, 'right'],
+                                                ['SafetyStock', '안전재고', 100, false, 'numeric', true, 'right'],
+                                                ['Available', '가용 재고', 113, false, 'numeric', true, 'right'],
+                                                ['OnOrder', '입고 예정', 113, false, 'numeric', true, 'right'],
+                                                ['ShortageQty', '부족 수량', 113, false, 'numeric', true, 'right'],
                                                 ['SupplyType', '조달', 74, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divShortageEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -157,7 +163,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/erp/js/erp.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

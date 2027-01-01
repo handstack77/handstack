@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>품목과 재고 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -24,7 +23,7 @@
                             </div>
                             <div class="col-auto ms-auto d-print-none">
                                 <div class="btn-list">
-                                    <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-export" aria-hidden="true"></i>CSV 내보내기</button>
+                                    <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-spreadsheet" aria-hidden="true"></i>Excel 내보내기</button>
                                 </div>
                             </div>
                         </div>
@@ -78,17 +77,17 @@
                                     <div class="col-12 col-xl-7 border-end">
                                         <div class="card-header"><h3 class="card-title">재고 현황 <span id="lblItemCount" class="badge bg-blue-lt ms-2">0건</span></h3></div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdItem" syn-datafield="Item" syn-events="['rowClick']" syn-options="{editable: false, exportFileName: 'erp-stock.csv', height: '420px', columns: [
+                                            <syn_auigrid id="grdItem" syn-datafield="Item" syn-events="['cellClick']" syn-options="{showInlineFilter: true, fixedColumnCount: 3, editable: false, height: '450px', columns: [
                                                 ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 140, false, 'text', true, 'left'],
                                                 ['ItemTypeName', '유형', 74, false, 'text', true, 'center'],
                                                 ['StockStatus', '상태', 74, false, 'text', true, 'center'],
-                                                ['OnHand', '현재고', 87, false, 'number', true, 'right'],
-                                                ['Reserved', '예약', 74, false, 'number', true, 'right'],
-                                                ['Available', '가용', 80, false, 'number', true, 'right'],
-                                                ['OnOrder', '입고 예정', 113, false, 'number', true, 'right'],
-                                                ['SafetyStock', '안전재고', 100, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['OnHand', '현재고', 87, false, 'numeric', true, 'right'],
+                                                ['Reserved', '예약', 74, false, 'numeric', true, 'right'],
+                                                ['Available', '가용', 80, false, 'numeric', true, 'right'],
+                                                ['OnOrder', '입고 예정', 113, false, 'numeric', true, 'right'],
+                                                ['SafetyStock', '안전재고', 100, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divItemEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -101,14 +100,14 @@
                                             <h3 class="card-title">재고 원장 <span id="lblLedgerItem" class="text-secondary ms-2">품목을 선택하세요</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdLedger" syn-datafield="Ledger" syn-options="{editable: false, height: '300px', columns: [
+                                            <syn_auigrid id="grdLedger" syn-datafield="Ledger" syn-options="{editable: false, height: '300px', columns: [
                                                 ['MoveDate', '일자', 100, false, 'text', true, 'center'],
                                                 ['MoveTypeName', '구분', 74, false, 'text', true, 'center'],
                                                 ['DocNo', '문서 번호', 150, false, 'text', true, 'center'],
-                                                ['Qty', '증감', 74, false, 'number', true, 'right'],
-                                                ['BalanceQty', '잔량', 80, false, 'number', true, 'right'],
+                                                ['Qty', '증감', 74, false, 'numeric', true, 'right'],
+                                                ['BalanceQty', '잔량', 80, false, 'numeric', true, 'right'],
                                                 ['Remark', '비고', 110, false, 'text', true, 'left']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div class="card-header border-top"><h3 class="card-title">실사 조정</h3></div>
                                         <div class="card-body">
@@ -132,7 +131,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/erp/js/erp.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

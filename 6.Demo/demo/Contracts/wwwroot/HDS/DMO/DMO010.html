@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>품목 찾기 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -54,12 +53,12 @@
                                     <h3 class="card-title">품목 <span id="lblItemCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdItem" syn-datafield="Item" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '260px', columns: [
+                                    <syn_auigrid id="grdItem" syn-datafield="Item" syn-events="['cellDoubleClick']" syn-options="{editable: false, height: '260px', columns: [
                                         ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
                                         ['ItemName', '품목명', 220, false, 'text', true, 'left'],
                                         ['Unit', '단위', 74, false, 'text', true, 'center'],
-                                        ['SalesPrice', '판매 단가', 120, false, 'number', true, 'right']
-                                    ]}"></syn_opengrid>
+                                        ['SalesPrice', '판매 단가', 120, false, 'numeric', true, 'right']
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divItemEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>

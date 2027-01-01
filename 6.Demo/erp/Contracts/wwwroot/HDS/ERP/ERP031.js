@@ -21,7 +21,7 @@ let $ERP031 = {
 
     hook: {
         pageLoad() {
-            $demo.start('erp', async () => {
+            $erp.start('erp', async () => {
                 await $this.method.loadPartners();
                 const orderNo = syn.$r.query('orderNo');
                 if ($string.isNullOrEmpty(orderNo) == false) {
@@ -44,13 +44,13 @@ let $ERP031 = {
         },
 
         btnAddItem_click() {
-            $demo.openPopup({
+            $erp.openPopup({
                 title: '품목 찾기',
                 src: '/view/DMO/DMO010.html?itemType=FG',
                 onResponse(item) {
-                    syn.uicontrols.$opengrid.insertRow('grdOrderLine', {
+                    syn.uicontrols.$auigrid.insertRow('grdOrderLine', { rowIndex: 'last', values: {
                         OrderNo: syn.$l.get('txtOrderNo').value,
-                        LineNo: Math.max(0, ...syn.uicontrols.$opengrid.getGridData('grdOrderLine').map((line) => Number(line.LineNo))) + 1,
+                        LineNo: Math.max(0, ...syn.uicontrols.$auigrid.getGridData('grdOrderLine').map((line) => Number(line.LineNo))) + 1,
                         ItemCode: item.ItemCode,
                         ItemName: item.ItemName,
                         Qty: 1,
@@ -59,19 +59,19 @@ let $ERP031 = {
                         SupplyAmount: item.SalesPrice,
                         VatAmount: Math.floor(item.SalesPrice / 10),
                         Message: ''
-                    }, 'last');
+                    } });
                     $this.method.updateTotal();
                 }
             });
         },
 
         btnRemoveItem_click() {
-            if (syn.uicontrols.$opengrid.getSelectedItem('grdOrderLine') == null) {
+            if (syn.uicontrols.$auigrid.getSelectedItem('grdOrderLine') == null) {
                 syn.$w.alert('삭제할 품목을 선택하세요');
                 return;
             }
 
-            syn.uicontrols.$opengrid.removeRow('grdOrderLine');
+            syn.uicontrols.$auigrid.removeRow('grdOrderLine');
             $this.method.updateTotal();
         },
 
@@ -81,7 +81,7 @@ let $ERP031 = {
                 return;
             }
 
-            const result = await $demo.call({
+            const result = await $erp.call({
                 functionID: 'GF01',
                 commandType: 'F',
                 values: {
@@ -97,12 +97,12 @@ let $ERP031 = {
             const [quoteLines, summary] = result;
             lines.forEach((line, rowIndex) => {
                 const quote = quoteLines.find((item) => item.LineNo == line.LineNo);
-                syn.uicontrols.$opengrid.updateRow('grdOrderLine', {
+                syn.uicontrols.$auigrid.updateRow('grdOrderLine', {
                     UnitPrice: quote.UnitPrice, DiscountRate: quote.DiscountRate, SupplyAmount: quote.SupplyAmount, VatAmount: quote.VatAmount, Message: quote.Message
                 }, rowIndex);
             });
             $this.method.updateTotal();
-            syn.$l.get('lblCredit').textContent = `${summary.CreditMessage} (여신 잔액 ${$demo.number(summary.CreditRemain)}원)`;
+            syn.$l.get('lblCredit').textContent = `${summary.CreditMessage} (여신 잔액 ${$erp.number(summary.CreditRemain)}원)`;
         },
 
         btnSave_click() {
@@ -111,14 +111,14 @@ let $ERP031 = {
             }
         },
 
-        grdOrderLine_cellEditEnd(elID, rowIndex, field, oldValue, newValue, row) {
+        grdOrderLine_afterChange(elID, rowIndex, columnIndex, field, oldValue, newValue, row) {
             if (['Qty', 'UnitPrice', 'DiscountRate'].includes(field) == false) {
                 return;
             }
 
             const value = { ...row, [field]: newValue };
             const supplyAmount = Math.floor(Number(value.Qty) * Number(value.UnitPrice) * (100 - Number(value.DiscountRate)) / 100);
-            syn.uicontrols.$opengrid.updateRow(elID, { SupplyAmount: supplyAmount, VatAmount: Math.floor(supplyAmount / 10), Message: '' }, rowIndex);
+            syn.uicontrols.$auigrid.updateRow(elID, { SupplyAmount: supplyAmount, VatAmount: Math.floor(supplyAmount / 10), Message: '' }, rowIndex);
             $this.method.updateTotal();
         },
 
@@ -142,13 +142,13 @@ let $ERP031 = {
 
     method: {
         async loadPartners() {
-            const [partners] = await $demo.call({ functionID: 'LD01', outputs: ['Grid'], noProgress: true });
+            const [partners] = await $erp.call({ functionID: 'LD01', outputs: ['Grid'], noProgress: true });
             const list = syn.$l.get('ddlPartnerCode');
             list.replaceChildren(new Option('거래처를 선택하세요', ''), ...partners.map((partner) => new Option(`${partner.PartnerName} (${partner.Grade}등급)`, partner.PartnerCode)));
         },
 
         async loadOrder(orderNo) {
-            const result = await $demo.call({ functionID: 'GD01', values: { OrderNo: orderNo }, outputs: ['Form', 'Grid'] });
+            const result = await $erp.call({ functionID: 'GD01', values: { OrderNo: orderNo }, outputs: ['Form', 'Grid'] });
             if (result == null) {
                 return;
             }
@@ -159,7 +159,7 @@ let $ERP031 = {
             syn.$l.get('txtRemark').value = order.Remark;
             syn.uicontrols.$datepicker.setValue('dtpOrderDate', order.OrderDate);
             syn.uicontrols.$datepicker.setValue('dtpDueDate', order.DueDate);
-            syn.uicontrols.$opengrid.setValue('grdOrderLine', lines.map((line) => ({ OrderNo: order.OrderNo, ...line })));
+            syn.uicontrols.$auigrid.setValue('grdOrderLine', lines.map((line) => ({ OrderNo: order.OrderNo, ...line })));
             $this.method.setEditable(order.Status);
             $this.method.updateTotal();
             $this.method.loadFiles();
@@ -178,7 +178,7 @@ let $ERP031 = {
         },
 
         getLines() {
-            return syn.uicontrols.$opengrid.getGridData('grdOrderLine').filter((line) => line.Flag != 'D');
+            return syn.uicontrols.$auigrid.getGridData('grdOrderLine').filter((line) => line.Flag != 'D');
         },
 
         validate(lines) {
@@ -206,9 +206,9 @@ let $ERP031 = {
             const supplyAmount = lines.reduce((sum, line) => sum + Number(line.SupplyAmount), 0);
             const vatAmount = lines.reduce((sum, line) => sum + Number(line.VatAmount), 0);
             syn.$l.get('lblLineCount').textContent = `${lines.length}건`;
-            syn.$l.get('lblSupplyAmount').textContent = $demo.number(supplyAmount);
-            syn.$l.get('lblVatAmount').textContent = $demo.number(vatAmount);
-            syn.$l.get('lblTotalAmount').textContent = $demo.number(supplyAmount + vatAmount);
+            syn.$l.get('lblSupplyAmount').textContent = $erp.number(supplyAmount);
+            syn.$l.get('lblVatAmount').textContent = $erp.number(vatAmount);
+            syn.$l.get('lblTotalAmount').textContent = $erp.number(supplyAmount + vatAmount);
         },
 
         loadFiles() {

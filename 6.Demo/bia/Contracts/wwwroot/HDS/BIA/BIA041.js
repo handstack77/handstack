@@ -8,7 +8,7 @@ let $BIA041 = {
 
     hook: {
         pageLoad() {
-            $demo.start('bia', () => $this.method.load());
+            $bia.start('bia', () => $this.method.load());
         }
     },
 
@@ -51,7 +51,7 @@ let $BIA041 = {
         },
 
         async load() {
-            const [report, kpis, items] = await $demo.call({ transactionID: 'BIA040', functionID: 'GD01', values: { ReportNo: syn.$r.query('reportNo') || '' }, outputs: ['Form', 'Grid', 'Grid'] }) || [];
+            const [report, kpis, items] = await $bia.call({ transactionID: 'BIA040', functionID: 'GD01', values: { ReportNo: syn.$r.query('reportNo') || '' }, outputs: ['Form', 'Grid', 'Grid'] }) || [];
             if (report == null || report.ReportNo === undefined) {
                 syn.$l.get('lblTitle').textContent = '보고서를 찾을 수 없습니다';
                 syn.$l.get('lblMeta').textContent = '목록에서 보고서를 다시 선택하세요.';
@@ -66,7 +66,7 @@ let $BIA041 = {
             syn.$l.get('lblMeta').textContent = `${report.ReportNo} | ${report.RevisionName} | ${report.Status == 'ISSUED' ? `${report.IssuedAt} 발행` : '작성 중 - 숫자가 바뀔 수 있습니다'}`;
             syn.$l.get('lblComment').textContent = report.CommentText || '저장한 해설이 없습니다.';
             syn.$l.get('tblKpi').innerHTML = kpis.map((kpi) => `<tr><td>${$bia.escape(kpi.KpiName)}</td><td class="text-end">${$bia.format(kpi.ActualValue, kpi.Unit)}</td><td class="text-end">${$bia.format(kpi.TargetValue, kpi.Unit)}</td><td class="text-end">${$bia.percent(kpi.AchieveRate)}</td><td class="text-end">${$bia.format(kpi.PrevValue, kpi.Unit)}</td><td class="ps-4">${$bia.statusName(kpi)}</td></tr>`).join('');
-            syn.$l.get('tblItem').innerHTML = items.map((item) => `<tr><td>${$bia.escape(item.ItemName)}</td><td class="text-end">${$demo.number(item.Qty)}</td><td class="text-end">${$demo.number(item.SalesAmount)}</td><td class="text-end">${$demo.number(item.MarginAmount)}</td><td class="text-end">${$bia.percent(item.MarginRate)}</td></tr>`).join('');
+            syn.$l.get('tblItem').innerHTML = items.map((item) => `<tr><td>${$bia.escape(item.ItemName)}</td><td class="text-end">${$bia.number(item.Qty)}</td><td class="text-end">${$bia.number(item.SalesAmount)}</td><td class="text-end">${$bia.number(item.MarginAmount)}</td><td class="text-end">${$bia.percent(item.MarginRate)}</td></tr>`).join('');
             await $bia.render('chtItem', items, $bia.itemBarOption(items, 'ItemName', 'SalesAmount'));
             syn.$l.get('imgItem').src = syn.uicontrols.$echarts.getDataURL('chtItem', { type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' });
         }

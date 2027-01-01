@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>조달 계획 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -57,13 +56,16 @@
                                             <h3 class="card-title">계획 목록 <span id="lblPlanCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdPlan" syn-datafield="Plan" syn-events="['rowClick']" syn-options="{editable: false, height: '340px', columns: [
+                                            <syn_auigrid id="grdPlan" syn-datafield="Plan" syn-events="['cellClick']" syn-options="{showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'PlanNo'},
+                                                {dataField: 'SupplyAmount', positionField: 'SupplyAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '370px', columns: [
                                                 ['PlanNo', '계획 번호', 150, false, 'text', true, 'center'],
                                                 ['StatusName', '상태', 92, false, 'text', true, 'center'],
                                                 ['RequiredDate', '필요일', 110, false, 'text', true, 'center'],
-                                                ['LineCount', '품목', 92, false, 'number', true, 'right'],
-                                                ['SupplyAmount', '구매 금액', 120, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['LineCount', '품목', 92, false, 'numeric', true, 'right'],
+                                                ['SupplyAmount', '구매 금액', 120, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divPlanEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-clipboard-list" aria-hidden="true"></i></div>
@@ -86,22 +88,25 @@
                                             </div>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdPlanLine" syn-datafield="PlanLine" syn-options="{editable: true, height: '340px', columns: [
+                                            <syn_auigrid id="grdPlanLine" syn-datafield="PlanLine" syn-options="{showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'ItemName'},
+                                                {dataField: 'SupplyAmount', positionField: 'SupplyAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: true, height: '370px', columns: [
                                                 ['PlanNo', '계획 번호', 10, true, 'text', true, 'left', ['MD03']],
-                                                ['LineNo', '순번', 90, false, 'number', true, 'center', ['MD03']],
-                                                ['BomLevel', '단계', 92, false, 'number', true, 'center'],
+                                                ['LineNo', '순번', 90, false, 'numeric', true, 'center', ['MD03']],
+                                                ['BomLevel', '단계', 92, false, 'numeric', true, 'center'],
                                                 ['SupplyTypeName', '구분', 92, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 150, false, 'text', true, 'left'],
                                                 ['SiteName', '공급처', 110, false, 'text', true, 'left'],
-                                                ['GrossQty', '총소요', 96, false, 'number', true, 'right'],
-                                                ['AvailableQty', '가용', 80, false, 'number', true, 'right'],
-                                                ['NetQty', '순소요', 90, false, 'number', true, 'right'],
-                                                ['OrderQty', '발주 수량', 113, false, 'number', false, 'right', ['MD03']],
+                                                ['GrossQty', '총소요', 96, false, 'numeric', true, 'right'],
+                                                ['AvailableQty', '가용', 80, false, 'numeric', true, 'right'],
+                                                ['NetQty', '순소요', 90, false, 'numeric', true, 'right'],
+                                                ['OrderQty', '발주 수량', 113, false, 'numeric', false, 'right', ['MD03']],
                                                 ['OrderDate', '발주일', 110, false, 'text', true, 'center'],
                                                 ['RequiredDate', '필요일', 110, false, 'text', true, 'center'],
                                                 ['UrgentYN', '긴급', 92, false, 'text', true, 'center'],
-                                                ['SupplyAmount', '금액', 120, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['SupplyAmount', '금액', 120, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -117,15 +122,15 @@
                                     </div>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdStock" syn-datafield="Stock" syn-options="{editable: true, height: '300px', columns: [
+                                    <syn_auigrid id="grdStock" syn-datafield="Stock" syn-options="{editable: true, height: '300px', columns: [
                                         ['ItemCode', '품목 코드', 110, false, 'text', true, 'center', ['MD01']],
                                         ['ItemName', '품목명', 180, false, 'text', true, 'left'],
-                                        ['OnHand', '현재고', 110, false, 'number', false, 'right', ['MD01']],
-                                        ['ScheduledQty', '입고 예정', 113, false, 'number', true, 'right'],
-                                        ['AllocatedQty', '생산 예약', 113, false, 'number', true, 'right'],
-                                        ['SafetyStock', '안전재고', 110, false, 'number', true, 'right'],
-                                        ['DemandQty', '제품 수요', 113, false, 'number', true, 'right']
-                                    ]}"></syn_opengrid>
+                                        ['OnHand', '현재고', 110, false, 'numeric', false, 'right', ['MD01']],
+                                        ['ScheduledQty', '입고 예정', 113, false, 'numeric', true, 'right'],
+                                        ['AllocatedQty', '생산 예약', 113, false, 'numeric', true, 'right'],
+                                        ['SafetyStock', '안전재고', 110, false, 'numeric', true, 'right'],
+                                        ['DemandQty', '제품 수요', 113, false, 'numeric', true, 'right']
+                                    ]}"></syn_auigrid>
                                 </div>
                             </div>
                         </div>
@@ -134,7 +139,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/scm/js/scm.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

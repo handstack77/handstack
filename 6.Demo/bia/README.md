@@ -26,7 +26,7 @@
 |---|---|---|
 | `BIA000` | 지표 현황, 12개월 추이, 표본 데이터 초기화 | `<pretreatment>`로 기준 월 계산, 결과 묶음 5개 조회, `syn_echarts`, `syn_chartjs` |
 | `BIA010` | 업무 이벤트 수집과 이력 | 실행 전 건수를 읽는 `<pretreatment>`, 여러 번 실행해도 같은 결과가 나오는 수집 |
-| `BIA020` | 품목, 거래처, 등급별 매출 비교 | `<pretreatment resultType="Row,List">`, `<filters>`, 차트를 눌러 조건 추가, CSV |
+| `BIA020` | 품목, 거래처, 등급별 매출 비교 | `<pretreatment resultType="Row,List">`, `<filters>`, 차트를 눌러 조건 추가, Excel 내보내기 |
 | `BIA030` | 월별 지표 목표 | 그리드 일괄 저장, 조회 결과에 따른 `<if>`, `syn_chartjs` 혼합 차트 |
 | `BIA040` | 월간 보고서 작성과 발행 | 번호와 차수 결정, `prompter`의 `<transaction>`, 숫자 확인, 발행본 보관 |
 | `BIA041` | 보고서 인쇄 | A4 인쇄, 차트 이미지, CSV |

@@ -14,7 +14,7 @@ let $ACC010 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Account' }],
             callback() {
-                $demo.updateGridState('grdAccount', 'lblAccountCount', 'divAccountEmpty');
+                $acc.updateGridState('grdAccount', 'lblAccountCount', 'divAccountEmpty');
             }
         },
 
@@ -40,21 +40,21 @@ let $ACC010 = {
         },
 
         btnAdd_click() {
-            $demo.toggleEmpty('grdAccount', 'divAccountEmpty', false);
-            syn.uicontrols.$opengrid.insertRow('grdAccount', { AccountCode: '', AccountName: '', AccountType: 'EXPENSE', StatementGroup: 'SGA', PartnerYN: 'N', UseYN: 'Y', LineCount: 0 }, 'last');
+            $acc.toggleEmpty('grdAccount', 'divAccountEmpty', false);
+            syn.uicontrols.$auigrid.insertRow('grdAccount', { values: { AccountCode: '', AccountName: '', AccountType: 'EXPENSE', StatementGroup: 'SGA', PartnerYN: 'N', UseYN: 'Y', LineCount: 0 }, rowIndex: 'last' });
         },
 
         btnRemove_click() {
-            if (syn.uicontrols.$opengrid.getSelectedItem('grdAccount') == null) {
+            if (syn.uicontrols.$auigrid.getSelectedItem('grdAccount') == null) {
                 syn.$w.alert('삭제할 계정과목을 선택하세요');
                 return;
             }
 
-            syn.uicontrols.$opengrid.removeRow('grdAccount');
+            syn.uicontrols.$auigrid.removeRow('grdAccount');
         },
 
         btnSave_click() {
-            const changes = syn.uicontrols.$opengrid.getUpdateItems('grdAccount');
+            const changes = $acc.getChangedRows('grdAccount');
             if (changes.length == 0) {
                 syn.$w.alert('변경한 계정과목이 없습니다');
                 return;
@@ -65,13 +65,13 @@ let $ACC010 = {
                 return;
             }
 
-            $demo.confirm(`변경한 ${changes.length}건을 저장할까요? 전표에 쓴 계정과목은 삭제하지 않고 사용을 중지합니다.`, '계정과목 저장', () => syn.$w.transactionAction('MD01'));
+            $acc.confirm(`변경한 ${changes.length}건을 저장할까요? 전표에 쓴 계정과목은 삭제하지 않고 사용을 중지합니다.`, '계정과목 저장', () => syn.$w.transactionAction('MD01'));
         },
 
-        grdAccount_cellEditEnd(elID, rowIndex, field, oldValue, newValue, row) {
-            if (field == 'AccountCode' && row.Flag == 'R') {
+        grdAccount_cellEditEndBefore(elID, { dataField, item, oldValue, value }) {
+            if (dataField == 'AccountCode' && item.Flag != 'C' && value != oldValue) {
                 syn.$w.alert('이미 저장한 계정 코드는 바꿀 수 없습니다. 새 계정과목을 추가하세요');
-                syn.uicontrols.$opengrid.setCellValue(elID, rowIndex, field, oldValue);
+                return oldValue;
             }
         }
     }

@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>입고 예정 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -71,7 +70,7 @@
                                     <h3 class="card-title">입고 목록 <span id="lblInboundCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdInbound" syn-datafield="Inbound" syn-events="['rowClick', 'rowDoubleClick']" syn-options="{editable: false, height: '430px', columns: [
+                                    <syn_auigrid id="grdInbound" syn-datafield="Inbound" syn-events="['cellClick', 'cellDoubleClick']" syn-options="{showInlineFilter: true, fixedColumnCount: 2, editable: false, height: '460px', columns: [
                                         ['InboundNo', '입고 번호', 150, false, 'text', true, 'center'],
                                         ['ExpectedDate', '예정일', 113, false, 'text', true, 'center'],
                                         ['SourceTypeName', '구분', 74, false, 'text', true, 'center'],
@@ -79,11 +78,11 @@
                                         ['PartnerName', '공급사', 130, false, 'text', true, 'left'],
                                         ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
                                         ['ItemName', '품목명', 160, false, 'text', true, 'left'],
-                                        ['ExpectedQty', '예정', 80, false, 'number', true, 'right'],
-                                        ['ReceivedQty', '검수', 80, false, 'number', true, 'right'],
-                                        ['PutawayQty', '적치', 80, false, 'number', true, 'right'],
+                                        ['ExpectedQty', '예정', 80, false, 'numeric', true, 'right'],
+                                        ['ReceivedQty', '검수', 80, false, 'numeric', true, 'right'],
+                                        ['PutawayQty', '적치', 80, false, 'numeric', true, 'right'],
                                         ['StatusName', '상태', 100, false, 'text', true, 'center']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divInboundEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -102,7 +101,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/wms/js/wms.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

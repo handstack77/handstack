@@ -5,9 +5,9 @@ let $ACC030 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Event' }],
             callback() {
-                $demo.updateGridState('grdEvent', 'lblEventCount', 'divEventEmpty');
+                $acc.updateGridState('grdEvent', 'lblEventCount', 'divEventEmpty');
                 syn.$l.get('lblDocNo').textContent = '업무 문서를 선택하세요';
-                syn.uicontrols.$opengrid.clear('grdPreview');
+                syn.uicontrols.$auigrid.clear('grdPreview');
             }
         },
 
@@ -33,24 +33,24 @@ let $ACC030 = {
         },
 
         btnSelectAll_click() {
-            syn.uicontrols.$opengrid.getGridData('grdEvent').forEach((item, rowIndex) => syn.uicontrols.$opengrid.updateRow('grdEvent', { SelectYN: 1 }, rowIndex));
+            syn.uicontrols.$auigrid.getGridData('grdEvent').forEach((item, rowIndex) => syn.uicontrols.$auigrid.updateRow('grdEvent', { SelectYN: 1 }, rowIndex));
         },
 
         btnCreate_click() {
-            const count = syn.uicontrols.$opengrid.getGridData('grdEvent').filter((item) => $string.toBoolean(item.SelectYN) == true).length;
+            const count = syn.uicontrols.$auigrid.getGridData('grdEvent').filter((item) => $string.toBoolean(item.SelectYN) == true).length;
             if (count == 0) {
                 syn.$w.alert('전표로 만들 업무 문서를 선택하세요');
                 return;
             }
 
-            $demo.confirm(`선택한 ${count}개 문서를 전표로 만들까요?`, '자동 전표', () => syn.$w.transactionAction('MD01'));
+            $acc.confirm(`선택한 ${count}개 문서를 전표로 만들까요?`, '자동 전표', () => syn.$w.transactionAction('MD01'));
         },
 
-        async grdEvent_rowClick(elID, rowIndex, row) {
-            const [lines] = await $demo.call({ functionID: 'LD02', values: { EventType: row.EventType, DocNo: row.DocNo, EventDate: row.EventDate }, outputs: ['Grid'], noProgress: true }) || [];
+        async grdEvent_cellClick({ item: row }) {
+            const [lines] = await $acc.call({ functionID: 'LD02', values: { EventType: row.EventType, DocNo: row.DocNo, EventDate: row.EventDate }, outputs: ['Grid'], noProgress: true }) || [];
             if (lines) {
                 syn.$l.get('lblDocNo').textContent = `${row.EventName} ${row.DocNo}`;
-                syn.uicontrols.$opengrid.setValue('grdPreview', lines);
+                syn.uicontrols.$auigrid.setValue('grdPreview', lines);
             }
         }
     }

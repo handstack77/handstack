@@ -22,7 +22,7 @@ let $SCM020 = {
 
     hook: {
         pageLoad() {
-            $demo.start('scm', () => {
+            $scm.start('scm', () => {
                 $this.method.load();
                 $this.method.loadStock();
             });
@@ -36,7 +36,7 @@ let $SCM020 = {
         },
 
         async btnCalculate_click() {
-            const result = await $demo.call({
+            const result = await $scm.call({
                 functionID: 'UW01',
                 commandType: 'W',
                 values: { RequiredDate: syn.uicontrols.$datepicker.getValue('dtpRequiredDate') },
@@ -48,7 +48,7 @@ let $SCM020 = {
             }
         },
 
-        grdPlan_rowClick(elID, rowIndex, row) {
+        grdPlan_cellClick({ item: row }) {
             $this.method.selectPlan(row);
         },
 
@@ -66,8 +66,8 @@ let $SCM020 = {
 
         btnCancel_click() {
             const planNo = syn.$l.get('txtPlanNo').value;
-            $demo.confirm(`${planNo} 계획을 취소할까요?`, '계획 취소', async () => {
-                if (await $demo.call({ functionID: 'UD02', values: { PlanNo: planNo } })) {
+            $scm.confirm(`${planNo} 계획을 취소할까요?`, '계획 취소', async () => {
+                if (await $scm.call({ functionID: 'UD02', values: { PlanNo: planNo } })) {
                     $this.method.load(planNo);
                 }
             });
@@ -75,8 +75,8 @@ let $SCM020 = {
 
         btnConfirm_click() {
             const planNo = syn.$l.get('txtPlanNo').value;
-            $demo.confirm(`${planNo} 계획을 확정할까요? 확정하면 수량을 바꾸거나 취소할 수 없습니다.`, '계획 확정', async () => {
-                if (await $demo.call({ functionID: 'UW02', commandType: 'W', values: { PlanNo: planNo }, outputs: ['Form'] })) {
+            $scm.confirm(`${planNo} 계획을 확정할까요? 확정하면 수량을 바꾸거나 취소할 수 없습니다.`, '계획 확정', async () => {
+                if (await $scm.call({ functionID: 'UW02', commandType: 'W', values: { PlanNo: planNo }, outputs: ['Form'] })) {
                     syn.$w.notify('success', `${planNo} 계획을 확정했습니다`);
                     $this.method.load(planNo);
                     $this.method.loadStock();
@@ -87,21 +87,21 @@ let $SCM020 = {
 
     method: {
         async load(planNo) {
-            const result = await $demo.call({ functionID: 'LD01', outputs: ['Grid'] });
+            const result = await $scm.call({ functionID: 'LD01', outputs: ['Grid'] });
             if (result == null) {
                 return;
             }
 
             const [plans] = result;
-            syn.uicontrols.$opengrid.setValue('grdPlan', plans);
-            $demo.updateGridState('grdPlan', 'lblPlanCount', 'divPlanEmpty');
+            syn.uicontrols.$auigrid.setValue('grdPlan', plans);
+            $scm.updateGridState('grdPlan', 'lblPlanCount', 'divPlanEmpty');
             $this.method.selectPlan(plans.find((plan) => plan.PlanNo == planNo) || plans[0]);
         },
 
         async loadStock() {
-            const result = await $demo.call({ functionID: 'LD03', outputs: ['Grid'], noProgress: true });
+            const result = await $scm.call({ functionID: 'LD03', outputs: ['Grid'], noProgress: true });
             if (result) {
-                syn.uicontrols.$opengrid.setValue('grdStock', result[0]);
+                syn.uicontrols.$auigrid.setValue('grdStock', result[0]);
             }
         },
 
@@ -113,18 +113,18 @@ let $SCM020 = {
                 syn.$l.get(id).disabled = isDraft == false;
             });
             if (plan == null) {
-                syn.uicontrols.$opengrid.clear('grdPlanLine');
+                syn.uicontrols.$auigrid.clear('grdPlanLine');
                 return;
             }
 
-            const result = await $demo.call({ functionID: 'LD02', values: { PlanNo: plan.PlanNo }, outputs: ['Grid'], noProgress: true });
+            const result = await $scm.call({ functionID: 'LD02', values: { PlanNo: plan.PlanNo }, outputs: ['Grid'], noProgress: true });
             if (result && syn.$l.get('txtPlanNo').value == plan.PlanNo) {
-                syn.uicontrols.$opengrid.setValue('grdPlanLine', result[0]);
+                syn.uicontrols.$auigrid.setValue('grdPlanLine', result[0]);
             }
         },
 
         validate(gridID, field, fieldName, min) {
-            const invalid = syn.uicontrols.$opengrid.getGridData(gridID).find((item) => Number.isInteger(Number(item[field])) == false || Number(item[field]) < min);
+            const invalid = syn.uicontrols.$auigrid.getGridData(gridID).find((item) => Number.isInteger(Number(item[field])) == false || Number(item[field]) < min);
             if (invalid) {
                 syn.$w.alert(`${invalid.ItemName}의 ${fieldName}은 ${min} 이상의 정수로 입력하세요`);
                 return false;

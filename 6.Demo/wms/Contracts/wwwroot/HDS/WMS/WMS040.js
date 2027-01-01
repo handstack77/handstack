@@ -5,7 +5,7 @@ let $WMS040 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Job' }],
             callback() {
-                $demo.updateGridState('grdJob', 'lblJobCount', 'divJobEmpty');
+                $wms.updateGridState('grdJob', 'lblJobCount', 'divJobEmpty');
             }
         },
 
@@ -13,14 +13,14 @@ let $WMS040 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Event' }],
             callback() {
-                $demo.updateGridState('grdEvent', 'lblEventCount', 'divEventEmpty');
+                $wms.updateGridState('grdEvent', 'lblEventCount', 'divEventEmpty');
             }
         }
     },
 
     hook: {
         pageLoad() {
-            $demo.start('wms', () => $this.method.load());
+            $wms.start('wms', () => $this.method.load());
         }
     },
 

@@ -8,7 +8,7 @@ let $MES040 = {
 
     hook: {
         pageLoad() {
-            $demo.start('mes', () => {
+            $mes.start('mes', () => {
                 const showError = syn.$w.serviceClientException;
                 syn.$w.serviceClientException = (title, message, stack) => {
                     if ($this.prop.isChecking) {
@@ -39,7 +39,7 @@ let $MES040 = {
             $this.method.collect();
         },
 
-        grdEquipment_rowClick(elID, rowIndex, row) {
+        grdEquipment_cellClick({ item: row }) {
             $this.method.selectEquipment(row);
         },
 
@@ -62,28 +62,28 @@ let $MES040 = {
 
     method: {
         async load() {
-            const result = await $demo.call({ functionID: 'LD01', outputs: ['Grid', 'Grid'] });
+            const result = await $mes.call({ functionID: 'LD01', outputs: ['Grid', 'Grid'] });
             if (result == null) {
                 return;
             }
 
             const [equipments, downtimes] = result;
-            syn.uicontrols.$opengrid.setValue('grdEquipment', equipments);
-            syn.uicontrols.$opengrid.setValue('grdDowntime', downtimes);
-            $demo.updateGridState('grdDowntime', 'lblDowntimeCount', 'divDowntimeEmpty');
+            syn.uicontrols.$auigrid.setValue('grdEquipment', equipments);
+            syn.uicontrols.$auigrid.setValue('grdDowntime', downtimes);
+            $mes.updateGridState('grdDowntime', 'lblDowntimeCount', 'divDowntimeEmpty');
             const selected = $this.prop.equipment;
             $this.method.selectEquipment(selected ? equipments.find((item) => item.EquipmentCode == selected.EquipmentCode) : null);
         },
 
         async loadOee() {
-            const [oee] = await $demo.call({ functionID: 'LD02', outputs: ['Grid'] }) || [[]];
+            const [oee] = await $mes.call({ functionID: 'LD02', outputs: ['Grid'] }) || [[]];
             syn.uicontrols.$echarts.setValue('chtOee', oee);
-            syn.uicontrols.$opengrid.setValue('grdOee', oee);
+            syn.uicontrols.$auigrid.setValue('grdOee', oee);
         },
 
         async loadServer() {
             $this.prop.isChecking = true;
-            const result = await $demo.call({ functionID: 'GA01', commandType: 'A', outputs: ['Form'], noProgress: true });
+            const result = await $mes.call({ functionID: 'GA01', commandType: 'A', outputs: ['Form'], noProgress: true });
             if (result) {
                 $this.method.showServer(result[0]);
             }
@@ -107,7 +107,7 @@ let $MES040 = {
                 syn.$w.notify('information', '서버를 시작합니다. 처음에는 빌드하느라 1분쯤 걸릴 수 있습니다');
             }
 
-            const result = await $demo.call({ functionID, commandType: 'A', outputs: ['Form'] });
+            const result = await $mes.call({ functionID, commandType: 'A', outputs: ['Form'] });
             if (result && result[0].Success == false) {
                 syn.$w.alert(result[0].Message);
             }
@@ -119,7 +119,7 @@ let $MES040 = {
         },
 
         async collect() {
-            const result = await $demo.call({ functionID: 'MW01', commandType: 'W', outputs: ['Form'] });
+            const result = await $mes.call({ functionID: 'MW01', commandType: 'W', outputs: ['Form'] });
             if (result == null) {
                 return;
             }
@@ -129,7 +129,7 @@ let $MES040 = {
         },
 
         async sendCommand(command) {
-            const result = await $demo.call({ functionID: 'UA01', commandType: 'A', values: { EquipmentCode: $this.prop.equipment.EquipmentCode, Command: command }, outputs: ['Form'] });
+            const result = await $mes.call({ functionID: 'UA01', commandType: 'A', values: { EquipmentCode: $this.prop.equipment.EquipmentCode, Command: command }, outputs: ['Form'] });
             if (result) {
                 await $this.method.collect();
             }

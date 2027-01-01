@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>검수·적치 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -96,11 +95,11 @@
                                             </div>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdPutaway" syn-datafield="Putaway" syn-options="{editable: false, height: '160px', columns: [
+                                            <syn_auigrid id="grdPutaway" syn-datafield="Putaway" syn-options="{editable: false, height: '160px', columns: [
                                                 ['MovedAt', '적치 일시', 160, false, 'text', true, 'center'],
                                                 ['ToLocation', '로케이션', 120, false, 'text', true, 'center'],
-                                                ['Qty', '수량', 90, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['Qty', '수량', 90, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div class="card-footer text-end p-2">
                                             <div class="btn-list justify-content-end">
@@ -134,7 +133,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/wms/js/wms.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

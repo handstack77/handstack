@@ -7,7 +7,7 @@ let $MES050 = {
 
     hook: {
         pageLoad() {
-            $demo.start('mes', () => {
+            $mes.start('mes', () => {
                 const showError = syn.$w.serviceClientException;
                 syn.$w.serviceClientException = (title, message, stack) => {
                     if ($this.prop.isAnalyzing == false) {
@@ -15,7 +15,7 @@ let $MES050 = {
                         return;
                     }
 
-                    syn.$l.get('lblAnalysisError').textContent = $demo.errorMessage(stack || message);
+                    syn.$l.get('lblAnalysisError').textContent = $mes.errorMessage(stack || message);
                     $this.method.showAnalysis(false);
                 };
                 $this.method.load();
@@ -37,7 +37,7 @@ let $MES050 = {
 
             const values = { CheckItemCode: syn.$l.get('ddlCheckItemCode').value };
             texts.forEach((text, index) => values[`Value${index + 1}`] = text);
-            const result = await $demo.call({ functionID: 'MD01', values, outputs: ['Form'] });
+            const result = await $mes.call({ functionID: 'MD01', values, outputs: ['Form'] });
             if (result) {
                 syn.$w.notify('success', `부분군 ${result[0].LastGroupNo}번을 등록했습니다`);
                 $this.method.analyze();
@@ -47,7 +47,7 @@ let $MES050 = {
 
     method: {
         async load() {
-            const [items] = await $demo.call({ functionID: 'LD01', outputs: ['Grid'] }) || [[]];
+            const [items] = await $mes.call({ functionID: 'LD01', outputs: ['Grid'] }) || [[]];
             $this.prop.checkItems = items;
             const select = syn.$l.get('ddlCheckItemCode');
             select.replaceChildren(...items.map((item) => new Option(`${item.CheckItemName} (${item.ProcessName})`, item.CheckItemCode)));
@@ -63,7 +63,7 @@ let $MES050 = {
             }
 
             $this.prop.isAnalyzing = true;
-            const result = await $demo.call({ functionID: 'GF01', commandType: 'F', values: { CheckItemCode: item.CheckItemCode }, outputs: ['Grid', 'Form'] });
+            const result = await $mes.call({ functionID: 'GF01', commandType: 'F', values: { CheckItemCode: item.CheckItemCode }, outputs: ['Grid', 'Form'] });
             if (result == null) {
                 return;
             }
@@ -78,7 +78,7 @@ let $MES050 = {
             syn.$l.get('lblJudgement').textContent = summary.Judgement;
             syn.uicontrols.$echarts.setValue('chtMean', points);
             syn.uicontrols.$echarts.setValue('chtRange', points);
-            syn.uicontrols.$opengrid.setValue('grdPoint', points);
+            syn.uicontrols.$auigrid.setValue('grdPoint', points);
         },
 
         showAnalysis(isSuccess) {
@@ -87,7 +87,7 @@ let $MES050 = {
             syn.$l.get('divPythonNotice').classList.toggle('hidden', isSuccess);
             syn.$l.get('divAnalysis').classList.toggle('hidden', isSuccess == false);
             if (isSuccess == false) {
-                syn.uicontrols.$opengrid.clear('grdPoint');
+                syn.uicontrols.$auigrid.clear('grdPoint');
             }
         }
     }

@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>거래 로그 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -70,15 +69,15 @@
                                             <h3 class="card-title">거래 <span id="lblLogCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdLog" syn-datafield="Log" syn-events="['rowClick']" syn-options="{editable: false, height: '330px', columns: [
+                                            <syn_auigrid id="grdLog" syn-datafield="Log" syn-events="['cellClick']" syn-options="{showInlineFilter: true, fixedColumnCount: 3, editable: false, height: '360px', columns: [
                                                 ['CreatedAt', '시각', 170, false, 'text', true, 'center'],
                                                 ['TransactionID', '화면', 100, false, 'text', true, 'center'],
                                                 ['ServiceID', '기능 ID', 100, false, 'text', true, 'center'],
                                                 ['ResultName', '결과', 80, false, 'text', true, 'center'],
-                                                ['StepCount', '로그 수', 100, false, 'number', true, 'right'],
+                                                ['StepCount', '로그 수', 100, false, 'numeric', true, 'right'],
                                                 ['UserID', '사용자', 100, false, 'text', true, 'center'],
                                                 ['GlobalID', '거래 추적 번호', 360, false, 'text', true, 'left']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divLogEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -96,13 +95,13 @@
                                             <h3 class="card-title">처리 단계 <span id="lblGlobalID" class="text-secondary ms-2">거래를 선택하세요</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdStep" syn-datafield="Step" syn-events="['rowClick']" syn-options="{editable: false, height: '360px', columns: [
+                                            <syn_auigrid id="grdStep" syn-datafield="Step" syn-events="['cellClick']" syn-options="{editable: false, height: '360px', columns: [
                                                 ['CreatedAt', '시각', 170, false, 'text', true, 'center'],
                                                 ['ProgramName', '모듈', 113, false, 'text', true, 'center'],
                                                 ['FlowName', '구분', 80, false, 'text', true, 'center'],
                                                 ['ResultName', '결과', 80, false, 'text', true, 'center'],
                                                 ['TargetName', '거래', 150, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -122,7 +121,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/mes/js/mes.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

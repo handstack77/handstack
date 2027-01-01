@@ -9,8 +9,8 @@ let $MES020 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Demand' }],
             callback() {
-                $demo.updateGridState('grdDemand', 'lblDemandCount', 'divDemandEmpty');
-                syn.$l.get('btnCreate').disabled = syn.uicontrols.$opengrid.countRows('grdDemand') == 0;
+                $mes.updateGridState('grdDemand', 'lblDemandCount', 'divDemandEmpty');
+                syn.$l.get('btnCreate').disabled = syn.uicontrols.$auigrid.countRows('grdDemand') == 0;
             }
         },
 
@@ -18,7 +18,7 @@ let $MES020 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Order' }],
             callback() {
-                $demo.updateGridState('grdOrder', 'lblOrderCount', 'divOrderEmpty');
+                $mes.updateGridState('grdOrder', 'lblOrderCount', 'divOrderEmpty');
                 $this.method.selectOrder(null);
             }
         },
@@ -44,8 +44,8 @@ let $MES020 = {
 
     hook: {
         pageLoad() {
-            $demo.start('mes', async () => {
-                const [items] = await $demo.call({ transactionID: 'MES010', functionID: 'LD01', outputs: ['Grid'] }) || [[]];
+            $mes.start('mes', async () => {
+                const [items] = await $mes.call({ transactionID: 'MES010', functionID: 'LD01', outputs: ['Grid'] }) || [[]];
                 syn.$l.get('ddlItemCode').replaceChildren(...items.map((item) => new Option(`${item.ItemCode} ${item.ItemName}`, item.ItemCode)));
                 $this.method.load();
             });
@@ -54,8 +54,8 @@ let $MES020 = {
 
     event: {
         async btnImport_click() {
-            const before = syn.uicontrols.$opengrid.countRows('grdDemand');
-            const result = await $demo.call({ functionID: 'MD01', outputs: ['Form'] });
+            const before = syn.uicontrols.$auigrid.countRows('grdDemand');
+            const result = await $mes.call({ functionID: 'MD01', outputs: ['Form'] });
             if (result) {
                 const added = result[0].OpenCount - before;
                 syn.$w.notify('success', added > 0 ? `생산 요청 ${added}건을 가져왔습니다` : '새로 가져올 ERP 수주가 없습니다');
@@ -64,7 +64,7 @@ let $MES020 = {
         },
 
         btnCreate_click() {
-            const count = syn.uicontrols.$opengrid.getGridData('grdDemand').filter((item) => $string.toBoolean(item.SelectYN) == true).length;
+            const count = syn.uicontrols.$auigrid.getGridData('grdDemand').filter((item) => $string.toBoolean(item.SelectYN) == true).length;
             if (count == 0) {
                 syn.$w.alert('작업지시를 만들 요청을 선택하세요');
                 return;
@@ -86,7 +86,7 @@ let $MES020 = {
                 return;
             }
 
-            const result = await $demo.call({ functionID: 'MD03', values, outputs: ['Form'] });
+            const result = await $mes.call({ functionID: 'MD03', values, outputs: ['Form'] });
             if (result) {
                 syn.$w.notify('success', `작업지시 ${result[0].WorkOrderNo}을(를) 등록했습니다`);
                 $this.method.load();
@@ -97,23 +97,23 @@ let $MES020 = {
             syn.$w.transactionAction('LD02');
         },
 
-        grdOrder_rowClick(elID, rowIndex, row) {
+        grdOrder_cellClick({ item: row }) {
             $this.method.selectOrder(row);
         },
 
         btnCancel_click() {
-            $demo.confirm(`${syn.$l.get('txtWorkOrderNo').value} 작업지시를 취소할까요?`, '작업지시 취소', () => syn.$w.transactionAction('UD01'));
+            $mes.confirm(`${syn.$l.get('txtWorkOrderNo').value} 작업지시를 취소할까요?`, '작업지시 취소', () => syn.$w.transactionAction('UD01'));
         },
 
         async btnSuggest_click() {
-            const result = await $demo.call({ functionID: 'GF01', commandType: 'F', values: { Rule: syn.$l.get('ddlRule').value }, outputs: ['Grid', 'Grid', 'Form'] });
+            const result = await $mes.call({ functionID: 'GF01', commandType: 'F', values: { Rule: syn.$l.get('ddlRule').value }, outputs: ['Grid', 'Grid', 'Form'] });
             if (result == null) {
                 return;
             }
 
             const [schedule, orders, summary] = result;
-            syn.uicontrols.$opengrid.setValue('grdSchedule', schedule);
-            syn.uicontrols.$opengrid.setValue('grdOrderPlan', orders);
+            syn.uicontrols.$auigrid.setValue('grdSchedule', schedule);
+            syn.uicontrols.$auigrid.setValue('grdOrderPlan', orders);
             $this.prop.schedule = schedule;
             syn.$l.get('btnConfirm').disabled = summary.ScheduleCount == 0;
             syn.$l.get('lblScheduleSummary').textContent = summary.ScheduleCount == 0
@@ -122,14 +122,14 @@ let $MES020 = {
         },
 
         btnConfirm_click() {
-            $demo.confirm('계산한 일정을 저장하고 작업지시를 확정할까요? 대기 공정의 기존 일정은 새 일정으로 바뀝니다.', '일정 확정', () => $this.method.confirmSchedule());
+            $mes.confirm('계산한 일정을 저장하고 작업지시를 확정할까요? 대기 공정의 기존 일정은 새 일정으로 바뀝니다.', '일정 확정', () => $this.method.confirmSchedule());
         }
     },
 
     method: {
         load() {
-            syn.uicontrols.$opengrid.clear('grdSchedule');
-            syn.uicontrols.$opengrid.clear('grdOrderPlan');
+            syn.uicontrols.$auigrid.clear('grdSchedule');
+            syn.uicontrols.$auigrid.clear('grdOrderPlan');
             $this.prop.schedule = [];
             syn.$l.get('btnConfirm').disabled = true;
             syn.$w.transactionAction('LD01');
@@ -138,7 +138,7 @@ let $MES020 = {
 
         async confirmSchedule() {
             const schedule = $this.prop.schedule.map(({ WorkOrderNo, OpSeq, EquipmentCode, PlanStart, PlanEnd }) => ({ WorkOrderNo, OpSeq, EquipmentCode, PlanStart, PlanEnd }));
-            const result = await $demo.call({ functionID: 'MD04', values: { ScheduleJson: JSON.stringify(schedule) }, outputs: ['Form'] });
+            const result = await $mes.call({ functionID: 'MD04', values: { ScheduleJson: JSON.stringify(schedule) }, outputs: ['Form'] });
             if (result) {
                 syn.$w.notify('success', `일정을 저장했습니다. 시작할 수 있는 작업지시는 ${result[0].ReleasedCount}건입니다`);
                 $this.method.load();

@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>업무 데모 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -36,16 +35,16 @@
                                     <h3 class="card-title">데모 사이의 업무 이벤트 <span id="lblEventCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdEvent" syn-datafield="Event" syn-options="{editable: false, height: '320px', columns: [
+                                    <syn_auigrid id="grdEvent" syn-datafield="Event" syn-options="{editable: false, height: '320px', columns: [
                                         ['CreatedAt', '발생 일시', 160, false, 'text', true, 'center'],
                                         ['SourceModule', '발생 모듈', 113, false, 'text', true, 'center'],
                                         ['EventType', '이벤트', 180, false, 'text', true, 'left'],
                                         ['DocNo', '문서 번호', 150, false, 'text', true, 'center'],
                                         ['PartnerName', '거래처', 140, false, 'text', true, 'left'],
                                         ['ItemName', '품목', 160, false, 'text', true, 'left'],
-                                        ['Qty', '수량', 80, false, 'number', true, 'right'],
-                                        ['SupplyAmount', '공급가액', 120, false, 'number', true, 'right']
-                                    ]}"></syn_opengrid>
+                                        ['Qty', '수량', 80, false, 'numeric', true, 'right'],
+                                        ['SupplyAmount', '공급가액', 120, false, 'numeric', true, 'right']
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divEventEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>

@@ -2,7 +2,7 @@
 let $MES010 = {
     hook: {
         pageLoad() {
-            $demo.start('mes', () => $this.method.load());
+            $mes.start('mes', () => $this.method.load());
         }
     },
 
@@ -14,14 +14,14 @@ let $MES010 = {
         treBom_click(evt, data) {
             const item = data.node ? data.node.data : null;
             if (item) {
-                syn.$l.get('lblNode').textContent = `${item.ItemCode}: 상위 품목 1개에 ${$demo.number(item.UnitQty)}개, 모두 ${$demo.number(item.RequiredQty)}개 필요`;
+                syn.$l.get('lblNode').textContent = `${item.ItemCode}: 상위 품목 1개에 ${$mes.number(item.UnitQty)}개, 모두 ${$mes.number(item.RequiredQty)}개 필요`;
             }
         }
     },
 
     method: {
         async load() {
-            const [items] = await $demo.call({ functionID: 'LD01', outputs: ['Grid'] }) || [[]];
+            const [items] = await $mes.call({ functionID: 'LD01', outputs: ['Grid'] }) || [[]];
             syn.$l.get('ddlItemCode').replaceChildren(...items.map((item) => new Option(`${item.ItemCode} ${item.ItemName} (${item.ItemTypeName})`, item.ItemCode)));
             syn.$l.get('ddlItemCode').value = 'FG-300';
             await $this.method.explode();
@@ -34,7 +34,7 @@ let $MES010 = {
                 return;
             }
 
-            const result = await $demo.call({ functionID: 'GD01', values: { ItemCode: syn.$l.get('ddlItemCode').value, PlanQty: planQty }, outputs: ['Grid', 'Grid', 'Grid'] });
+            const result = await $mes.call({ functionID: 'GD01', values: { ItemCode: syn.$l.get('ddlItemCode').value, PlanQty: planQty }, outputs: ['Grid', 'Grid', 'Grid'] });
             if (result == null) {
                 return;
             }
@@ -42,8 +42,8 @@ let $MES010 = {
             const [bom, routing, materials] = result;
             syn.uicontrols.$tree.setValue('treBom', bom);
             syn.uicontrols.$tree.expandAll('treBom');
-            syn.uicontrols.$opengrid.setValue('grdRouting', routing);
-            syn.uicontrols.$opengrid.setValue('grdMaterial', materials);
+            syn.uicontrols.$auigrid.setValue('grdRouting', routing);
+            syn.uicontrols.$auigrid.setValue('grdMaterial', materials);
             syn.$l.get('lblNode').textContent = '항목을 선택하면 소요량을 표시합니다';
         }
     }

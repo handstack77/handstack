@@ -2,7 +2,7 @@
 let $MES000 = {
     hook: {
         pageLoad() {
-            $demo.start('mes', () => $this.method.load());
+            $mes.start('mes', () => $this.method.load());
         }
     },
 
@@ -11,27 +11,27 @@ let $MES000 = {
             $this.method.load();
         },
 
-        grdOpenOrder_rowDoubleClick() {
+        grdOpenOrder_cellDoubleClick() {
             location.href = '/view/MES/MES030.html';
         }
     },
 
     method: {
         async load() {
-            const result = await $demo.call({ functionID: 'LD01', outputs: ['Form', 'Grid', 'Grid', 'Grid'] });
+            const result = await $mes.call({ functionID: 'LD01', outputs: ['Form', 'Grid', 'Grid', 'Grid'] });
             if (result == null) {
                 return;
             }
 
             const [summary, daily, equipments, openOrders] = result;
             for (const name of ['WeekGoodQty', 'WeekDefectRate', 'OpenOrders', 'LateOrders', 'RunningEquipments', 'AlarmEquipments']) {
-                syn.$l.get(`lbl${name}`).textContent = $demo.number(summary[name]);
+                syn.$l.get(`lbl${name}`).textContent = $mes.number(summary[name]);
             }
 
             syn.uicontrols.$echarts.setValue('chtDaily', daily);
-            syn.uicontrols.$opengrid.setValue('grdEquipment', equipments);
-            syn.uicontrols.$opengrid.setValue('grdOpenOrder', openOrders);
-            $demo.updateGridState('grdOpenOrder', 'lblOpenOrderCount', 'divOpenOrderEmpty');
+            syn.uicontrols.$auigrid.setValue('grdEquipment', equipments);
+            syn.uicontrols.$auigrid.setValue('grdOpenOrder', openOrders);
+            $mes.updateGridState('grdOpenOrder', 'lblOpenOrderCount', 'divOpenOrderEmpty');
         }
     }
 };

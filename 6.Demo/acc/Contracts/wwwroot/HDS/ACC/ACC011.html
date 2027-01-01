@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>계정과목 찾기 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -53,12 +52,12 @@
                                     <h3 class="card-title">계정과목 <span id="lblAccountCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdAccount" syn-datafield="Account" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '280px', columns: [
+                                    <syn_auigrid id="grdAccount" syn-datafield="Account" syn-events="['cellDoubleClick']" syn-options="{editable: false, height: '280px', columns: [
                                         ['AccountCode', '계정 코드', 110, false, 'text', true, 'center'],
                                         ['AccountName', '계정과목', 200, false, 'text', true, 'left'],
                                         ['TypeName', '구분', 90, false, 'text', true, 'center'],
                                         ['PartnerYN', '거래처 필수', 126, false, 'text', true, 'center']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divAccountEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -72,7 +71,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/acc/js/acc.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>데이터 수집 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -41,17 +40,17 @@
                                     <h3 class="card-title">이벤트 유형별 현황 <span id="lblPending" class="badge bg-blue-lt ms-2">미수집 0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdType" syn-datafield="Type" syn-options="{editable: false, height: '250px', columns: [
+                                    <syn_auigrid id="grdType" syn-datafield="Type" syn-options="{showInlineFilter: true, fixedColumnCount: 2, editable: false, height: '330px', columns: [
                                         ['TypeName', '업무', 130, false, 'text', true, 'left'],
                                         ['EventType', '이벤트', 220, false, 'text', true, 'left'],
                                         ['SourceModule', '모듈', 80, false, 'text', true, 'center'],
-                                        ['EventCount', '업무 이벤트', 130, false, 'number', true, 'right'],
-                                        ['LoadedCount', '수집함', 100, false, 'number', true, 'right'],
-                                        ['PendingCount', '미수집', 90, false, 'number', true, 'right'],
-                                        ['OrphanCount', '제거 대상', 113, false, 'number', true, 'right'],
-                                        ['SampleCount', '사용 중인 표본', 140, false, 'number', true, 'right'],
+                                        ['EventCount', '업무 이벤트', 130, false, 'numeric', true, 'right'],
+                                        ['LoadedCount', '수집함', 100, false, 'numeric', true, 'right'],
+                                        ['PendingCount', '미수집', 90, false, 'numeric', true, 'right'],
+                                        ['OrphanCount', '제거 대상', 113, false, 'numeric', true, 'right'],
+                                        ['SampleCount', '사용 중인 표본', 140, false, 'numeric', true, 'right'],
                                         ['FirstEventDate', '실제 자료 시작일', 150, false, 'text', true, 'center']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div class="card-footer text-secondary">실제 자료 시작일 전에는 표본을, 그날부터는 수집한 이벤트를 분석에 사용합니다.</div>
                             </div>
@@ -62,13 +61,13 @@
                                         <h3 class="card-title">수집 이력</h3>
                                     </div>
                                     <div class="form-fieldset p-0 mb-0">
-                                        <syn_opengrid id="grdLog" syn-datafield="Log" syn-options="{editable: false, height: '260px', columns: [
+                                        <syn_auigrid id="grdLog" syn-datafield="Log" syn-options="{editable: false, height: '260px', columns: [
                                             ['LoadID', '번호', 80, false, 'text', true, 'center'],
                                             ['LoadedAt', '수집 시각', 180, false, 'text', true, 'center'],
-                                            ['LastEventID', '마지막 이벤트 번호', 160, false, 'number', true, 'right'],
-                                            ['InsertedCount', '추가', 90, false, 'number', true, 'right'],
-                                            ['RemovedCount', '제거', 90, false, 'number', true, 'right']
-                                        ]}"></syn_opengrid>
+                                            ['LastEventID', '마지막 이벤트 번호', 160, false, 'numeric', true, 'right'],
+                                            ['InsertedCount', '추가', 90, false, 'numeric', true, 'right'],
+                                            ['RemovedCount', '제거', 90, false, 'numeric', true, 'right']
+                                        ]}"></syn_auigrid>
                                     </div>
                                 </div>
                             </div>
@@ -78,7 +77,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/bia/js/bia.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

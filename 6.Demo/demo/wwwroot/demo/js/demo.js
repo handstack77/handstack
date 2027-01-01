@@ -123,8 +123,13 @@ let $demo = {
         });
     },
 
+    getRows(gridID) {
+        const flatten = (rows) => rows.flatMap((row) => row._$isBranch ? flatten(row.children || []) : [row]);
+        return flatten(AUIGrid.getOrgGridData(`#${gridID}`)).filter((row) => !row._$isGroupSumField);
+    },
+
     updateGridState(gridID, countID, emptyID) {
-        const count = syn.uicontrols.$opengrid.countRows(gridID);
+        const count = $demo.getRows(gridID).length;
         const countLabel = syn.$l.get(countID);
         if (countLabel) {
             countLabel.textContent = `${count}건`;
@@ -138,28 +143,8 @@ let $demo = {
     toggleEmpty(gridID, emptyID, isEmpty) {
         syn.$l.get(emptyID).classList.toggle('hidden', isEmpty == false);
         syn.$l.get(gridID).closest('.form-fieldset').classList.toggle('hidden', isEmpty);
-    },
-
-    openPopup(options) {
-        const windowID = options.windowID || syn.$w.pageScript.replace('$', '');
-        const popupOptions = $object.clone(syn.$w.popupOptions);
-        popupOptions.title = options.title;
-        popupOptions.src = options.src;
-        popupOptions.channelID = windowID;
-        popupOptions.isModal = true;
-        popupOptions.width = options.width || 720;
-        popupOptions.height = options.height || 560;
-        popupOptions.notifyActions.push({
-            actionID: 'response',
-            handler(evt, value) {
-                syn.$w.windowClose(windowID);
-                options.onResponse(value);
-            }
-        });
-        syn.$w.windowOpen(windowID, popupOptions);
-    },
-
-    number(value) {
-        return Number(value || 0).toLocaleString('ko-KR');
+        if (isEmpty == false) {
+            AUIGrid.resize(`#${gridID}`);
+        }
     }
 };

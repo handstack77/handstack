@@ -21,7 +21,7 @@ let $ACC050 = {
     hook: {
         pageLoad() {
             $acc.start(async () => {
-                const [periods] = await $demo.call({ functionID: 'LD02', outputs: ['Grid'], noProgress: true }) || [];
+                const [periods] = await $acc.call({ functionID: 'LD02', outputs: ['Grid'], noProgress: true }) || [];
                 if (periods) {
                     const list = syn.$l.get('ddlPeriod');
                     list.replaceChildren(...periods.map((item) => new Option(`${item.Period} (${item.StatusName})`, item.Period)));
@@ -54,7 +54,7 @@ let $ACC050 = {
 
     method: {
         async load() {
-            const result = await $demo.call({ functionID: 'LD01', values: { Period: syn.$l.get('ddlPeriod').value }, outputs: ['Form', 'Grid', 'Grid', 'Grid'] });
+            const result = await $acc.call({ functionID: 'LD01', values: { Period: syn.$l.get('ddlPeriod').value }, outputs: ['Form', 'Grid', 'Grid', 'Grid'] });
             if (result) {
                 const [header, trial, income, balance] = result;
                 $this.prop.statement = { header, trial, income, balance };
@@ -93,7 +93,7 @@ let $ACC050 = {
                 headers: columns.map(([name, text]) => ({ text: text, align: isNumber(name) ? 'text-end' : '' })),
                 rows: rows.map((row) => ({
                     rowClass: row.RowType == 'GRAND' ? 'acc-grand' : (row.RowType == 'TOTAL' ? 'acc-total' : ''),
-                    cells: columns.map(([name]) => ({ text: isNumber(name) ? $demo.number(row[name]) : row[name], align: isNumber(name) ? 'text-end' : (name == 'Title' && row.RowType == 'ITEM' ? 'ps-4' : '') }))
+                    cells: columns.map(([name]) => ({ text: isNumber(name) ? $acc.number(row[name]) : row[name], align: isNumber(name) ? 'text-end' : (name == 'Title' && row.RowType == 'ITEM' ? 'ps-4' : '') }))
                 }))
             });
         }

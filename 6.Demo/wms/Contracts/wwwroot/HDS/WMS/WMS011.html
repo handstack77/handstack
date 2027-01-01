@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>로케이션 찾기 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -38,13 +37,13 @@
                                     <h3 class="card-title">적치할 수 있는 로케이션 <span id="lblLocationCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdLocation" syn-datafield="Location" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '330px', columns: [
+                                    <syn_auigrid id="grdLocation" syn-datafield="Location" syn-events="['cellDoubleClick']" syn-options="{editable: false, height: '330px', columns: [
                                         ['LocationCode', '로케이션', 120, false, 'text', true, 'center'],
                                         ['Zone', '구역', 74, false, 'text', true, 'center'],
-                                        ['OnHand', '현재고', 90, false, 'number', true, 'right'],
-                                        ['FreeQty', '남은 용량', 113, false, 'number', true, 'right'],
+                                        ['OnHand', '현재고', 90, false, 'numeric', true, 'right'],
+                                        ['FreeQty', '남은 용량', 113, false, 'numeric', true, 'right'],
                                         ['Reason', '추천 근거', 130, false, 'text', true, 'left']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divLocationEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -58,7 +57,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/wms/js/wms.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

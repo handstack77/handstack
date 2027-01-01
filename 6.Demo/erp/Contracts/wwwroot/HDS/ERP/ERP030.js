@@ -9,7 +9,7 @@ let $ERP030 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Order' }],
             callback() {
-                $demo.updateGridState('grdOrder', 'lblOrderCount', 'divOrderEmpty');
+                $erp.updateGridState('grdOrder', 'lblOrderCount', 'divOrderEmpty');
                 $this.method.selectOrder(null);
             }
         },
@@ -49,7 +49,7 @@ let $ERP030 = {
 
     hook: {
         pageLoad() {
-            $demo.start('erp', () => syn.$w.transactionAction('LD01'));
+            $erp.start('erp', () => syn.$w.transactionAction('LD01'));
         }
     },
 
@@ -66,27 +66,27 @@ let $ERP030 = {
             $this.method.openOrder($this.prop.order);
         },
 
-        grdOrder_rowClick(elID, rowIndex, row) {
+        grdOrder_cellClick({ item: row }) {
             $this.method.selectOrder(row);
         },
 
-        grdOrder_rowDoubleClick(elID, rowIndex, row) {
+        grdOrder_cellDoubleClick({ item: row }) {
             $this.method.openOrder(row);
         },
 
         btnConfirm_click() {
             const order = $this.prop.order;
-            $demo.confirm(`${order.OrderNo} 수주를 확정할까요? 확정하면 품목을 수정할 수 없습니다.`, '수주 확정', () => $this.method.runWorkflow('UW01'));
+            $erp.confirm(`${order.OrderNo} 수주를 확정할까요? 확정하면 품목을 수정할 수 없습니다.`, '수주 확정', () => $this.method.runWorkflow('UW01'));
         },
 
         btnShip_click() {
             const order = $this.prop.order;
-            $demo.confirm(`${order.OrderNo} 수주를 출하하고 재고를 차감할까요? 출하한 수주는 취소할 수 없습니다.`, '출하', () => $this.method.runWorkflow('UW02'));
+            $erp.confirm(`${order.OrderNo} 수주를 출하하고 재고를 차감할까요? 출하한 수주는 취소할 수 없습니다.`, '출하', () => $this.method.runWorkflow('UW02'));
         },
 
         btnCancel_click() {
             const order = $this.prop.order;
-            $demo.confirm(`${order.OrderNo} 수주를 취소할까요?`, '수주 취소', () => syn.$w.transactionAction('UD03'));
+            $erp.confirm(`${order.OrderNo} 수주를 취소할까요?`, '수주 취소', () => syn.$w.transactionAction('UD03'));
         }
     },
 
@@ -112,7 +112,7 @@ let $ERP030 = {
                 syn.$w.transactionAction('LD02');
             }
             else {
-                syn.uicontrols.$opengrid.clear('grdOrderLine');
+                syn.uicontrols.$auigrid.clear('grdOrderLine');
             }
         }
     }

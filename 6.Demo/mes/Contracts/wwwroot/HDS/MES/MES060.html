@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>생산 이력 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -66,17 +65,21 @@
                                             <h3 class="card-title">생산 실적 <span id="lblResultCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdResult" syn-datafield="Result" syn-events="['rowClick']" syn-options="{editable: false, height: '330px', columns: [
+                                            <syn_auigrid id="grdResult" syn-datafield="Result" syn-events="['cellClick']" syn-options="{showInlineFilter: true, showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'ItemName'},
+                                                {dataField: 'GoodQty', positionField: 'GoodQty', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                                {dataField: 'DefectQty', positionField: 'DefectQty', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '390px', columns: [
                                                 ['WorkedAt', '작업 시각', 170, false, 'text', true, 'center'],
                                                 ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 170, false, 'text', true, 'left'],
                                                 ['ProcessName', '공정', 100, false, 'text', true, 'center'],
                                                 ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
-                                                ['GoodQty', '양품', 80, false, 'number', true, 'right'],
-                                                ['DefectQty', '불량', 80, false, 'number', true, 'right'],
+                                                ['GoodQty', '양품', 80, false, 'numeric', true, 'right'],
+                                                ['DefectQty', '불량', 80, false, 'numeric', true, 'right'],
                                                 ['DefectName', '불량 원인', 113, false, 'text', true, 'center'],
                                                 ['WorkerName', '작업자', 100, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divResultEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -97,11 +100,11 @@
                                             <div id="lblOrderSummary" class="text-secondary">위 목록에서 실적을 선택하면 등록부터 완료까지의 이력을 표시합니다</div>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdHistory" syn-datafield="History" syn-options="{editable: false, height: '260px', columns: [
+                                            <syn_auigrid id="grdHistory" syn-datafield="History" syn-options="{editable: false, height: '260px', columns: [
                                                 ['EventTime', '시각', 170, false, 'text', true, 'center'],
                                                 ['EventName', '내용', 160, false, 'text', true, 'left'],
                                                 ['Detail', '상세', 360, false, 'text', true, 'left']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -112,7 +115,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/mes/js/mes.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

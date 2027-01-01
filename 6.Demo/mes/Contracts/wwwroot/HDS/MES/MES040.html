@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>설비 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -55,17 +54,17 @@
                                             <h3 class="card-title">설비 상태</h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdEquipment" syn-datafield="Equipment" syn-events="['rowClick']" syn-options="{editable: false, height: '260px', columns: [
+                                            <syn_auigrid id="grdEquipment" syn-datafield="Equipment" syn-events="['cellClick']" syn-options="{editable: false, height: '300px', columns: [
                                                 ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
                                                 ['EquipmentName', '설비명', 140, false, 'text', true, 'left'],
                                                 ['ProcessName', '공정', 100, false, 'text', true, 'center'],
                                                 ['StatusName', '상태', 80, false, 'text', true, 'center'],
                                                 ['Temperature', '온도(℃)', 100, false, 'text', true, 'center'],
                                                 ['Vibration', '진동(mm/s)', 126, false, 'text', true, 'center'],
-                                                ['CycleCount', '누적 가동 횟수', 150, false, 'number', true, 'right'],
+                                                ['CycleCount', '누적 가동 횟수', 150, false, 'numeric', true, 'right'],
                                                 ['AlarmMessage', '알람', 160, false, 'text', true, 'left'],
                                                 ['CollectedAt', '수집 시각', 170, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div class="card-footer text-end p-2">
                                             <div class="btn-list justify-content-end">
@@ -96,15 +95,15 @@
                                             }}"></syn_echarts>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdOee" syn-datafield="Oee" syn-options="{editable: false, height: '250px', columns: [
+                                            <syn_auigrid id="grdOee" syn-datafield="Oee" syn-options="{editable: false, height: '290px', columns: [
                                                 ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
-                                                ['LoadMinutes', '부하(분)', 100, false, 'number', true, 'right'],
-                                                ['DownMinutes', '비가동(분)', 113, false, 'number', true, 'right'],
+                                                ['LoadMinutes', '부하(분)', 100, false, 'numeric', true, 'right'],
+                                                ['DownMinutes', '비가동(분)', 113, false, 'numeric', true, 'right'],
                                                 ['AvailabilityRate', '가용률(%)', 126, false, 'text', true, 'center'],
                                                 ['PerformanceRate', '성능률(%)', 126, false, 'text', true, 'center'],
                                                 ['QualityRate', '양품률(%)', 126, false, 'text', true, 'center'],
                                                 ['OeeRate', '종합효율(%)', 126, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -115,13 +114,16 @@
                                             <h3 class="card-title">비가동 이력 <span id="lblDowntimeCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdDowntime" syn-datafield="Downtime" syn-options="{editable: false, height: '522px', columns: [
-                                                ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
+                                            <syn_auigrid id="grdDowntime" syn-datafield="Downtime" syn-options="{groupingFields: ['EquipmentCode'], groupingSummary: {dataFields: ['DownMinutes']}, displayTreeOpen: true, useGroupingPanel: true, showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'EquipmentCode'},
+                                                {dataField: 'DownMinutes', positionField: 'DownMinutes', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '522px', columns: [
+                                                ['EquipmentCode', '설비', 150, false, 'text', true, 'center'],
                                                 ['Reason', '원인', 150, false, 'text', true, 'left'],
+                                                ['DownMinutes', '시간(분)', 100, false, 'numeric', true, 'right'],
                                                 ['StartedAt', '시작', 170, false, 'text', true, 'center'],
-                                                ['EndedAt', '종료', 170, false, 'text', true, 'center'],
-                                                ['DownMinutes', '시간(분)', 100, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['EndedAt', '종료', 170, false, 'text', true, 'center']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divDowntimeEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -137,7 +139,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/mes/js/mes.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

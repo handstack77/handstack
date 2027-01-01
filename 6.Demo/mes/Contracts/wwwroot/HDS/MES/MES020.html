@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>작업지시 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -37,15 +36,15 @@
                                             <h3 class="card-title">생산 요청 <span id="lblDemandCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdDemand" syn-datafield="Demand" syn-options="{editable: true, height: '230px', columns: [
+                                            <syn_auigrid id="grdDemand" syn-datafield="Demand" syn-options="{editable: true, height: '230px', columns: [
                                                 ['SelectYN', '선택', 74, false, 'checkbox', false, 'center', ['MD02']],
                                                 ['DemandID', '요청 ID', 10, true, 'text', true, 'left', ['MD02']],
                                                 ['DocNo', '요청 번호', 150, false, 'text', true, 'center'],
                                                 ['SourceName', '출처', 90, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 170, false, 'text', true, 'left'],
-                                                ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                                ['Qty', '수량', 80, false, 'numeric', true, 'right'],
                                                 ['DueDate', '납기', 110, false, 'text', true, 'center']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divDemandEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -130,16 +129,16 @@
                                         </div>
                                         <input type="hidden" id="txtWorkOrderNo" syn-datafield="WorkOrderNo" syn-options="{editType: 'text', belongID: ['UD01']}">
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdOrder" syn-datafield="Order" syn-events="['rowClick']" syn-options="{editable: false, height: '260px', columns: [
+                                            <syn_auigrid id="grdOrder" syn-datafield="Order" syn-events="['cellClick']" syn-options="{editable: false, height: '260px', columns: [
                                                 ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 170, false, 'text', true, 'left'],
-                                                ['PlanQty', '수량', 80, false, 'number', true, 'right'],
+                                                ['PlanQty', '수량', 80, false, 'numeric', true, 'right'],
                                                 ['DueDate', '납기', 110, false, 'text', true, 'center'],
                                                 ['PriorityName', '우선순위', 100, false, 'text', true, 'center'],
                                                 ['StatusName', '상태', 80, false, 'text', true, 'center'],
                                                 ['PlanEnd', '완료 예정', 150, false, 'text', true, 'center'],
                                                 ['Remark', '비고', 180, false, 'text', true, 'left']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divOrderEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -180,26 +179,26 @@
                                         <div class="row g-0">
                                             <div class="col-12 col-xl-7">
                                                 <div class="form-fieldset p-0 mb-0">
-                                                    <syn_opengrid id="grdSchedule" syn-datafield="Schedule" syn-options="{editable: false, height: '300px', columns: [
+                                                    <syn_auigrid id="grdSchedule" syn-datafield="Schedule" syn-options="{enableCellMerge: true, editable: false, height: '300px', columns: [
                                                         ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
                                                         ['OpSeq', '순서', 74, false, 'text', true, 'center'],
                                                         ['ProcessName', '공정', 100, false, 'text', true, 'center'],
-                                                        ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
+                                                        ['EquipmentCode', '설비', 100, false, 'text', true, 'center', null, {cellMerge: true}],
                                                         ['PlanStart', '시작', 150, false, 'text', true, 'center'],
                                                         ['PlanEnd', '종료', 150, false, 'text', true, 'center'],
-                                                        ['Minutes', '시간(분)', 100, false, 'number', true, 'right']
-                                                    ]}"></syn_opengrid>
+                                                        ['Minutes', '시간(분)', 100, false, 'numeric', true, 'right']
+                                                    ]}"></syn_auigrid>
                                                 </div>
                                             </div>
                                             <div class="col-12 col-xl-5">
                                                 <div class="form-fieldset p-0 mb-0">
-                                                    <syn_opengrid id="grdOrderPlan" syn-datafield="OrderPlan" syn-options="{editable: false, height: '300px', columns: [
+                                                    <syn_auigrid id="grdOrderPlan" syn-datafield="OrderPlan" syn-options="{editable: false, height: '300px', columns: [
                                                         ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
                                                         ['ItemName', '품목명', 150, false, 'text', true, 'left'],
                                                         ['DueDate', '납기', 110, false, 'text', true, 'center'],
                                                         ['FinishAt', '완료 예정', 150, false, 'text', true, 'center'],
                                                         ['Message', '납기 판정', 220, false, 'text', true, 'left']
-                                                    ]}"></syn_opengrid>
+                                                    ]}"></syn_auigrid>
                                                 </div>
                                             </div>
                                         </div>
@@ -217,7 +216,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/mes/js/mes.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

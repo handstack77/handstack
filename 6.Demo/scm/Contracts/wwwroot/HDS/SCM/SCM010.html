@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>수요 계획 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -43,17 +42,17 @@
                                     <h3 class="card-title">제품별 예측 <span id="lblForecastCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdForecast" syn-datafield="Forecast" syn-events="['rowClick']" syn-options="{editable: true, height: '200px', columns: [
+                                    <syn_auigrid id="grdForecast" syn-datafield="Forecast" syn-events="['cellClick']" syn-options="{editable: true, height: '200px', columns: [
                                         ['ItemCode', '품목 코드', 110, false, 'text', true, 'center', ['MD01']],
                                         ['ItemName', '품목명', 160, false, 'text', true, 'left'],
                                         ['SalesMonth', '예측 월', 100, false, 'text', true, 'center'],
-                                        ['BaseQty', '계산 예측', 110, false, 'number', true, 'right'],
-                                        ['AdjustQty', '조정 예측', 110, false, 'number', false, 'right', ['MD01']],
-                                        ['OpenQty', '확정 수주', 110, false, 'number', true, 'right'],
-                                        ['DemandQty', '계획 수요', 110, false, 'number', true, 'right'],
+                                        ['BaseQty', '계산 예측', 110, false, 'numeric', true, 'right'],
+                                        ['AdjustQty', '조정 예측', 110, false, 'numeric', false, 'right', ['MD01']],
+                                        ['OpenQty', '확정 수주', 110, false, 'numeric', true, 'right'],
+                                        ['DemandQty', '계획 수요', 110, false, 'numeric', true, 'right'],
                                         ['Method', '선택한 방법', 180, false, 'text', true, 'left'],
-                                        ['ErrorRate', '평균 오차(%)', 126, false, 'number', true, 'right']
-                                    ]}"></syn_opengrid>
+                                        ['ErrorRate', '평균 오차(%)', 126, false, 'numeric', true, 'right']
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div class="card-footer text-secondary p-2">계획 수요는 조정 예측과 확정 수주 가운데 큰 값입니다. 행을 선택하면 월별 추이를 볼 수 있습니다.</div>
                             </div>
@@ -76,13 +75,13 @@
                                             <h3 class="card-title">확정 수주 <span id="lblOrderCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdOrder" syn-datafield="Order" syn-options="{editable: false, height: '310px', columns: [
-                                                ['DocNo', '수주 번호', 150, false, 'text', true, 'center'],
+                                            <syn_auigrid id="grdOrder" syn-datafield="Order" syn-options="{enableCellMerge: true, editable: false, height: '310px', columns: [
+                                                ['DocNo', '수주 번호', 150, false, 'text', true, 'center', null, {cellMerge: true}],
                                                 ['DueDate', '납기', 110, false, 'text', true, 'center'],
                                                 ['PartnerName', '고객', 130, false, 'text', true, 'left'],
                                                 ['ItemName', '품목명', 160, false, 'text', true, 'left'],
-                                                ['Qty', '수량', 80, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['Qty', '수량', 80, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divOrderEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-file-search" aria-hidden="true"></i></div>
@@ -98,7 +97,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/scm/js/scm.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

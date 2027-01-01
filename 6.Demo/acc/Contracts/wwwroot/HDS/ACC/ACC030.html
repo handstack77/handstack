@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>자동 전표 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -47,7 +46,10 @@
                                     <h3 class="card-title">전표로 만들 업무 문서 <span id="lblEventCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdEvent" syn-datafield="Event" syn-events="['rowClick']" syn-options="{editable: true, height: '320px', columns: [
+                                    <syn_auigrid id="grdEvent" syn-datafield="Event" syn-events="['cellClick']" syn-options="{showFooter: true, grandTotals: [
+                                        {labelText: '합계', positionField: 'PartnerName'},
+                                        {dataField: 'Amount', positionField: 'Amount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                        ], editable: true, height: '350px', columns: [
                                         ['SelectYN', '선택', 74, false, 'checkbox', false, 'center', ['MD01']],
                                         ['EventType', '종류 코드', 10, true, 'text', true, 'left', ['MD01']],
                                         ['EventName', '종류', 110, false, 'text', true, 'center'],
@@ -55,8 +57,8 @@
                                         ['EventDate', '발생일', 110, false, 'text', true, 'center', ['MD01']],
                                         ['JournalDate', '전표일', 110, false, 'text', true, 'center'],
                                         ['PartnerName', '거래처', 160, false, 'text', true, 'left'],
-                                        ['Amount', '차변 합계', 150, false, 'number', true, 'right']
-                                    ]}"></syn_opengrid>
+                                        ['Amount', '차변 합계', 150, false, 'numeric', true, 'right']
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divEventEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -70,12 +72,16 @@
                                     <h3 class="card-title">분개 미리 보기 <span id="lblDocNo" class="text-secondary ms-2">업무 문서를 선택하세요</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdPreview" syn-datafield="Preview" syn-options="{editable: false, height: '220px', columns: [
+                                    <syn_auigrid id="grdPreview" syn-datafield="Preview" syn-options="{showFooter: true, grandTotals: [
+                                        {labelText: '합계', positionField: 'AccountName'},
+                                        {dataField: 'Debit', positionField: 'Debit', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                        {dataField: 'Credit', positionField: 'Credit', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                        ], editable: false, height: '250px', columns: [
                                         ['AccountCode', '계정 코드', 110, false, 'text', true, 'center'],
                                         ['AccountName', '계정과목', 200, false, 'text', true, 'left'],
-                                        ['Debit', '차변', 150, false, 'number', true, 'right'],
-                                        ['Credit', '대변', 150, false, 'number', true, 'right']
-                                    ]}"></syn_opengrid>
+                                        ['Debit', '차변', 150, false, 'numeric', true, 'right'],
+                                        ['Credit', '대변', 150, false, 'numeric', true, 'right']
+                                    ]}"></syn_auigrid>
                                 </div>
                             </div>
                         </div>
@@ -84,7 +90,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/acc/js/acc.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

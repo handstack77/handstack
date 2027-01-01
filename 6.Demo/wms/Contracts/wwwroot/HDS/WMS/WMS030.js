@@ -10,9 +10,9 @@ let $WMS030 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Outbound' }],
             callback() {
-                $demo.updateGridState('grdOutbound', 'lblOutboundCount', 'divOutboundEmpty');
+                $wms.updateGridState('grdOutbound', 'lblOutboundCount', 'divOutboundEmpty');
                 const outboundNo = syn.$l.get('txtOutboundNo').value;
-                $this.method.selectOutbound(syn.uicontrols.$opengrid.getGridData('grdOutbound').find((row) => row.OutboundNo == outboundNo) || null);
+                $this.method.selectOutbound(syn.uicontrols.$auigrid.getGridData('grdOutbound').find((row) => row.OutboundNo == outboundNo) || null);
             }
         },
 
@@ -70,7 +70,7 @@ let $WMS030 = {
 
     hook: {
         pageLoad() {
-            $demo.start('wms', () => {
+            $wms.start('wms', () => {
                 syn.$l.get('txtOutboundNo').value = syn.$r.query('outboundNo') || '';
                 syn.$w.transactionAction('LD01');
             });
@@ -86,7 +86,7 @@ let $WMS030 = {
             syn.$w.transactionAction('MD01');
         },
 
-        grdOutbound_rowClick(elID, rowIndex, row) {
+        grdOutbound_cellClick({ item: row }) {
             $this.method.selectOutbound(row);
         },
 
@@ -96,10 +96,10 @@ let $WMS030 = {
 
         btnCancel_click() {
             const outbound = $this.prop.outbound;
-            $demo.confirm(`${outbound.OutboundNo} 출고를 취소할까요? 이미 피킹한 재고는 입고장으로 돌아갑니다.`, '출고 취소', () => syn.$w.transactionAction('UD03'));
+            $wms.confirm(`${outbound.OutboundNo} 출고를 취소할까요? 이미 피킹한 재고는 입고장으로 돌아갑니다.`, '출고 취소', () => syn.$w.transactionAction('UD03'));
         },
 
-        grdPick_rowDoubleClick(elID, rowIndex, row) {
+        grdPick_cellDoubleClick({ item: row }) {
             syn.$l.get('txtScanLotNo').value = row.LotNo;
         },
 
@@ -132,20 +132,20 @@ let $WMS030 = {
                 syn.$w.transactionAction('LD02');
             }
             else {
-                syn.uicontrols.$opengrid.clear('grdLine');
-                syn.uicontrols.$opengrid.clear('grdPick');
+                syn.uicontrols.$auigrid.clear('grdLine');
+                syn.uicontrols.$auigrid.clear('grdPick');
                 $this.method.guideNextPick();
             }
         },
 
         guideNextPick() {
             const status = $this.prop.outbound ? $this.prop.outbound.Status : '';
-            const pick = status == 'ALLOCATED' ? syn.uicontrols.$opengrid.getGridData('grdPick').find((row) => row.Status == 'WAIT') : null;
+            const pick = status == 'ALLOCATED' ? syn.uicontrols.$auigrid.getGridData('grdPick').find((row) => row.Status == 'WAIT') : null;
             const scanBox = syn.$l.get('txtScanLotNo');
             $this.prop.nextPick = pick || null;
             syn.$l.get('txtPickSeq').value = pick ? pick.PickSeq : '';
             syn.$l.get('divNextPick').textContent = pick
-                ? `다음 위치 ${pick.LocationCode}에서 ${pick.ItemName} ${$demo.number(pick.Qty)}개를 꺼내고 로트 ${pick.LotNo}를 스캔하세요.`
+                ? `다음 위치 ${pick.LocationCode}에서 ${pick.ItemName} ${$wms.number(pick.Qty)}개를 꺼내고 로트 ${pick.LotNo}를 스캔하세요.`
                 : (['PICKED', 'SHIPPED'].includes(status) ? '피킹을 모두 마쳤습니다.' : '재고를 할당하면 피킹할 위치를 안내합니다.');
             scanBox.value = '';
             scanBox.disabled = pick == null;

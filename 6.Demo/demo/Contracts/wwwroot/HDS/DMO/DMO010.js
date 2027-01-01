@@ -29,10 +29,10 @@ let $DMO010 = {
         },
 
         btnConfirm_click() {
-            $this.method.returnItem(syn.uicontrols.$opengrid.getSelectedItem('grdItem'));
+            $this.method.returnItem(syn.uicontrols.$auigrid.getSelectedItem('grdItem'));
         },
 
-        grdItem_rowDoubleClick(elID, rowIndex, row) {
+        grdItem_cellDoubleClick({ item: row }) {
             $this.method.returnItem(row);
         }
     },

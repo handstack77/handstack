@@ -8,7 +8,7 @@ let $BIA020 = {
 
     hook: {
         pageLoad() {
-            $demo.start('bia', async () => {
+            $bia.start('bia', async () => {
                 await $bia.loadMonths('ddlBaseMonth');
                 $this.method.load();
             });
@@ -21,7 +21,7 @@ let $BIA020 = {
         },
 
         btnExport_click() {
-            syn.uicontrols.$opengrid.exportFile('grdResult');
+            syn.uicontrols.$auigrid.exportFile('grdResult', { fileName: 'bi-sales.xlsx', exceptHiddenColumn: true });
         },
 
         chtCompare_click(elID, params) {
@@ -75,8 +75,8 @@ let $BIA020 = {
                 TopCount: syn.$l.get('ddlTopCount').value,
                 Filters: JSON.stringify($this.prop.filters)
             };
-            const result = await $demo.call({ functionID: 'LD01', values: values, outputs: ['Form', 'Grid', 'Grid'] });
-            const [lines] = await $demo.call({ functionID: 'LD02', values: values, outputs: ['Grid'] }) || [];
+            const result = await $bia.call({ functionID: 'LD01', values: values, outputs: ['Form', 'Grid', 'Grid'] });
+            const [lines] = await $bia.call({ functionID: 'LD02', values: values, outputs: ['Grid'] }) || [];
             if (result == null || lines == null) {
                 return;
             }
@@ -84,10 +84,10 @@ let $BIA020 = {
             const [period, rows, trend] = result;
             $this.prop.rows = rows;
             syn.$l.get('lblPeriod').textContent = `${$this.prop.dimensions[values.Dimension].name}별 매출 ${period.StartDate} ~ ${period.EndDate}`;
-            syn.uicontrols.$opengrid.setValue('grdResult', rows);
-            syn.uicontrols.$opengrid.setValue('grdLine', lines);
-            $demo.updateGridState('grdResult', 'lblResultCount', 'divResultEmpty');
-            $demo.updateGridState('grdLine', 'lblLineCount', 'divLineEmpty');
+            syn.uicontrols.$auigrid.setValue('grdResult', rows);
+            syn.uicontrols.$auigrid.setValue('grdLine', lines);
+            $bia.updateGridState('grdResult', 'lblResultCount', 'divResultEmpty');
+            $bia.updateGridState('grdLine', 'lblLineCount', 'divLineEmpty');
 
             const items = [...rows].reverse();
             $bia.render('chtCompare', rows, $bia.axisOption({

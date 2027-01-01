@@ -9,7 +9,7 @@ let $WMS010 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Stock' }],
             callback() {
-                $demo.updateGridState('grdStock', 'lblStockCount', 'divStockEmpty');
+                $wms.updateGridState('grdStock', 'lblStockCount', 'divStockEmpty');
                 $this.method.selectStock(null);
             }
         },
@@ -41,7 +41,7 @@ let $WMS010 = {
 
     hook: {
         pageLoad() {
-            $demo.start('wms', () => syn.$w.transactionAction('LD01'));
+            $wms.start('wms', () => syn.$w.transactionAction('LD01'));
         }
     },
 
@@ -51,16 +51,16 @@ let $WMS010 = {
         },
 
         btnExport_click() {
-            syn.uicontrols.$opengrid.exportFile('grdStock');
+            syn.uicontrols.$auigrid.exportFile('grdStock', { fileName: 'wms-stock.xlsx', exceptHiddenColumn: true });
         },
 
-        grdStock_rowClick(elID, rowIndex, row) {
+        grdStock_cellClick({ item: row }) {
             $this.method.selectStock(row.LotNo == '' ? null : row);
         },
 
         btnFindLocation_click() {
             const stock = $this.prop.stock;
-            $demo.openPopup({
+            $wms.openPopup({
                 title: '로케이션 찾기',
                 src: `/view/WMS/WMS011.html?warehouseCode=${stock.WarehouseCode}&itemCode=${encodeURIComponent(stock.ItemCode)}&qty=${syn.$l.get('txtMoveQty').value || 1}`,
                 onResponse(location) {
@@ -97,7 +97,7 @@ let $WMS010 = {
 
             syn.$l.get('txtLocationCode').value = locationCode;
             syn.$l.get('txtLotNo').value = lotNo;
-            $demo.confirm(`${locationCode}에 있는 ${lotNo}의 현재고를 ${countedQty}(으)로 맞출까요?`, '실사 조정', () => syn.$w.transactionAction('MD02'));
+            $wms.confirm(`${locationCode}에 있는 ${lotNo}의 현재고를 ${countedQty}(으)로 맞출까요?`, '실사 조정', () => syn.$w.transactionAction('MD02'));
         }
     },
 
@@ -119,7 +119,7 @@ let $WMS010 = {
                 syn.$w.transactionAction('LD02');
             }
             else {
-                syn.uicontrols.$opengrid.clear('grdHistory');
+                syn.uicontrols.$auigrid.clear('grdHistory');
             }
         }
     }

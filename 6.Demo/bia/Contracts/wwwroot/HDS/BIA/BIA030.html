@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>지표 목표 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -61,18 +60,26 @@
                                         <h3 class="card-title">월별 목표</h3>
                                     </div>
                                     <div class="form-fieldset p-0 mb-0">
-                                        <syn_opengrid id="grdTarget" syn-datafield="Target" syn-events="['cellEditEnd']" syn-options="{editable: true, height: '470px', columns: [
+                                        <syn_auigrid id="grdTarget" syn-datafield="Target" syn-events="['cellEditEndBefore']" syn-options="{showFooter: true, grandTotals: [
+                                            {labelText: '합계', positionField: 'TargetMonth'},
+                                            {dataField: 'SalesTarget', positionField: 'SalesTarget', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'SalesActual', positionField: 'SalesActual', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'PurchaseTarget', positionField: 'PurchaseTarget', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'PurchaseActual', positionField: 'PurchaseActual', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'ProductionTarget', positionField: 'ProductionTarget', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                            {dataField: 'ProductionActual', positionField: 'ProductionActual', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                            ], editable: true, height: '500px', columns: [
                                             ['TargetMonth', '월', 90, false, 'text', true, 'center', ['MD01']],
                                             ['LockName', '보고서', 100, false, 'text', true, 'center'],
-                                            ['SalesTarget', '매출 목표', 120, false, 'number', false, 'right', ['MD01']],
-                                            ['SalesActual', '매출 실적', 120, false, 'number', true, 'right'],
-                                            ['MarginTarget', '이익률 목표(%)', 140, false, 'number', false, 'right', ['MD01'], {format: '#,##0.0'}],
-                                            ['MarginActual', '이익률 실적(%)', 140, false, 'number', true, 'right', null, {format: '#,##0.0'}],
-                                            ['PurchaseTarget', '구매 한도', 120, false, 'number', false, 'right', ['MD01']],
-                                            ['PurchaseActual', '구매 실적', 120, false, 'number', true, 'right'],
-                                            ['ProductionTarget', '생산 목표', 113, false, 'number', false, 'right', ['MD01']],
-                                            ['ProductionActual', '생산 실적', 113, false, 'number', true, 'right']
-                                        ]}"></syn_opengrid>
+                                            ['SalesTarget', '매출 목표', 120, false, 'numeric', false, 'right', ['MD01']],
+                                            ['SalesActual', '매출 실적', 120, false, 'numeric', true, 'right'],
+                                            ['MarginTarget', '이익률 목표(%)', 140, false, 'numeric', false, 'right', ['MD01'], {formatString: '#,##0.0'}],
+                                            ['MarginActual', '이익률 실적(%)', 140, false, 'numeric', true, 'right', null, {formatString: '#,##0.0'}],
+                                            ['PurchaseTarget', '구매 한도', 120, false, 'numeric', false, 'right', ['MD01']],
+                                            ['PurchaseActual', '구매 실적', 120, false, 'numeric', true, 'right'],
+                                            ['ProductionTarget', '생산 목표', 113, false, 'numeric', false, 'right', ['MD01']],
+                                            ['ProductionActual', '생산 실적', 113, false, 'numeric', true, 'right']
+                                        ]}"></syn_auigrid>
                                     </div>
                                     <div class="card-footer text-secondary">보고서를 발행한 달의 목표는 바꿀 수 없습니다.</div>
                                 </div>
@@ -104,7 +111,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/bia/js/bia.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

@@ -5,7 +5,7 @@ let $ERP020 = {
             inputs: [{ type: 'Row', dataFieldID: 'MainForm' }],
             outputs: [{ type: 'Grid', dataFieldID: 'Item' }],
             callback() {
-                $demo.updateGridState('grdItem', 'lblItemCount', 'divItemEmpty');
+                $erp.updateGridState('grdItem', 'lblItemCount', 'divItemEmpty');
             }
         },
 
@@ -28,7 +28,7 @@ let $ERP020 = {
 
     hook: {
         pageLoad() {
-            $demo.start('erp', () => syn.$w.transactionAction('LD01'));
+            $erp.start('erp', () => syn.$w.transactionAction('LD01'));
         }
     },
 
@@ -38,10 +38,10 @@ let $ERP020 = {
         },
 
         btnExport_click() {
-            syn.uicontrols.$opengrid.exportFile('grdItem');
+            syn.uicontrols.$auigrid.exportFile('grdItem', { fileName: 'erp-stock.xlsx', exceptHiddenColumn: true });
         },
 
-        grdItem_rowClick(elID, rowIndex, row) {
+        grdItem_cellClick({ item: row }) {
             syn.$l.get('txtItemCode').value = row.ItemCode;
             syn.$l.get('txtCountedQty').value = row.OnHand;
             syn.$l.get('lblLedgerItem').textContent = `${row.ItemCode} ${row.ItemName}`;
@@ -61,7 +61,7 @@ let $ERP020 = {
                 return;
             }
 
-            $demo.confirm(`${itemCode}의 현재고를 ${countedQty}(으)로 맞출까요?`, '재고 조정', () => syn.$w.transactionAction('MD01'));
+            $erp.confirm(`${itemCode}의 현재고를 ${countedQty}(으)로 맞출까요?`, '재고 조정', () => syn.$w.transactionAction('MD01'));
         }
     }
 };

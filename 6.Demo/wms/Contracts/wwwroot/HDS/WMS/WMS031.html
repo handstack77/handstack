@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>출고 인계 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -40,7 +39,7 @@
                                     <h3 class="card-title">출고 목록 <span id="lblOutboundCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdOutbound" syn-datafield="Outbound" syn-events="['rowClick']" syn-options="{editable: false, height: '210px', columns: [
+                                    <syn_auigrid id="grdOutbound" syn-datafield="Outbound" syn-events="['cellClick']" syn-options="{editable: false, height: '210px', columns: [
                                         ['OutboundNo', '출고 번호', 150, false, 'text', true, 'center'],
                                         ['PartnerName', '거래처', 160, false, 'text', true, 'left'],
                                         ['DueDate', '출고 기한', 113, false, 'text', true, 'center'],
@@ -48,7 +47,7 @@
                                         ['ReceiverName', '인수자', 100, false, 'text', true, 'center'],
                                         ['ShippedAt', '인계 일시', 160, false, 'text', true, 'center'],
                                         ['TrackingNo', '송장 번호', 190, false, 'text', true, 'center']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divOutboundEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -94,12 +93,15 @@
                                             <h3 class="card-title">실은 품목</h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdLoad" syn-datafield="Load" syn-options="{editable: false, height: '150px', columns: [
+                                            <syn_auigrid id="grdLoad" syn-datafield="Load" syn-options="{showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'ItemName'},
+                                                {dataField: 'Qty', positionField: 'Qty', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '210px', columns: [
                                                 ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 160, false, 'text', true, 'left'],
                                                 ['LotNo', '로트 번호', 160, false, 'text', true, 'center'],
-                                                ['Qty', '수량', 80, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['Qty', '수량', 80, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                     <div class="card mt-3">
@@ -129,7 +131,6 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
     <script src="/wms/js/wms.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>

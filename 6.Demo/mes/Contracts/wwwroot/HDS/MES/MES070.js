@@ -6,8 +6,8 @@ let $MES070 = {
 
     hook: {
         pageLoad() {
-            $demo.start('mes', async () => {
-                const menu = await $demo.loadMenu('mes');
+            $mes.start('mes', async () => {
+                const menu = await $mes.loadMenu('mes');
                 syn.$l.get('ddlTransactionID').replaceChildren(new Option('전체', ''), ...menu.screens.map((screen) => new Option(`${screen.screenID} ${screen.title}`, screen.screenID)));
                 $this.method.search();
             });
@@ -19,13 +19,13 @@ let $MES070 = {
             $this.method.search();
         },
 
-        grdLog_rowClick(elID, rowIndex, row) {
+        grdLog_cellClick({ item: row }) {
             syn.$l.get('lblGlobalID').textContent = row.GlobalID;
             syn.$l.get('preMessage').textContent = '처리 단계를 선택하세요';
             $this.method.loadSteps(row.GlobalID);
         },
 
-        async grdStep_rowClick(elID, rowIndex, row) {
+        async grdStep_cellClick({ item: row }) {
             const details = await $this.method.request('detail', { logNo: row.LogNo, logDate: row.LogDate });
             if (details && details.length > 0) {
                 syn.$l.get('preMessage').textContent = $this.method.format(details[0].Message);
@@ -58,13 +58,13 @@ let $MES070 = {
                 endedAt: `${logDate} 23:59:59`
             }) || [];
             const groups = Map.groupBy(logs, (log) => log.GlobalID);
-            syn.uicontrols.$opengrid.setValue('grdLog', [...groups.values()].map((items) => ({
+            syn.uicontrols.$auigrid.setValue('grdLog', [...groups.values()].map((items) => ({
                 ...items.at(-1),
                 ResultName: items.some((item) => item.Acknowledge == 'N') ? '실패' : '성공',
                 StepCount: items.length
             })));
-            $demo.updateGridState('grdLog', 'lblLogCount', 'divLogEmpty');
-            syn.uicontrols.$opengrid.clear('grdStep');
+            $mes.updateGridState('grdLog', 'lblLogCount', 'divLogEmpty');
+            syn.uicontrols.$auigrid.clear('grdStep');
             syn.$l.get('lblGlobalID').textContent = '거래를 선택하세요';
             syn.$l.get('preMessage').textContent = '처리 단계를 선택하세요';
         },
@@ -72,7 +72,7 @@ let $MES070 = {
         async loadSteps(globalID) {
             const logs = await $this.method.request('list', { globalID }) || [];
             const flowNames = { I: '요청', O: '응답', N: '메시지' };
-            syn.uicontrols.$opengrid.setValue('grdStep', logs.sort((a, b) => a.LogNo - b.LogNo).map((log) => ({
+            syn.uicontrols.$auigrid.setValue('grdStep', logs.sort((a, b) => a.LogNo - b.LogNo).map((log) => ({
                 ...log,
                 FlowName: flowNames[log.Flow] || log.Flow,
                 ResultName: log.Acknowledge == 'N' ? '실패' : '성공',

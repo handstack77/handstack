@@ -2,7 +2,7 @@
 let $SCM000 = {
     hook: {
         pageLoad() {
-            $demo.start('scm', () => $this.method.load());
+            $scm.start('scm', () => $this.method.load());
         }
     },
 
@@ -14,20 +14,20 @@ let $SCM000 = {
 
     method: {
         async load() {
-            const result = await $demo.call({ functionID: 'LD01', outputs: ['Form', 'Grid', 'Grid', 'Grid'] });
+            const result = await $scm.call({ functionID: 'LD01', outputs: ['Form', 'Grid', 'Grid', 'Grid'] });
             if (result == null) {
                 return;
             }
 
             const [summary, demands, openLines, risks] = result;
             ['DemandQty', 'OpenLines', 'DelayedLines', 'RiskItems'].forEach((field) => {
-                syn.$l.get(`lbl${field}`).textContent = $demo.number(summary[field]);
+                syn.$l.get(`lbl${field}`).textContent = $scm.number(summary[field]);
             });
             syn.uicontrols.$echarts.setValue('chtDemand', demands);
-            syn.uicontrols.$opengrid.setValue('grdOpenLine', openLines);
-            syn.uicontrols.$opengrid.setValue('grdRisk', risks);
-            $demo.updateGridState('grdOpenLine', 'lblOpenLineCount', 'divOpenLineEmpty');
-            $demo.updateGridState('grdRisk', 'lblRiskCount', 'divRiskEmpty');
+            syn.uicontrols.$auigrid.setValue('grdOpenLine', openLines);
+            syn.uicontrols.$auigrid.setValue('grdRisk', risks);
+            $scm.updateGridState('grdOpenLine', 'lblOpenLineCount', 'divOpenLineEmpty');
+            $scm.updateGridState('grdRisk', 'lblRiskCount', 'divRiskEmpty');
         }
     }
 };

@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>품질 분석 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -157,14 +156,14 @@
                                             <h3 class="card-title">부분군</h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdPoint" syn-datafield="Point" syn-options="{editable: false, height: '280px', columns: [
+                                            <syn_auigrid id="grdPoint" syn-datafield="Point" syn-options="{editable: false, height: '280px', columns: [
                                                 ['GroupNo', '번호', 74, false, 'text', true, 'center'],
                                                 ['MeasuredAt', '측정 시각', 170, false, 'text', true, 'center'],
                                                 ['MeanValue', '평균', 100, false, 'text', true, 'center'],
                                                 ['RangeValue', '범위', 100, false, 'text', true, 'center'],
                                                 ['ViolationYN', '이상', 74, false, 'text', true, 'center'],
                                                 ['Message', '판정 내용', 240, false, 'text', true, 'left']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                     </div>
                                 </div>
@@ -223,7 +222,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/mes/js/mes.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

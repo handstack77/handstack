@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>구매 발주와 입고 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -41,19 +40,19 @@
                                 </div>
                                 <input type="hidden" id="txtBatchNo" syn-datafield="BatchNo" syn-options="{editType: 'text', belongID: ['MD01']}">
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdSuggestion" syn-datafield="Suggestion" syn-options="{editable: true, height: '240px', columns: [
+                                    <syn_auigrid id="grdSuggestion" syn-datafield="Suggestion" syn-options="{editable: true, height: '240px', columns: [
                                         ['SelectYN', '선택', 74, false, 'checkbox', false, 'center', ['MD01']],
                                         ['BatchNo', '묶음 번호', 10, true, 'text', true, 'left', ['MD01']],
                                         ['ItemCode', '품목 코드', 113, false, 'text', true, 'center', ['MD01']],
                                         ['ItemName', '품목명', 180, false, 'text', true, 'left'],
                                         ['VendorName', '공급사', 140, false, 'text', true, 'left'],
-                                        ['Available', '가용 재고', 113, false, 'number', true, 'right'],
-                                        ['OnOrder', '입고 예정', 113, false, 'number', true, 'right'],
-                                        ['SafetyStock', '안전재고', 100, false, 'number', true, 'right'],
-                                        ['Qty', '발주 수량', 113, false, 'number', false, 'right', ['MD01']],
-                                        ['UnitCost', '표준 원가', 113, false, 'number', true, 'right'],
-                                        ['LeadTimeDays', '조달 일수', 113, false, 'number', true, 'right']
-                                    ]}"></syn_opengrid>
+                                        ['Available', '가용 재고', 113, false, 'numeric', true, 'right'],
+                                        ['OnOrder', '입고 예정', 113, false, 'numeric', true, 'right'],
+                                        ['SafetyStock', '안전재고', 100, false, 'numeric', true, 'right'],
+                                        ['Qty', '발주 수량', 113, false, 'numeric', false, 'right', ['MD01']],
+                                        ['UnitCost', '표준 원가', 113, false, 'numeric', true, 'right'],
+                                        ['LeadTimeDays', '조달 일수', 113, false, 'numeric', true, 'right']
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divSuggestionEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
@@ -72,14 +71,17 @@
                                     <div class="col-12 col-xl-7 border-end">
                                         <div class="card-header"><h3 class="card-title">발주 목록 <span id="lblPurchaseCount" class="badge bg-blue-lt ms-2">0건</span></h3></div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdPurchase" syn-datafield="Purchase" syn-events="['rowClick']" syn-options="{editable: false, height: '260px', columns: [
+                                            <syn_auigrid id="grdPurchase" syn-datafield="Purchase" syn-events="['cellClick']" syn-options="{showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'PurchaseNo'},
+                                                {dataField: 'SupplyAmount', positionField: 'SupplyAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '290px', columns: [
                                                 ['PurchaseNo', '발주 번호', 180, false, 'text', true, 'center'],
                                                 ['PurchaseDate', '발주일', 110, false, 'text', true, 'center'],
                                                 ['DueDate', '입고 예정일', 126, false, 'text', true, 'center'],
                                                 ['PartnerName', '공급사', 130, false, 'text', true, 'left'],
                                                 ['StatusName', '상태', 74, false, 'text', true, 'center'],
-                                                ['SupplyAmount', '공급가액', 120, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['SupplyAmount', '공급가액', 120, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divPurchaseEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-shopping-cart" aria-hidden="true"></i></div>
@@ -91,13 +93,17 @@
                                         <div class="card-header"><h3 class="card-title">발주 품목 <span id="lblPurchaseNo" class="text-secondary ms-2">발주를 선택하세요</span></h3></div>
                                         <input type="hidden" id="txtPurchaseNo" syn-datafield="PurchaseNo" syn-options="{editType: 'text', belongID: ['LD03', 'UD01']}">
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdPurchaseLine" syn-datafield="PurchaseLine" syn-options="{editable: false, height: '260px', columns: [
+                                            <syn_auigrid id="grdPurchaseLine" syn-datafield="PurchaseLine" syn-options="{showFooter: true, grandTotals: [
+                                                {labelText: '합계', positionField: 'ItemName'},
+                                                {dataField: 'Qty', positionField: 'Qty', operation: 'SUM', formatString: '#,##0', style: 'text:right!'},
+                                                {dataField: 'SupplyAmount', positionField: 'SupplyAmount', operation: 'SUM', formatString: '#,##0', style: 'text:right!'}
+                                                ], editable: false, height: '290px', columns: [
                                                 ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
                                                 ['ItemName', '품목명', 150, false, 'text', true, 'left'],
-                                                ['Qty', '수량', 80, false, 'number', true, 'right'],
-                                                ['UnitCost', '단가', 90, false, 'number', true, 'right'],
-                                                ['SupplyAmount', '공급가액', 120, false, 'number', true, 'right']
-                                            ]}"></syn_opengrid>
+                                                ['Qty', '수량', 80, false, 'numeric', true, 'right'],
+                                                ['UnitCost', '단가', 90, false, 'numeric', true, 'right'],
+                                                ['SupplyAmount', '공급가액', 120, false, 'numeric', true, 'right']
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div class="card-footer text-end p-2">
                                             <button type="button" id="btnReceive" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-package-import" aria-hidden="true"></i>입고 처리</button>
@@ -111,7 +117,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/erp/js/erp.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

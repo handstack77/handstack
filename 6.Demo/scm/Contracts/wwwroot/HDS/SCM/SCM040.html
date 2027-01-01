@@ -4,7 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>공급사 납기 - HandStack</title>
-    <link rel="stylesheet" href="/demo/css/demo.css">
 </head>
 <body style="visibility: hidden;">
     <form autocomplete="off" id="form1" syn-datafield="MainForm">
@@ -62,19 +61,19 @@
                                     <label class="form-check mb-0"><input type="checkbox" id="chkDelay" class="form-check-input" syn-options="{toSynControl: false}" syn-events="['change']"><span class="form-check-label">납기 지연만 보기</span></label>
                                 </div>
                                 <div class="form-fieldset p-0 mb-0">
-                                    <syn_opengrid id="grdOpenLine" syn-datafield="OpenLine" syn-events="['rowClick']" syn-options="{editable: false, height: '300px', columns: [
+                                    <syn_auigrid id="grdOpenLine" syn-datafield="OpenLine" syn-events="['cellClick']" syn-options="{showInlineFilter: true, fixedColumnCount: 5, editable: false, height: '330px', columns: [
                                         ['PlanNo', '계획 번호', 150, false, 'text', true, 'center'],
-                                        ['LineNo', '순번', 90, false, 'number', true, 'center'],
+                                        ['LineNo', '순번', 90, false, 'numeric', true, 'center'],
                                         ['SupplyTypeName', '구분', 92, false, 'text', true, 'center'],
                                         ['ItemName', '품목명', 150, false, 'text', true, 'left'],
                                         ['SiteName', '공급처', 120, false, 'text', true, 'left'],
-                                        ['OrderQty', '수량', 80, false, 'number', true, 'right'],
+                                        ['OrderQty', '수량', 80, false, 'numeric', true, 'right'],
                                         ['RequiredDate', '필요일', 110, false, 'text', true, 'center'],
                                         ['PromisedDate', '약속일', 110, false, 'text', true, 'center'],
-                                        ['DelayDays', '지연 일수', 113, false, 'number', true, 'right'],
+                                        ['DelayDays', '지연 일수', 113, false, 'numeric', true, 'right'],
                                         ['ShipmentNo', '납품 번호', 200, false, 'text', true, 'left'],
                                         ['SupplierComment', '공급사 의견', 300, false, 'text', true, 'left']
-                                    ]}"></syn_opengrid>
+                                    ]}"></syn_auigrid>
                                 </div>
                                 <div id="divOpenLineEmpty" class="empty hidden">
                                     <div class="empty-icon"><i class="f:24 ti ti-truck" aria-hidden="true"></i></div>
@@ -90,11 +89,11 @@
                                             <h3 class="card-title">공급사 생산 능력</h3>
                                         </div>
                                         <div class="form-fieldset p-0 mb-0">
-                                            <syn_opengrid id="grdCapacity" syn-datafield="Capacity" syn-options="{editable: false, height: '240px', columns: [
+                                            <syn_auigrid id="grdCapacity" syn-datafield="Capacity" syn-options="{editable: false, height: '240px', columns: [
                                                 ['SiteName', '공급사', 130, false, 'text', true, 'left'],
-                                                ['WeeklyQty', '주간 생산량', 126, false, 'number', true, 'right'],
+                                                ['WeeklyQty', '주간 생산량', 126, false, 'numeric', true, 'right'],
                                                 ['Notice', '상태', 260, false, 'text', true, 'left']
-                                            ]}"></syn_opengrid>
+                                            ]}"></syn_auigrid>
                                         </div>
                                         <div id="divCapacityEmpty" class="empty hidden">
                                             <div class="empty-icon"><i class="f:24 ti ti-plug-connected-x" aria-hidden="true"></i></div>
@@ -119,7 +118,7 @@
             </div>
         </div>
     </form>
-    <script src="/demo/js/demo.js"></script>
+    <script src="/scm/js/scm.js"></script>
     <script src="/js/syn.loader.js"></script>
 </body>
 </html>

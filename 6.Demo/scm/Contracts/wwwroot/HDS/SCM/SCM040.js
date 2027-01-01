@@ -6,7 +6,7 @@ let $SCM040 = {
 
     hook: {
         pageLoad() {
-            $demo.start('scm', () => {
+            $scm.start('scm', () => {
                 $this.method.load();
                 $this.method.loadServer();
             });
@@ -20,13 +20,13 @@ let $SCM040 = {
         },
 
         async btnStart_click() {
-            if (await $demo.call({ functionID: 'UA01', commandType: 'A', outputs: ['Form'] })) {
+            if (await $scm.call({ functionID: 'UA01', commandType: 'A', outputs: ['Form'] })) {
                 $this.method.loadServer();
             }
         },
 
         async btnStop_click() {
-            if (await $demo.call({ functionID: 'UA02', commandType: 'A', outputs: ['Form'] })) {
+            if (await $scm.call({ functionID: 'UA02', commandType: 'A', outputs: ['Form'] })) {
                 $this.method.loadServer();
             }
         },
@@ -35,13 +35,13 @@ let $SCM040 = {
             $this.method.load();
         },
 
-        grdOpenLine_rowClick(elID, rowIndex, row) {
+        grdOpenLine_cellClick({ item: row }) {
             $this.method.selectLine(row);
         },
 
         async btnRequest_click() {
             const line = $this.prop.line;
-            const result = await $demo.call({ functionID: 'UW01', commandType: 'W', values: { PlanNo: line.PlanNo, LineNo: line.LineNo }, outputs: ['Form'] });
+            const result = await $scm.call({ functionID: 'UW01', commandType: 'W', values: { PlanNo: line.PlanNo, LineNo: line.LineNo }, outputs: ['Form'] });
             if (result) {
                 syn.$w.notify('success', `${line.SiteName}에서 ${result[0].PromisedDate} 납품을 약속했습니다`);
                 $this.method.load();
@@ -51,8 +51,8 @@ let $SCM040 = {
         btnReceive_click() {
             const line = $this.prop.line;
             const action = line.SupplyType == 'MAKE' ? '생산 완료' : '입고';
-            $demo.confirm(`${line.ItemName} ${$demo.number(line.OrderQty)}개를 ${action} 처리할까요? 처리하면 되돌릴 수 없습니다.`, action, async () => {
-                if (await $demo.call({ functionID: 'UD02', values: { PlanNo: line.PlanNo, LineNo: line.LineNo } })) {
+            $scm.confirm(`${line.ItemName} ${$scm.number(line.OrderQty)}개를 ${action} 처리할까요? 처리하면 되돌릴 수 없습니다.`, action, async () => {
+                if (await $scm.call({ functionID: 'UD02', values: { PlanNo: line.PlanNo, LineNo: line.LineNo } })) {
                     syn.$w.notify('success', `${action} 처리하고 재고를 바꿨습니다`);
                     $this.method.load();
                 }
@@ -62,10 +62,10 @@ let $SCM040 = {
 
     method: {
         async load() {
-            const result = await $demo.call({ functionID: 'LD01', values: { DelayYN: syn.$l.get('chkDelay').checked ? 'Y' : '' }, outputs: ['Grid'] });
+            const result = await $scm.call({ functionID: 'LD01', values: { DelayYN: syn.$l.get('chkDelay').checked ? 'Y' : '' }, outputs: ['Grid'] });
             if (result) {
-                syn.uicontrols.$opengrid.setValue('grdOpenLine', result[0]);
-                $demo.updateGridState('grdOpenLine', 'lblOpenLineCount', 'divOpenLineEmpty');
+                syn.uicontrols.$auigrid.setValue('grdOpenLine', result[0]);
+                $scm.updateGridState('grdOpenLine', 'lblOpenLineCount', 'divOpenLineEmpty');
                 $this.method.selectLine(null);
             }
         },
@@ -77,7 +77,7 @@ let $SCM040 = {
         },
 
         async loadServer() {
-            const result = await $demo.call({ functionID: 'GA01', commandType: 'A', outputs: ['Form'], noProgress: true });
+            const result = await $scm.call({ functionID: 'GA01', commandType: 'A', outputs: ['Form'], noProgress: true });
             const isRunning = result != null && result[0].Status == 'Running';
             const badge = syn.$l.get('lblServerStatus');
             badge.textContent = isRunning ? '실행 중' : '중지됨';
@@ -95,8 +95,8 @@ let $SCM040 = {
                 capacities = response && response.ok ? await response.json() : [];
             }
 
-            syn.uicontrols.$opengrid.setValue('grdCapacity', capacities);
-            $demo.toggleEmpty('grdCapacity', 'divCapacityEmpty', capacities.length == 0);
+            syn.uicontrols.$auigrid.setValue('grdCapacity', capacities);
+            $scm.toggleEmpty('grdCapacity', 'divCapacityEmpty', capacities.length == 0);
             syn.$l.get('ifrNotice').src = capacities.length > 0 ? `${proxyUrl}scm-notice` : 'about:blank';
         }
     }
