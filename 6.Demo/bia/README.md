@@ -2,7 +2,7 @@
 
 여러 업무에서 생긴 이벤트를 모아 지표, 분석, 월간 보고서로 만듭니다. 보고서 해설은 조회한 숫자만 근거로 AI가 초안을 쓰고, 담당자가 확인한 뒤 발행합니다.
 
-설치와 실행은 [업무 데모 안내](../README.md#실행)를 따르고 `--modules`에 `bia`를 추가합니다. AI 초안까지 쓰려면 `prompter`도 추가합니다. 기능별 설명과 실습은 [BI 만들기](https://handstack.kr/docs/tutorial/bia-demo/)에서 읽을 수 있습니다.
+설치와 실행은 [업무 데모 안내](../README.md#실행)를 따르고 `--modules`에 `bia`를 추가합니다. AI 초안까지 쓰려면 `prompter`도 추가합니다. 기능별 설명과 실습은 [BI 만들기](https://handstack.kr/docs/tutorial/업무데모/bia/)에서 읽을 수 있습니다.
 
 ## 화면과 거래
 
