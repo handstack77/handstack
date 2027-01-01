@@ -138,6 +138,19 @@ export default async function ({ assert, check, call, callFail }) {
         assert.ok(facts.RuleText.startsWith('매출 실적은'));
     });
 
+    await check('구매 금액이 한도를 넘으면 미달이 아니라 초과로 설명한다', async () => {
+        const [targets] = await call('BIA', 'BIA030', 'LD01', { inputs: row({ TargetYear: lastMonth.slice(0, 4) }), outputs: ['Grid'] });
+        const { TargetMonth, SalesTarget, MarginTarget, PurchaseTarget, ProductionTarget } = targets.find((item) => item.TargetMonth === lastMonth);
+        const save = (purchaseTarget) => call('BIA', 'BIA030', 'MD01', { inputs: [{ type: 'List', rows: [{ Flag: 'U', TargetMonth, SalesTarget, MarginTarget, PurchaseTarget: purchaseTarget, ProductionTarget }] }] });
+        await save(1);
+        const [facts] = await call('BIA', 'BIA040', 'GD02', { inputs: row({ ReportNo: first.ReportNo }), outputs: ['Form'] });
+        await save(PurchaseTarget);
+        for (const text of [facts.FactsText, facts.RuleText]) {
+            const line = text.split('\n').find((item) => item.includes('구매 금액'));
+            assert.ok(line.includes('목표 초과'), line);
+        }
+    });
+
     await check('LLM에 연결하지 못해도 보고서는 바뀌지 않는다', async () => {
         const [before] = await getReport(first.ReportNo);
         try {

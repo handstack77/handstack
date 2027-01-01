@@ -172,7 +172,7 @@ WITH Kpi AS (
         , CASE WHEN S.PrevValue IS NULL OR S.PrevValue = 0 THEN NULL
             WHEN S.Unit = '%' THEN ROUND(S.ActualValue - S.PrevValue, 1)
             ELSE ROUND(100.0 * (S.ActualValue - S.PrevValue) / S.PrevValue, 1) END AS ChangeValue
-        , CASE S.Status WHEN 'GOOD' THEN '목표 달성' WHEN 'WARN' THEN '주의' WHEN 'BAD' THEN '목표 미달' ELSE '목표 없음' END AS StatusName
+        , CASE S.Status WHEN 'GOOD' THEN '목표 달성' WHEN 'WARN' THEN '주의' WHEN 'BAD' THEN CASE S.Direction WHEN 'DOWN' THEN '목표 초과' ELSE '목표 미달' END ELSE '목표 없음' END AS StatusName
     FROM BIA_KpiScore S
     WHERE S.KpiMonth = @ReportMonth
         AND S.ActualValue IS NOT NULL
