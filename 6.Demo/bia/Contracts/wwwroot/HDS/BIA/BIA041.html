@@ -1,0 +1,59 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/demo/css/demo.css">
+    <style>
+        @page { size: A4 portrait; margin: 16mm 14mm; }
+        @media print {
+            section { break-inside: avoid; }
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body class="bg-white" style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="container-fluid max-width:1000! py-3">
+            <div class="d-print-none mb-3">
+                <div class="btn-list justify-content-end">
+                    <button type="button" id="btnList" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-list" aria-hidden="true"></i>목록</button>
+                    <button type="button" id="btnCsv" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-download" aria-hidden="true"></i>CSV 내보내기</button>
+                    <button type="button" id="btnPrint" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-printer" aria-hidden="true"></i>인쇄</button>
+                </div>
+            </div>
+            <div id="divDemoNotice" class="hidden"></div>
+            <div id="divContent">
+                <header class="border-bottom pb-2 mb-3">
+                    <h1 id="lblTitle" class="mb-1"></h1>
+                    <div id="lblMeta" class="text-secondary"></div>
+                </header>
+                <section class="mb-4">
+                    <h2>핵심 지표</h2>
+                    <table class="table table-sm">
+                        <thead><tr><th>지표</th><th class="text-end">실적</th><th class="text-end">목표</th><th class="text-end">목표 대비</th><th class="text-end">전월</th><th class="ps-4">판정</th></tr></thead>
+                        <tbody id="tblKpi"></tbody>
+                    </table>
+                </section>
+                <section class="mb-4">
+                    <h2>해설</h2>
+                    <div id="lblComment" class="white-space:pre-line"></div>
+                </section>
+                <section class="mb-4">
+                    <h2>품목별 매출</h2>
+                    <div class="d-print-none"><syn_echarts id="chtItem" style="width:100%;height:180px" syn-options="{}"></syn_echarts></div>
+                    <img id="imgItem" class="d-none d-print-block w-100" alt="품목별 매출 막대 차트">
+                    <table class="table table-sm mt-2">
+                        <thead><tr><th>품목</th><th class="text-end">수량</th><th class="text-end">매출</th><th class="text-end">매출총이익</th><th class="text-end">이익률</th></tr></thead>
+                        <tbody id="tblItem"></tbody>
+                    </table>
+                </section>
+                <footer class="border-top pt-2 text-secondary">금액은 부가세를 뺀 공급가액입니다. 발행한 보고서는 발행 당시의 숫자를 보여 줍니다.</footer>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/bia/js/bia.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>BIA</project>
+        <transaction>BIA040</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>월간 보고서</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="보고서 목록">
+            <![CDATA[
+SELECT R.ReportNo
+    , R.ReportMonth
+    , R.Revision
+    , CASE WHEN R.Revision = 1 THEN '최초' ELSE '정정 ' || (R.Revision - 1) || '차' END AS RevisionName
+    , R.Status
+    , CASE R.Status WHEN 'DRAFT' THEN '작성' ELSE '발행' END AS StatusName
+    , R.CreatedAt
+    , COALESCE(R.IssuedAt, '') AS IssuedAt
+FROM BIA_Report R
+ORDER BY R.ReportMonth DESC, R.Revision DESC;
+            ]]>
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="작성 중이면 현재 값, 발행했으면 발행 당시 값 조회">
+            <pretreatment resultType="Row">
+                <![CDATA[
+SELECT COALESCE(MAX(Status), 'NONE') AS ReportStatus
+    , COALESCE(MAX(ReportMonth), '') AS ReportMonth
+FROM BIA_Report
+WHERE ReportNo = @ReportNo;
+                ]]>
+            </pretreatment>
+            <![CDATA[
+SELECT R.ReportNo
+    , R.ReportMonth
+    , R.Revision
+    , CASE WHEN R.Revision = 1 THEN '최초' ELSE '정정 ' || (R.Revision - 1) || '차' END AS RevisionName
+    , R.Status
+    , CASE R.Status WHEN 'DRAFT' THEN '작성' ELSE '발행' END AS StatusName
+    , R.CommentText
+    , R.CommentSource
+    , COALESCE(R.IssuedAt, '') AS IssuedAt
+FROM BIA_Report R
+WHERE R.ReportNo = @ReportNo;
+            ]]>
+            <if test="(ReportStatus == 'ISSUED')">
+                <![CDATA[
+SELECT KpiCode, KpiName, Unit, ActualValue, TargetValue, PrevValue, AchieveRate, Status
+FROM BIA_ReportKpi
+WHERE ReportNo = @ReportNo
+ORDER BY SortNo;
+
+SELECT ItemCode, ItemName, Qty, SalesAmount, MarginAmount, ROUND(100.0 * MarginAmount / NULLIF(SalesAmount, 0), 1) AS MarginRate
+FROM BIA_ReportItem
+WHERE ReportNo = @ReportNo
+ORDER BY SalesAmount DESC;
+                ]]>
+            </if>
+            <if test="(ReportStatus != 'ISSUED')">
+                <![CDATA[
+SELECT KpiCode, KpiName, Unit, ActualValue, TargetValue, PrevValue, AchieveRate, Status
+FROM BIA_KpiScore
+WHERE KpiMonth = @ReportMonth
+ORDER BY SortNo;
+
+SELECT F.ItemCode
+    , COALESCE(I.ItemName, F.ItemCode) AS ItemName
+    , SUM(F.Qty) AS Qty
+    , SUM(F.SupplyAmount) AS SalesAmount
+    , SUM(F.SupplyAmount - F.CostAmount) AS MarginAmount
+    , ROUND(100.0 * SUM(F.SupplyAmount - F.CostAmount) / NULLIF(SUM(F.SupplyAmount), 0), 1) AS MarginRate
+FROM BIA_FactLive F
+    LEFT OUTER JOIN DMO_Item I ON I.ItemCode = F.ItemCode
+WHERE F.EventType = 'SALES_SHIPPED'
+    AND F.FactMonth = @ReportMonth
+GROUP BY F.ItemCode, I.ItemName
+ORDER BY SalesAmount DESC;
+                ]]>
+            </if>
+            <param id="@ReportNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="번호와 차수를 먼저 정한 뒤 보고서 생성">
+            <pretreatment resultType="Row">
+                <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+VALUES ('BR', strftime('%Y%m%d', 'now', 'localtime'), 1)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+SELECT 'BR' || N.DocDate || '-' || printf('%03d', N.LastSeq) AS ReportNo
+    , (SELECT COALESCE(MAX(R.Revision), 0) + 1 FROM BIA_Report R WHERE R.ReportMonth = @ReportMonth) AS Revision
+FROM DMO_DocNo N
+WHERE N.DocType = 'BR'
+    AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime');
+                ]]>
+            </pretreatment>
+            <![CDATA[
+INSERT INTO BIA_Report (ReportNo, ReportMonth, Revision, CreatedAt)
+VALUES (@ReportNo, @ReportMonth, @Revision, datetime('now', 'localtime'));
+
+SELECT @ReportNo AS ReportNo, @Revision AS Revision;
+            ]]>
+            <param id="@ReportMonth" type="String" length="7" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="해설 저장">
+            <![CDATA[
+UPDATE BIA_Report
+SET CommentText = TRIM(@CommentText)
+    , CommentSource = @CommentSource
+WHERE ReportNo = @ReportNo;
+            ]]>
+            <param id="@ReportNo" type="String" length="20" value="" />
+            <param id="@CommentText" type="String" length="4000" value="" />
+            <param id="@CommentSource" type="String" length="10" value="MANUAL" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="상태를 발행으로 바꾸고 지표와 품목 실적 보관">
+            <![CDATA[
+UPDATE BIA_Report
+SET Status = 'ISSUED'
+    , IssuedAt = datetime('now', 'localtime')
+WHERE ReportNo = @ReportNo;
+
+INSERT INTO BIA_ReportKpi (ReportNo, KpiCode, KpiName, Unit, SortNo, ActualValue, TargetValue, PrevValue, AchieveRate, Status)
+SELECT R.ReportNo, S.KpiCode, S.KpiName, S.Unit, S.SortNo, S.ActualValue, S.TargetValue, S.PrevValue, S.AchieveRate, S.Status
+FROM BIA_Report R
+    INNER JOIN BIA_KpiScore S ON S.KpiMonth = R.ReportMonth
+WHERE R.ReportNo = @ReportNo;
+
+INSERT INTO BIA_ReportItem (ReportNo, ItemCode, ItemName, Qty, SalesAmount, MarginAmount)
+SELECT R.ReportNo, F.ItemCode, COALESCE(I.ItemName, F.ItemCode), SUM(F.Qty), SUM(F.SupplyAmount), SUM(F.SupplyAmount - F.CostAmount)
+FROM BIA_Report R
+    INNER JOIN BIA_FactLive F ON F.FactMonth = R.ReportMonth AND F.EventType = 'SALES_SHIPPED'
+    LEFT OUTER JOIN DMO_Item I ON I.ItemCode = F.ItemCode
+WHERE R.ReportNo = @ReportNo
+GROUP BY R.ReportNo, F.ItemCode, I.ItemName;
+            ]]>
+            <param id="@ReportNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="DD01" seq="0" use="Y" timeout="0" desc="작성 중인 보고서 삭제">
+            <![CDATA[
+DELETE FROM BIA_Report WHERE ReportNo = @ReportNo;
+            ]]>
+            <param id="@ReportNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="해설의 근거 문장과 규칙으로 만든 해설">
+            <pretreatment resultType="Row">
+                <![CDATA[
+SELECT COALESCE(MAX(ReportMonth), '') AS ReportMonth
+FROM BIA_Report
+WHERE ReportNo = @ReportNo;
+                ]]>
+            </pretreatment>
+            <![CDATA[
+WITH Kpi AS (
+    SELECT S.KpiCode
+        , S.KpiName
+        , S.Unit
+        , S.SortNo
+        , S.Direction
+        , S.Status
+        , S.AchieveRate
+        , CASE S.Unit WHEN '%' THEN printf('%.1f%%', S.ActualValue) ELSE printf('%,d', S.ActualValue) || S.Unit END AS ActualText
+        , CASE WHEN S.TargetValue IS NULL THEN '없음' WHEN S.Unit = '%' THEN printf('%.1f%%', S.TargetValue) ELSE printf('%,d', S.TargetValue) || S.Unit END AS TargetText
+        , CASE WHEN S.PrevValue IS NULL THEN '없음' WHEN S.Unit = '%' THEN printf('%.1f%%', S.PrevValue) ELSE printf('%,d', S.PrevValue) || S.Unit END AS PrevText
+        , CASE WHEN S.PrevValue IS NULL OR S.PrevValue = 0 THEN NULL
+            WHEN S.Unit = '%' THEN ROUND(S.ActualValue - S.PrevValue, 1)
+            ELSE ROUND(100.0 * (S.ActualValue - S.PrevValue) / S.PrevValue, 1) END AS ChangeValue
+        , CASE S.Status WHEN 'GOOD' THEN '목표 달성' WHEN 'WARN' THEN '주의' WHEN 'BAD' THEN '목표 미달' ELSE '목표 없음' END AS StatusName
+    FROM BIA_KpiScore S
+    WHERE S.KpiMonth = @ReportMonth
+        AND S.ActualValue IS NOT NULL
+), Item AS (
+    SELECT COALESCE(I.ItemName, F.ItemCode) AS ItemName
+        , SUM(F.SupplyAmount) AS SalesAmount
+        , ROUND(100.0 * SUM(F.SupplyAmount) / SUM(SUM(F.SupplyAmount)) OVER (), 1) AS ShareRate
+    FROM BIA_FactLive F
+        LEFT OUTER JOIN DMO_Item I ON I.ItemCode = F.ItemCode
+    WHERE F.EventType = 'SALES_SHIPPED'
+        AND F.FactMonth = @ReportMonth
+    GROUP BY F.ItemCode, I.ItemName
+)
+SELECT @ReportMonth AS ReportMonth
+    , '기준 월: ' || @ReportMonth || char(10)
+        || COALESCE((SELECT group_concat(LineText, char(10)) FROM (
+            SELECT '- ' || KpiName || ': 실적 ' || ActualText || ', 목표 ' || TargetText || COALESCE(', 목표 대비 ' || printf('%.1f%%', AchieveRate), '') || ', 전월 ' || PrevText
+                || COALESCE(', 전월 대비 ' || printf('%+.1f', ChangeValue) || CASE Unit WHEN '%' THEN '%p' ELSE '%' END, '')
+                || ', 판정 ' || StatusName || CASE Direction WHEN 'DOWN' THEN ' (낮을수록 좋음)' ELSE '' END AS LineText
+            FROM Kpi ORDER BY SortNo)), '') || char(10)
+        || COALESCE((SELECT group_concat(LineText, char(10)) FROM (
+            SELECT '- 품목 ' || ItemName || ': 매출 ' || printf('%,d', SalesAmount) || '원, 비중 ' || printf('%.1f%%', ShareRate) AS LineText
+            FROM Item ORDER BY SalesAmount DESC)), '') AS FactsText
+    , COALESCE((SELECT group_concat(LineText, char(10)) FROM (
+            SELECT KpiName || ' 실적은 ' || ActualText || '이며, '
+                || CASE WHEN AchieveRate IS NULL THEN '설정한 목표가 없습니다.' ELSE '목표 대비 ' || printf('%.1f%%', AchieveRate) || '로 ''' || StatusName || ''' 상태입니다.' END
+                || CASE WHEN ChangeValue IS NULL THEN '' ELSE ' 전월보다 ' || printf('%.1f', ABS(ChangeValue)) || CASE Unit WHEN '%' THEN '%p' ELSE '%' END || CASE WHEN ChangeValue > 0 THEN ' 늘었습니다.' WHEN ChangeValue < 0 THEN ' 줄었습니다.' ELSE ' 변동했습니다.' END END AS LineText
+            FROM Kpi ORDER BY SortNo)), '')
+        || COALESCE((SELECT char(10) || '매출 비중이 가장 큰 품목은 ' || ItemName || '이며 ' || printf('%.1f%%', ShareRate) || '를 차지했습니다.' FROM Item ORDER BY SalesAmount DESC LIMIT 1), '') AS RuleText;
+            ]]>
+            <param id="@ReportNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

@@ -1,0 +1,402 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>BIA</project>
+        <transaction>BIA000</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>경영 대시보드와 표본 데이터 초기화</desc>
+    </header>
+    <commands>
+        <statement id="GD00" seq="0" use="Y" timeout="0" desc="BI 테이블 준비 여부">
+            <![CDATA[
+SELECT CASE WHEN COUNT(*) = 8 THEN 'Y' ELSE 'N' END AS ReadyYN
+FROM sqlite_master
+WHERE type = 'table'
+    AND name IN ('BIA_EventType', 'BIA_Fact', 'BIA_LoadLog', 'BIA_Kpi', 'BIA_KpiTarget', 'BIA_Report', 'BIA_ReportKpi', 'BIA_ReportItem');
+            ]]>
+        </statement>
+
+        <statement id="ZD01" seq="0" use="Y" timeout="0" desc="BI 테이블, 뷰, 트리거와 표본 데이터 생성">
+            <![CDATA[
+DROP VIEW IF EXISTS BIA_KpiScore;
+DROP VIEW IF EXISTS BIA_KpiActual;
+DROP VIEW IF EXISTS BIA_FactLive;
+DROP VIEW IF EXISTS BIA_EventPending;
+DROP TABLE IF EXISTS BIA_ReportItem;
+DROP TABLE IF EXISTS BIA_ReportKpi;
+DROP TABLE IF EXISTS BIA_Report;
+DROP TABLE IF EXISTS BIA_KpiTarget;
+DROP TABLE IF EXISTS BIA_Kpi;
+DROP TABLE IF EXISTS BIA_LoadLog;
+DROP TABLE IF EXISTS BIA_Fact;
+DROP TABLE IF EXISTS BIA_EventType;
+
+DELETE FROM DMO_DocNo WHERE DocType = 'BR';
+
+CREATE TABLE BIA_EventType (
+    EventType TEXT PRIMARY KEY,
+    TypeName TEXT NOT NULL,
+    SourceModule TEXT NOT NULL,
+    SortNo INTEGER NOT NULL
+);
+
+CREATE TABLE BIA_Fact (
+    FactID INTEGER PRIMARY KEY AUTOINCREMENT,
+    SourceType TEXT NOT NULL CHECK (SourceType IN ('SAMPLE', 'EVENT')),
+    EventID INTEGER UNIQUE,
+    EventType TEXT NOT NULL REFERENCES BIA_EventType (EventType),
+    FactDate TEXT NOT NULL CHECK (FactDate = date(FactDate)),
+    DocNo TEXT NOT NULL,
+    PartnerCode TEXT NOT NULL DEFAULT '',
+    ItemCode TEXT NOT NULL DEFAULT '',
+    Qty INTEGER NOT NULL DEFAULT 0,
+    SupplyAmount INTEGER NOT NULL DEFAULT 0,
+    CostAmount INTEGER NOT NULL DEFAULT 0,
+    CHECK ((SourceType = 'EVENT') = (EventID IS NOT NULL))
+);
+
+CREATE TABLE BIA_LoadLog (
+    LoadID INTEGER PRIMARY KEY AUTOINCREMENT,
+    LoadedAt TEXT NOT NULL,
+    LastEventID INTEGER NOT NULL,
+    InsertedCount INTEGER NOT NULL,
+    RemovedCount INTEGER NOT NULL
+);
+
+CREATE TABLE BIA_Kpi (
+    KpiCode TEXT PRIMARY KEY,
+    KpiName TEXT NOT NULL,
+    Unit TEXT NOT NULL,
+    Direction TEXT NOT NULL CHECK (Direction IN ('UP', 'DOWN')),
+    WarnRate REAL NOT NULL,
+    SortNo INTEGER NOT NULL
+);
+
+CREATE TABLE BIA_KpiTarget (
+    TargetMonth TEXT NOT NULL CHECK (TargetMonth GLOB '[0-9][0-9][0-9][0-9]-[01][0-9]'),
+    KpiCode TEXT NOT NULL REFERENCES BIA_Kpi (KpiCode),
+    TargetValue REAL NOT NULL CHECK (TargetValue >= 0),
+    UpdatedAt TEXT NOT NULL,
+    PRIMARY KEY (TargetMonth, KpiCode),
+    CHECK (KpiCode <> 'MARGIN_RATE' OR TargetValue <= 100)
+);
+
+CREATE TABLE BIA_Report (
+    ReportNo TEXT PRIMARY KEY,
+    ReportMonth TEXT NOT NULL,
+    Revision INTEGER NOT NULL,
+    Status TEXT NOT NULL DEFAULT 'DRAFT' CHECK (Status IN ('DRAFT', 'ISSUED')),
+    CommentText TEXT NOT NULL DEFAULT '',
+    CommentSource TEXT NOT NULL DEFAULT 'MANUAL' CHECK (CommentSource IN ('MANUAL', 'RULE', 'LLM')),
+    CreatedAt TEXT NOT NULL,
+    IssuedAt TEXT,
+    UNIQUE (ReportMonth, Revision)
+);
+
+CREATE UNIQUE INDEX UX_BIA_Report_Draft ON BIA_Report (ReportMonth) WHERE Status = 'DRAFT';
+
+CREATE TABLE BIA_ReportKpi (
+    ReportNo TEXT NOT NULL REFERENCES BIA_Report (ReportNo),
+    KpiCode TEXT NOT NULL,
+    KpiName TEXT NOT NULL,
+    Unit TEXT NOT NULL,
+    SortNo INTEGER NOT NULL,
+    ActualValue REAL,
+    TargetValue REAL,
+    PrevValue REAL,
+    AchieveRate REAL,
+    Status TEXT NOT NULL,
+    PRIMARY KEY (ReportNo, KpiCode)
+);
+
+CREATE TABLE BIA_ReportItem (
+    ReportNo TEXT NOT NULL REFERENCES BIA_Report (ReportNo),
+    ItemCode TEXT NOT NULL,
+    ItemName TEXT NOT NULL,
+    Qty INTEGER NOT NULL,
+    SalesAmount INTEGER NOT NULL,
+    MarginAmount INTEGER NOT NULL,
+    PRIMARY KEY (ReportNo, ItemCode)
+);
+
+CREATE INDEX IX_BIA_Fact_Type ON BIA_Fact (EventType, SourceType, FactDate);
+
+CREATE VIEW BIA_FactLive AS
+SELECT F.FactID
+    , F.SourceType
+    , F.EventType
+    , F.FactDate
+    , substr(F.FactDate, 1, 7) AS FactMonth
+    , F.DocNo
+    , F.PartnerCode
+    , F.ItemCode
+    , F.Qty
+    , F.SupplyAmount
+    , F.CostAmount
+FROM BIA_Fact F
+WHERE F.SourceType = 'EVENT'
+    OR F.FactDate < COALESCE((SELECT MIN(E.FactDate) FROM BIA_Fact E WHERE E.EventType = F.EventType AND E.SourceType = 'EVENT'), '9999-12-31');
+
+CREATE VIEW BIA_EventPending AS
+SELECT E.EventID
+    , E.EventType
+FROM DMO_Event E
+    INNER JOIN BIA_EventType T ON T.EventType = E.EventType
+WHERE NOT EXISTS (SELECT 1 FROM BIA_Fact F WHERE F.EventID = E.EventID);
+
+CREATE VIEW BIA_KpiActual AS
+SELECT F.FactMonth AS KpiMonth, 'SALES' AS KpiCode, CAST(SUM(F.SupplyAmount) AS REAL) AS KpiValue
+FROM BIA_FactLive F
+WHERE F.EventType = 'SALES_SHIPPED'
+GROUP BY F.FactMonth
+UNION ALL
+SELECT F.FactMonth, 'MARGIN_RATE', ROUND(100.0 * SUM(F.SupplyAmount - F.CostAmount) / NULLIF(SUM(F.SupplyAmount), 0), 1)
+FROM BIA_FactLive F
+WHERE F.EventType = 'SALES_SHIPPED'
+GROUP BY F.FactMonth
+UNION ALL
+SELECT F.FactMonth, 'PURCHASE', CAST(SUM(F.SupplyAmount) AS REAL)
+FROM BIA_FactLive F
+WHERE F.EventType = 'PURCHASE_RECEIVED'
+GROUP BY F.FactMonth
+UNION ALL
+SELECT F.FactMonth, 'PRODUCTION', CAST(SUM(F.Qty) AS REAL)
+FROM BIA_FactLive F
+WHERE F.EventType = 'PRODUCTION_COMPLETED'
+GROUP BY F.FactMonth;
+
+CREATE VIEW BIA_KpiScore AS
+WITH Actual AS MATERIALIZED (
+    SELECT KpiMonth, KpiCode, KpiValue FROM BIA_KpiActual
+), KpiKey AS (
+    SELECT KpiMonth, KpiCode FROM Actual
+    UNION
+    SELECT TargetMonth, KpiCode FROM BIA_KpiTarget
+), Score AS (
+    SELECT M.KpiMonth
+        , K.KpiCode
+        , K.KpiName
+        , K.Unit
+        , K.Direction
+        , K.WarnRate
+        , K.SortNo
+        , A.KpiValue AS ActualValue
+        , T.TargetValue
+        , P.KpiValue AS PrevValue
+        , ROUND(100.0 * A.KpiValue / NULLIF(T.TargetValue, 0), 1) AS AchieveRate
+    FROM KpiKey M
+        INNER JOIN BIA_Kpi K ON K.KpiCode = M.KpiCode
+        LEFT OUTER JOIN Actual A ON A.KpiMonth = M.KpiMonth AND A.KpiCode = M.KpiCode
+        LEFT OUTER JOIN Actual P ON P.KpiMonth = strftime('%Y-%m', M.KpiMonth || '-01', '-1 month') AND P.KpiCode = M.KpiCode
+        LEFT OUTER JOIN BIA_KpiTarget T ON T.TargetMonth = M.KpiMonth AND T.KpiCode = M.KpiCode
+)
+SELECT S.KpiMonth
+    , S.KpiCode
+    , S.KpiName
+    , S.Unit
+    , S.Direction
+    , S.SortNo
+    , S.ActualValue
+    , S.TargetValue
+    , S.PrevValue
+    , S.AchieveRate
+    , CASE WHEN S.AchieveRate IS NULL THEN 'NONE'
+        WHEN S.Direction = 'UP' AND S.AchieveRate >= 100 THEN 'GOOD'
+        WHEN S.Direction = 'UP' AND S.AchieveRate >= S.WarnRate THEN 'WARN'
+        WHEN S.Direction = 'DOWN' AND S.AchieveRate <= 100 THEN 'GOOD'
+        WHEN S.Direction = 'DOWN' AND S.AchieveRate <= S.WarnRate THEN 'WARN'
+        ELSE 'BAD' END AS Status
+FROM Score S;
+
+INSERT INTO BIA_EventType (EventType, TypeName, SourceModule, SortNo) VALUES
+    ('SALES_SHIPPED', '출하 매출', 'ERP', 1),
+    ('PURCHASE_RECEIVED', '구매 입고', 'ERP', 2),
+    ('PRODUCTION_COMPLETED', '생산 완료', 'MES', 3),
+    ('STOCK_MOVED', '창고 작업', 'WMS', 4),
+    ('SUPPLY_PLANNED', '조달 계획', 'SCM', 5),
+    ('JOURNAL_POSTED', '전표 승인', 'ACC', 6);
+
+INSERT INTO BIA_Kpi (KpiCode, KpiName, Unit, Direction, WarnRate, SortNo) VALUES
+    ('SALES', '매출', '원', 'UP', 90, 1),
+    ('MARGIN_RATE', '매출총이익률', '%', 'UP', 95, 2),
+    ('PURCHASE', '구매 금액', '원', 'DOWN', 110, 3),
+    ('PRODUCTION', '생산 수량', 'EA', 'UP', 90, 4);
+
+WITH RECURSIVE Seq (N) AS (
+    SELECT 1
+    UNION ALL
+    SELECT N + 1 FROM Seq WHERE N < 112
+), Sales AS (
+    SELECT N
+        , date('now', 'localtime', '-' || (N * 7 - 3) || ' day') AS FactDate
+        , CASE N % 4 WHEN 0 THEN 'C001' WHEN 1 THEN 'C002' WHEN 2 THEN 'C003' ELSE 'C004' END AS PartnerCode
+        , 7 + (112 - N) / 28 + (N * 7) % 6 AS Qty1
+        , 4 + (112 - N) / 40 + (N * 5) % 5 AS Qty2
+        , 1 + (N * 3) % 3 + N % 2 AS Qty3
+    FROM Seq
+)
+INSERT INTO BIA_Fact (SourceType, EventType, FactDate, DocNo, PartnerCode, ItemCode, Qty, SupplyAmount, CostAmount)
+SELECT 'SAMPLE', 'SALES_SHIPPED', FactDate, 'SAMPLE-S' || printf('%03d', N), PartnerCode, 'FG-100', Qty1, Qty1 * (45000 - N % 5 * 900), Qty1 * 28000 FROM Sales
+UNION ALL
+SELECT 'SAMPLE', 'SALES_SHIPPED', FactDate, 'SAMPLE-S' || printf('%03d', N), PartnerCode, 'FG-200', Qty2, Qty2 * (52000 - N % 7 * 800), Qty2 * 33000 FROM Sales WHERE N % 2 = 0
+UNION ALL
+SELECT 'SAMPLE', 'SALES_SHIPPED', FactDate, 'SAMPLE-S' || printf('%03d', N), PartnerCode, 'FG-300', Qty3, Qty3 * 180000, Qty3 * 120000 FROM Sales WHERE N % 4 IN (0, 3)
+UNION ALL
+SELECT 'SAMPLE', 'PURCHASE_RECEIVED', date(FactDate, '-5 day'), 'SAMPLE-P' || printf('%03d', N)
+    , CASE N % 3 WHEN 0 THEN 'V001' WHEN 1 THEN 'V002' ELSE 'V003' END
+    , CASE N % 3 WHEN 0 THEN 'RM-020' WHEN 1 THEN 'RM-030' ELSE 'RM-040' END
+    , 40 + (N * 11) % 25
+    , (40 + (N * 11) % 25) * CASE N % 3 WHEN 0 THEN 7800 WHEN 1 THEN 1900 ELSE 2300 END
+    , 0
+FROM Sales
+UNION ALL
+SELECT 'SAMPLE', 'PRODUCTION_COMPLETED', date(FactDate, '-3 day'), 'SAMPLE-M' || printf('%03d', N), '', 'FG-100', Qty1 + N % 3, 0, (Qty1 + N % 3) * 28000 FROM Sales
+UNION ALL
+SELECT 'SAMPLE', 'PRODUCTION_COMPLETED', date(FactDate, '-2 day'), 'SAMPLE-M' || printf('%03d', N), '', 'FG-200', Qty2, 0, Qty2 * 33000 FROM Sales WHERE N % 2 = 0
+UNION ALL
+SELECT 'SAMPLE', 'STOCK_MOVED', FactDate, 'SAMPLE-W' || printf('%03d', N), '', 'FG-100', Qty1, 0, 0 FROM Sales
+UNION ALL
+SELECT 'SAMPLE', 'SUPPLY_PLANNED', date(FactDate, '-5 day'), 'SAMPLE-L' || printf('%03d', N), '', 'RM-010', 50, 210000, 0 FROM Sales WHERE N % 2 = 1
+UNION ALL
+SELECT 'SAMPLE', 'JOURNAL_POSTED', FactDate, 'SAMPLE-A' || printf('%03d', N), PartnerCode, '', 0, Qty1 * (45000 - N % 5 * 900), 0 FROM Sales;
+
+INSERT INTO BIA_Fact (SourceType, EventID, EventType, FactDate, DocNo, PartnerCode, ItemCode, Qty, SupplyAmount, CostAmount)
+SELECT 'EVENT', E.EventID, E.EventType, date(E.EventDate), E.DocNo, E.PartnerCode, E.ItemCode, E.Qty, E.SupplyAmount, E.CostAmount
+FROM DMO_Event E
+    INNER JOIN BIA_EventType T ON T.EventType = E.EventType;
+
+INSERT INTO BIA_LoadLog (LoadedAt, LastEventID, InsertedCount, RemovedCount)
+SELECT datetime('now', 'localtime')
+    , COALESCE((SELECT MAX(EventID) FROM DMO_Event), 0)
+    , (SELECT COUNT(*) FROM BIA_Fact WHERE SourceType = 'EVENT')
+    , 0;
+
+INSERT INTO BIA_KpiTarget (TargetMonth, KpiCode, TargetValue, UpdatedAt)
+SELECT strftime('%Y-%m', A.KpiMonth || '-01', '+12 month')
+    , A.KpiCode
+    , CASE A.KpiCode WHEN 'MARGIN_RATE' THEN A.KpiValue
+        WHEN 'PRODUCTION' THEN ROUND(A.KpiValue * 1.05)
+        ELSE ROUND(A.KpiValue * 1.05 / 10000) * 10000 END
+    , datetime('now', 'localtime')
+FROM BIA_KpiActual A
+WHERE A.KpiMonth BETWEEN strftime('%Y-%m', 'now', 'localtime', 'start of month', '-24 month') AND strftime('%Y-%m', 'now', 'localtime', 'start of month', '-1 month');
+
+CREATE TRIGGER TRG_BIA_KpiTarget_Insert BEFORE INSERT ON BIA_KpiTarget
+WHEN EXISTS (SELECT 1 FROM BIA_Report R WHERE R.ReportMonth = NEW.TargetMonth AND R.Status = 'ISSUED')
+BEGIN
+    SELECT RAISE(ABORT, '보고서를 발행한 달의 목표는 바꿀 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_BIA_KpiTarget_Update BEFORE UPDATE ON BIA_KpiTarget
+WHEN EXISTS (SELECT 1 FROM BIA_Report R WHERE R.ReportMonth = OLD.TargetMonth AND R.Status = 'ISSUED')
+BEGIN
+    SELECT RAISE(ABORT, '보고서를 발행한 달의 목표는 바꿀 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_BIA_Report_Insert BEFORE INSERT ON BIA_Report
+WHEN NEW.ReportMonth >= strftime('%Y-%m', 'now', 'localtime')
+    OR NOT EXISTS (SELECT 1 FROM BIA_Fact F WHERE substr(F.FactDate, 1, 7) = NEW.ReportMonth)
+BEGIN
+    SELECT RAISE(ABORT, '실적이 있고 이미 끝난 달만 보고서로 만들 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_BIA_Report_Draft BEFORE INSERT ON BIA_Report
+WHEN EXISTS (SELECT 1 FROM BIA_Report R WHERE R.ReportMonth = NEW.ReportMonth AND R.Status = 'DRAFT')
+BEGIN
+    SELECT RAISE(ABORT, '이 달에 작성 중인 보고서가 있습니다. 그 보고서를 이어서 작성하세요');
+END;
+
+CREATE TRIGGER TRG_BIA_Report_Issued BEFORE UPDATE ON BIA_Report
+WHEN OLD.Status = 'ISSUED'
+BEGIN
+    SELECT RAISE(ABORT, '발행한 보고서는 수정할 수 없습니다. 같은 달의 정정본을 만드세요');
+END;
+
+CREATE TRIGGER TRG_BIA_Report_Issue BEFORE UPDATE OF Status ON BIA_Report
+WHEN OLD.Status = 'DRAFT' AND NEW.Status = 'ISSUED'
+BEGIN
+    SELECT RAISE(ABORT, '해설을 입력하고 저장한 뒤 발행하세요') WHERE TRIM(NEW.CommentText) = '';
+    SELECT RAISE(ABORT, '아직 수집하지 않은 업무 이벤트가 있습니다. 데이터 수집을 먼저 실행하세요') WHERE EXISTS (SELECT 1 FROM BIA_EventPending);
+END;
+
+CREATE TRIGGER TRG_BIA_Report_Delete BEFORE DELETE ON BIA_Report
+WHEN OLD.Status = 'ISSUED'
+BEGIN
+    SELECT RAISE(ABORT, '발행한 보고서는 삭제할 수 없습니다');
+END;
+            ]]>
+        </statement>
+
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="기준 월의 지표, 12개월 추이, 품목 구성, 업무 활동">
+            <pretreatment resultType="Row">
+                <![CDATA[
+SELECT M.BaseMonth
+    , strftime('%Y-%m', M.BaseMonth || '-01', '-11 month') AS StartMonth
+    , (SELECT COUNT(*) FROM BIA_EventPending) AS PendingCount
+FROM (SELECT COALESCE(NULLIF(@BaseMonth, ''), strftime('%Y-%m', 'now', 'localtime', 'start of month', '-1 month')) AS BaseMonth) M;
+                ]]>
+            </pretreatment>
+            <![CDATA[
+SELECT @BaseMonth AS BaseMonth
+    , @StartMonth AS StartMonth
+    , @PendingCount AS PendingCount
+    , (SELECT MAX(LoadedAt) FROM BIA_LoadLog) AS LoadedAt;
+
+SELECT KpiCode, KpiName, Unit, Direction, ActualValue, TargetValue, PrevValue, AchieveRate, Status
+FROM BIA_KpiScore
+WHERE KpiMonth = @BaseMonth
+ORDER BY SortNo;
+
+SELECT S.KpiMonth
+    , MAX(CASE S.KpiCode WHEN 'SALES' THEN S.ActualValue END) AS SalesAmount
+    , MAX(CASE S.KpiCode WHEN 'SALES' THEN S.TargetValue END) AS SalesTarget
+    , MAX(CASE S.KpiCode WHEN 'SALES' THEN S.AchieveRate END) AS SalesRate
+    , MAX(CASE S.KpiCode WHEN 'MARGIN_RATE' THEN S.ActualValue END) AS MarginRate
+    , MAX(CASE S.KpiCode WHEN 'MARGIN_RATE' THEN S.TargetValue END) AS MarginTarget
+FROM BIA_KpiScore S
+WHERE S.KpiMonth BETWEEN @StartMonth AND @BaseMonth
+GROUP BY S.KpiMonth
+ORDER BY S.KpiMonth;
+
+SELECT F.ItemCode
+    , COALESCE(I.ItemName, F.ItemCode) AS ItemName
+    , SUM(F.SupplyAmount) AS SalesAmount
+    , SUM(F.SupplyAmount - F.CostAmount) AS MarginAmount
+    , ROUND(100.0 * SUM(F.SupplyAmount) / SUM(SUM(F.SupplyAmount)) OVER (), 1) AS ShareRate
+FROM BIA_FactLive F
+    LEFT OUTER JOIN DMO_Item I ON I.ItemCode = F.ItemCode
+WHERE F.EventType = 'SALES_SHIPPED'
+    AND F.FactMonth = @BaseMonth
+GROUP BY F.ItemCode, I.ItemName
+ORDER BY SalesAmount DESC;
+
+SELECT T.TypeName
+    , T.SourceModule
+    , COUNT(F.FactID) AS FactCount
+    , COALESCE(SUM(F.Qty), 0) AS Qty
+    , COALESCE(SUM(F.SupplyAmount), 0) AS SupplyAmount
+    , CASE WHEN COUNT(F.FactID) = 0 THEN '-' WHEN MIN(F.SourceType) = 'EVENT' AND MAX(F.SourceType) = 'EVENT' THEN '업무 이벤트' WHEN MAX(F.SourceType) = 'SAMPLE' AND MIN(F.SourceType) = 'SAMPLE' THEN '표본' ELSE '혼합' END AS SourceName
+FROM BIA_EventType T
+    LEFT OUTER JOIN BIA_FactLive F ON F.EventType = T.EventType AND F.FactMonth = @BaseMonth
+GROUP BY T.EventType, T.TypeName, T.SourceModule, T.SortNo
+ORDER BY T.SortNo;
+            ]]>
+            <param id="@BaseMonth" type="String" length="7" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="매출 실적이 있는 월 목록. 최근 월부터">
+            <![CDATA[
+SELECT FactMonth AS BaseMonth
+    , CASE WHEN FactMonth = strftime('%Y-%m', 'now', 'localtime', 'start of month', '-1 month') THEN 'Y' ELSE 'N' END AS DefaultYN
+    , CASE WHEN FactMonth < strftime('%Y-%m', 'now', 'localtime') THEN 'Y' ELSE 'N' END AS ClosedYN
+FROM BIA_FactLive
+WHERE EventType = 'SALES_SHIPPED'
+    AND FactDate <= date('now', 'localtime')
+GROUP BY FactMonth
+ORDER BY FactMonth DESC;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

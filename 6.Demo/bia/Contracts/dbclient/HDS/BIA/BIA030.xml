@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>BIA</project>
+        <transaction>BIA030</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>지표 목표 관리</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="연도별 월 목표와 실적을 한 행으로 조회">
+            <![CDATA[
+WITH RECURSIVE Months (N) AS (
+    SELECT 1
+    UNION ALL
+    SELECT N + 1 FROM Months WHERE N < 12
+), Calendar AS (
+    SELECT @TargetYear || printf('-%02d', N) AS TargetMonth FROM Months
+)
+SELECT C.TargetMonth
+    , CASE WHEN EXISTS (SELECT 1 FROM BIA_Report R WHERE R.ReportMonth = C.TargetMonth AND R.Status = 'ISSUED') THEN '발행' ELSE '' END AS LockName
+    , COALESCE(MAX(CASE S.KpiCode WHEN 'SALES' THEN S.TargetValue END), 0) AS SalesTarget
+    , MAX(CASE S.KpiCode WHEN 'SALES' THEN S.ActualValue END) AS SalesActual
+    , COALESCE(MAX(CASE S.KpiCode WHEN 'MARGIN_RATE' THEN S.TargetValue END), 0) AS MarginTarget
+    , MAX(CASE S.KpiCode WHEN 'MARGIN_RATE' THEN S.ActualValue END) AS MarginActual
+    , COALESCE(MAX(CASE S.KpiCode WHEN 'PURCHASE' THEN S.TargetValue END), 0) AS PurchaseTarget
+    , MAX(CASE S.KpiCode WHEN 'PURCHASE' THEN S.ActualValue END) AS PurchaseActual
+    , COALESCE(MAX(CASE S.KpiCode WHEN 'PRODUCTION' THEN S.TargetValue END), 0) AS ProductionTarget
+    , MAX(CASE S.KpiCode WHEN 'PRODUCTION' THEN S.ActualValue END) AS ProductionActual
+FROM Calendar C
+    LEFT OUTER JOIN BIA_KpiScore S ON S.KpiMonth = C.TargetMonth
+GROUP BY C.TargetMonth
+ORDER BY C.TargetMonth;
+            ]]>
+            <param id="@TargetYear" type="String" length="4" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="바꾼 달의 네 가지 목표 저장">
+            <![CDATA[
+INSERT INTO BIA_KpiTarget (TargetMonth, KpiCode, TargetValue, UpdatedAt)
+SELECT @TargetMonth, V.KpiCode, V.TargetValue, datetime('now', 'localtime')
+FROM (
+    SELECT 'SALES' AS KpiCode, @SalesTarget AS TargetValue
+    UNION ALL SELECT 'MARGIN_RATE', @MarginTarget
+    UNION ALL SELECT 'PURCHASE', @PurchaseTarget
+    UNION ALL SELECT 'PRODUCTION', @ProductionTarget
+) V
+WHERE @Flag = 'U'
+ON CONFLICT (TargetMonth, KpiCode) DO UPDATE
+SET TargetValue = excluded.TargetValue
+    , UpdatedAt = excluded.UpdatedAt;
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@TargetMonth" type="String" length="7" value="" />
+            <param id="@SalesTarget" type="Double" length="-1" value="0" />
+            <param id="@MarginTarget" type="Double" length="-1" value="0" />
+            <param id="@PurchaseTarget" type="Double" length="-1" value="0" />
+            <param id="@ProductionTarget" type="Double" length="-1" value="0" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="전년 실적에 증가율을 적용해 목표 일괄 생성">
+            <pretreatment resultType="Row">
+                <![CDATA[
+SELECT CAST(CAST(@TargetYear AS INTEGER) - 1 AS TEXT) AS BaseYear
+    , COUNT(DISTINCT A.KpiMonth) AS BaseMonthCount
+    , COUNT(DISTINCT CASE WHEN R.ReportMonth IS NOT NULL THEN A.KpiMonth END) AS LockedCount
+FROM BIA_KpiActual A
+    LEFT OUTER JOIN BIA_Report R ON R.ReportMonth = @TargetYear || substr(A.KpiMonth, 5) AND R.Status = 'ISSUED'
+WHERE substr(A.KpiMonth, 1, 4) = CAST(CAST(@TargetYear AS INTEGER) - 1 AS TEXT);
+                ]]>
+            </pretreatment>
+            <if test="(BaseMonthCount != '0')">
+                <![CDATA[
+INSERT INTO BIA_KpiTarget (TargetMonth, KpiCode, TargetValue, UpdatedAt)
+SELECT @TargetYear || substr(A.KpiMonth, 5)
+    , A.KpiCode
+    , CASE A.KpiCode WHEN 'MARGIN_RATE' THEN A.KpiValue
+        WHEN 'PRODUCTION' THEN ROUND(A.KpiValue * (100 + @GrowthRate) / 100.0)
+        ELSE ROUND(A.KpiValue * (100 + @GrowthRate) / 100.0 / 10000) * 10000 END
+    , datetime('now', 'localtime')
+FROM BIA_KpiActual A
+WHERE substr(A.KpiMonth, 1, 4) = @BaseYear
+    AND @GrowthRate BETWEEN -50 AND 100
+    AND NOT EXISTS (SELECT 1 FROM BIA_Report R WHERE R.ReportMonth = @TargetYear || substr(A.KpiMonth, 5) AND R.Status = 'ISSUED')
+ON CONFLICT (TargetMonth, KpiCode) DO UPDATE
+SET TargetValue = excluded.TargetValue
+    , UpdatedAt = excluded.UpdatedAt;
+                ]]>
+            </if>
+            <![CDATA[
+SELECT @BaseYear AS BaseYear
+    , CASE WHEN @GrowthRate BETWEEN -50 AND 100 THEN @BaseMonthCount - @LockedCount ELSE 0 END AS AppliedCount
+    , @LockedCount AS LockedCount;
+            ]]>
+            <param id="@TargetYear" type="String" length="4" value="" />
+            <param id="@GrowthRate" type="Int64" length="-1" value="0" />
+        </statement>
+    </commands>
+</mapper>

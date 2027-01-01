@@ -1,0 +1,184 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">BI &gt; 분석</div>
+                                <h2 class="page-title">매출 분석</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-download" aria-hidden="true"></i>CSV 내보내기</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-body">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-12 col-md-6 col-xl-2">
+                                            <div class="input-group">
+                                                <label class="w:80 col-form-label px-2" for="ddlBaseMonth">기준 월</label>
+                                                <select id="ddlBaseMonth" class="form-select" syn-options="{toSynControl: false}"></select>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6 col-xl-2">
+                                            <div class="input-group">
+                                                <label class="w:80 col-form-label px-2" for="ddlPeriodType">기간</label>
+                                                <select id="ddlPeriodType" class="form-select" syn-options="{toSynControl: false}">
+                                                    <option value="M">월</option>
+                                                    <option value="Q">분기 누적</option>
+                                                    <option value="Y">연 누적</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6 col-xl-2">
+                                            <div class="input-group">
+                                                <label class="w:80 col-form-label px-2" for="ddlCompareType">비교</label>
+                                                <select id="ddlCompareType" class="form-select" syn-options="{toSynControl: false}">
+                                                    <option value="YOY">전년 같은 기간</option>
+                                                    <option value="PREV">바로 앞 기간</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6 col-xl-2">
+                                            <div class="input-group">
+                                                <label class="w:80 col-form-label px-2" for="ddlDimension">기준</label>
+                                                <select id="ddlDimension" class="form-select" syn-options="{toSynControl: false}">
+                                                    <option value="ITEM">품목</option>
+                                                    <option value="PARTNER">거래처</option>
+                                                    <option value="GRADE">거래처 등급</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6 col-xl-2">
+                                            <div class="input-group">
+                                                <label class="w:80 col-form-label px-2" for="ddlTopCount">표시</label>
+                                                <select id="ddlTopCount" class="form-select" syn-options="{toSynControl: false}">
+                                                    <option value="5">상위 5개</option>
+                                                    <option value="3">상위 3개</option>
+                                                    <option value="2">상위 2개</option>
+                                                    <option value="1">상위 1개</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col text-end">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center mt-2">
+                                        <span class="text-secondary me-2">선택한 조건</span>
+                                        <div id="divFilters" class="btn-list"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-7">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title"><span id="lblPeriod">항목별 매출</span></h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <syn_echarts id="chtCompare" syn-events="['click']" style="width:100%;height:300px" syn-options="{}"></syn_echarts>
+                                        </div>
+                                        <div class="card-footer text-secondary">막대를 누르면 그 항목만 남기고 다음 기준으로 나눠 봅니다.</div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-5">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">월별 매출 추이</h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <syn_echarts id="chtTrend" style="width:100%;height:300px" syn-options="{}"></syn_echarts>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="card">
+                                    <div class="card-status-top bg-dark-overlay"></div>
+                                    <div class="card-header">
+                                        <h3 class="card-title">항목별 비교 <span id="lblResultCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                    </div>
+                                    <div class="form-fieldset p-0 mb-0">
+                                        <syn_opengrid id="grdResult" syn-datafield="Result" syn-options="{editable: false, exportFileName: 'bi-sales.csv', height: '230px', columns: [
+                                            ['DimName', '항목', 180, false, 'text', true, 'left'],
+                                            ['Qty', '수량', 90, false, 'number', true, 'right'],
+                                            ['SalesAmount', '매출', 130, false, 'number', true, 'right'],
+                                            ['MarginAmount', '매출총이익', 130, false, 'number', true, 'right'],
+                                            ['MarginRate', '이익률(%)', 113, false, 'number', true, 'right', null, {format: '#,##0.0'}],
+                                            ['ShareRate', '비중(%)', 100, false, 'number', true, 'right', null, {format: '#,##0.0'}],
+                                            ['PrevAmount', '비교 기간 매출', 140, false, 'number', true, 'right'],
+                                            ['DiffAmount', '증감', 120, false, 'number', true, 'right'],
+                                            ['GrowthRate', '증감률(%)', 113, false, 'number', true, 'right', null, {format: '#,##0.0'}]
+                                        ]}"></syn_opengrid>
+                                    </div>
+                                    <div id="divResultEmpty" class="empty hidden">
+                                        <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                        <p class="empty-title">조건에 맞는 매출이 없습니다</p>
+                                        <p class="empty-subtitle text-secondary">선택한 조건을 지우거나 기간을 바꾸세요.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-3">
+                                <div class="card">
+                                    <div class="card-status-top bg-dark-overlay"></div>
+                                    <div class="card-header">
+                                        <h3 class="card-title">출하 내역 <span id="lblLineCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                    </div>
+                                    <div class="form-fieldset p-0 mb-0">
+                                        <syn_opengrid id="grdLine" syn-datafield="Line" syn-options="{editable: false, height: '260px', columns: [
+                                            ['FactDate', '출하일', 110, false, 'text', true, 'center'],
+                                            ['DocNo', '문서 번호', 150, false, 'text', true, 'center'],
+                                            ['PartnerName', '거래처', 130, false, 'text', true, 'left'],
+                                            ['ItemName', '품목', 160, false, 'text', true, 'left'],
+                                            ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                            ['SupplyAmount', '매출', 120, false, 'number', true, 'right'],
+                                            ['MarginAmount', '매출총이익', 130, false, 'number', true, 'right'],
+                                            ['SourceName', '자료', 113, false, 'text', true, 'center']
+                                        ]}"></syn_opengrid>
+                                    </div>
+                                    <div id="divLineEmpty" class="empty hidden">
+                                        <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                        <p class="empty-title">출하 내역이 없습니다</p>
+                                        <p class="empty-subtitle text-secondary">기간이나 조건을 바꾸세요.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/bia/js/bia.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">BI &gt; 데이터</div>
+                                <h2 class="page-title">데이터 수집</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                    <button type="button" id="btnCollect" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-database-import" aria-hidden="true"></i>수집 실행</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">이벤트 유형별 현황 <span id="lblPending" class="badge bg-blue-lt ms-2">미수집 0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdType" syn-datafield="Type" syn-options="{editable: false, height: '250px', columns: [
+                                        ['TypeName', '업무', 130, false, 'text', true, 'left'],
+                                        ['EventType', '이벤트', 220, false, 'text', true, 'left'],
+                                        ['SourceModule', '모듈', 80, false, 'text', true, 'center'],
+                                        ['EventCount', '업무 이벤트', 130, false, 'number', true, 'right'],
+                                        ['LoadedCount', '수집함', 100, false, 'number', true, 'right'],
+                                        ['PendingCount', '미수집', 90, false, 'number', true, 'right'],
+                                        ['OrphanCount', '제거 대상', 113, false, 'number', true, 'right'],
+                                        ['SampleCount', '사용 중인 표본', 140, false, 'number', true, 'right'],
+                                        ['FirstEventDate', '실제 자료 시작일', 150, false, 'text', true, 'center']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div class="card-footer text-secondary">실제 자료 시작일 전에는 표본을, 그날부터는 수집한 이벤트를 분석에 사용합니다.</div>
+                            </div>
+                            <div class="mt-2">
+                                <div class="card">
+                                    <div class="card-status-top bg-dark-overlay"></div>
+                                    <div class="card-header">
+                                        <h3 class="card-title">수집 이력</h3>
+                                    </div>
+                                    <div class="form-fieldset p-0 mb-0">
+                                        <syn_opengrid id="grdLog" syn-datafield="Log" syn-options="{editable: false, height: '260px', columns: [
+                                            ['LoadID', '번호', 80, false, 'text', true, 'center'],
+                                            ['LoadedAt', '수집 시각', 180, false, 'text', true, 'center'],
+                                            ['LastEventID', '마지막 이벤트 번호', 160, false, 'number', true, 'right'],
+                                            ['InsertedCount', '추가', 90, false, 'number', true, 'right'],
+                                            ['RemovedCount', '제거', 90, false, 'number', true, 'right']
+                                        ]}"></syn_opengrid>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/bia/js/bia.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>
