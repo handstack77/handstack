@@ -831,7 +831,7 @@ HandStack 고유 컴포넌트입니다. **정본은 `2.Modules/wwwroot/wwwroot/u
 
 | 용도 | 컴포넌트 |
 |---|---|
-| 그리드 계열 | `syn_opengrid`(OpenGrid), `syn_grid`(WebGrid), `syn_list`(GridList), `syn_auipivot`(AUIPivot) |
+| 그리드 계열 | `syn_grid`(WebGrid), `syn_list`(GridList), `syn_auipivot`(AUIPivot) |
 | 차트 계열 | `syn_chart`(HighChart), `syn_echarts`(ECharts) |
 | 편집기 | `syn_sourceeditor`, `syn_jsoneditor` |
 | 선택·입력 | `syn_colorpicker`, `syn_calendar`, `syn_propertypanel` |

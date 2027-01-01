@@ -743,16 +743,6 @@
                             '/uicontrols/AUIGrid/AUIGrid.js'
                         ];
                         break;
-                    case 'opengrid':
-                        item.css = [
-                            '/uicontrols/CodePicker/CodePicker.css',
-                            '/uicontrols/OpenGrid/OpenGrid.css'
-                        ];
-                        item.js = [
-                            '/uicontrols/CodePicker/CodePicker.js',
-                            '/uicontrols/OpenGrid/OpenGrid.js'
-                        ];
-                        break;
                     case 'guide':
                         item.css = [
                             '/lib/intro.js/introjs.min.css',
@@ -1021,7 +1011,6 @@
                         '/uicontrols/TreeView/TreeView.css',
                         '/uicontrols/WebGrid/WebGrid.css',
                         '/uicontrols/AUIGrid/AUIGrid.css',
-                        '/uicontrols/OpenGrid/OpenGrid.css',
                         '/uicontrols/PropertyPanel/PropertyPanel.css',
 
                         // 프로젝트 화면 디자인

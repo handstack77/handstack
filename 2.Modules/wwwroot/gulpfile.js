@@ -126,7 +126,6 @@ const controlFiles = [
     'wwwroot/uicontrols/PropertyPanel/PropertyPanel.js',
     'wwwroot/uicontrols/TreeView/TreeView.js',
     'wwwroot/uicontrols/AUIGrid/AUIGrid.js',
-    'wwwroot/uicontrols/OpenGrid/OpenGrid.js',
     // 'wwwroot/uicontrols/WebGrid/WebGrid.js',
     'wwwroot/uicontrols/Element/Element.js'
 ];
@@ -237,7 +236,6 @@ gulp.task('styles', async function () {
         'wwwroot/uicontrols/PropertyPanel/PropertyPanel.css',
         'wwwroot/uicontrols/TreeView/TreeView.css',
         'wwwroot/uicontrols/AUIGrid/AUIGrid.css',
-        'wwwroot/uicontrols/OpenGrid/OpenGrid.css',
         // 'wwwroot/uicontrols/WebGrid/WebGrid.css',
 
         // 프로젝트 화면 디자인
