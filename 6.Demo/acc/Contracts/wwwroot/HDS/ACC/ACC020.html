@@ -1,0 +1,163 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>전표 조회와 승인 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">회계 &gt; 전표</div>
+                                <h2 class="page-title">전표 조회와 승인</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <div class="input-group w:auto!">
+                                        <label class="col-form-label px-2" for="ddlActor">처리자</label>
+                                        <select id="ddlActor" class="form-select w:170!" syn-options="{toSynControl: false}"></select>
+                                        <button type="button" id="btnSignIn" class="btn bg-muted-lt">로그인</button>
+                                    </div>
+                                    <button type="button" id="btnNew" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-plus" aria-hidden="true"></i>전표 등록</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-body">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-12 col-md-6 col-xl-4">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="dtpStartDate">전표일</label>
+                                                <syn_datepicker id="dtpStartDate" syn-datafield="StartDate" syn-options="{value: 'month:-2', useRangeSelect: true, rangeEndControlID: 'dtpEndDate', belongID: ['LD01']}"></syn_datepicker>
+                                                <span class="col-form-label px-2">~</span>
+                                                <syn_datepicker id="dtpEndDate" syn-datafield="EndDate" syn-options="{value: 'month:1', useRangeSelect: true, rangeStartControlID: 'dtpStartDate', belongID: ['LD01']}"></syn_datepicker>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6 col-xl-3">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="txtKeyword">검색어</label>
+                                                <input type="text" id="txtKeyword" class="form-control" maxlength="50" placeholder="전표 번호 또는 적요" syn-datafield="Keyword" syn-options="{editType: 'text', belongID: ['LD01']}">
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6 col-xl-3">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="ddlStatus">상태</label>
+                                                <select id="ddlStatus" class="form-select" syn-datafield="Status" syn-options="{toSynControl: false, belongID: ['LD01']}">
+                                                    <option value="">전체</option>
+                                                    <option value="DRAFT">작성</option>
+                                                    <option value="REQUESTED">승인 요청</option>
+                                                    <option value="POSTED">승인</option>
+                                                    <option value="REJECTED">반려</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col text-end">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">전표 목록 <span id="lblJournalCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                    <div class="card-actions">
+                                        <div class="btn-list">
+                                            <button type="button" id="btnExport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-spreadsheet" aria-hidden="true"></i>CSV 내보내기</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdJournal" syn-datafield="Journal" syn-events="['rowClick', 'rowDoubleClick']" syn-options="{editable: false, height: '280px', columns: [
+                                        ['JournalNo', '전표 번호', 150, false, 'text', true, 'center'],
+                                        ['JournalDate', '전표일', 110, false, 'text', true, 'center'],
+                                        ['TypeName', '종류', 100, false, 'text', true, 'center'],
+                                        ['Description', '적요', 260, false, 'text', true, 'left'],
+                                        ['StatusName', '상태', 100, false, 'text', true, 'center'],
+                                        ['DebitTotal', '차변', 130, false, 'number', true, 'right'],
+                                        ['CreditTotal', '대변', 130, false, 'number', true, 'right'],
+                                        ['RequesterName', '요청자', 90, false, 'text', true, 'center'],
+                                        ['ApproverName', '승인자', 90, false, 'text', true, 'center'],
+                                        ['RejectReason', '반려 사유', 200, false, 'text', true, 'left']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divJournalEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">조회된 전표가 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">기간이나 상태를 바꿔 다시 조회하세요.</p>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">분개 <span id="lblJournalNo" class="text-secondary ms-2">전표를 선택하세요</span></h3>
+                                </div>
+                                <input type="hidden" id="txtJournalNo" syn-datafield="JournalNo" syn-options="{editType: 'text', belongID: ['LD02', 'DD01', 'MD01']}">
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdJournalLine" syn-datafield="JournalLine" syn-options="{editable: false, height: '200px', columns: [
+                                        ['LineNo', '순번', 74, false, 'text', true, 'center'],
+                                        ['AccountCode', '계정 코드', 110, false, 'text', true, 'center'],
+                                        ['AccountName', '계정과목', 160, false, 'text', true, 'left'],
+                                        ['PartnerName', '거래처', 150, false, 'text', true, 'left'],
+                                        ['Debit', '차변', 140, false, 'number', true, 'right'],
+                                        ['Credit', '대변', 140, false, 'number', true, 'right'],
+                                        ['Remark', '비고', 240, false, 'text', true, 'left']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div class="card-footer text-end p-2">
+                                    <div class="btn-list justify-content-end">
+                                        <input type="text" id="txtRejectReason" class="form-control w:260!" maxlength="200" placeholder="반려 사유" aria-label="반려 사유" syn-options="{editType: 'text'}">
+                                        <button type="button" id="btnReject" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-arrow-back-up" aria-hidden="true"></i>반려</button>
+                                        <button type="button" id="btnDelete" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-trash" aria-hidden="true"></i>삭제</button>
+                                        <button type="button" id="btnEdit" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-edit" aria-hidden="true"></i>수정</button>
+                                        <button type="button" id="btnReverse" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-arrows-exchange" aria-hidden="true"></i>역분개</button>
+                                        <button type="button" id="btnRequest" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-send" aria-hidden="true"></i>승인 요청</button>
+                                        <button type="button" id="btnApprove" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-check" aria-hidden="true"></i>승인</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">처리 이력</h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdHistory" syn-datafield="History" syn-options="{editable: false, height: '150px', columns: [
+                                        ['LoggedAt', '처리 시각', 170, false, 'text', true, 'center'],
+                                        ['ActionName', '처리', 100, false, 'text', true, 'center'],
+                                        ['ActorName', '처리자', 100, false, 'text', true, 'center'],
+                                        ['Detail', '내용', 420, false, 'text', true, 'left']
+                                    ]}"></syn_opengrid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/acc/js/acc.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

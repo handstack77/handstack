@@ -1,0 +1,557 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC000</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>회계 대시보드와 표본 데이터 초기화</desc>
+    </header>
+    <commands>
+        <statement id="GD00" seq="0" use="Y" timeout="0" desc="회계 테이블 준비 여부">
+            <![CDATA[
+SELECT CASE WHEN COUNT(*) = 9 THEN 'Y' ELSE 'N' END AS ReadyYN
+FROM sqlite_master
+WHERE type = 'table'
+    AND name IN ('ACC_User', 'ACC_Account', 'ACC_Period', 'ACC_Journal', 'ACC_JournalLine', 'ACC_Balance', 'ACC_EventLink', 'ACC_BankAccount', 'ACC_AuditLog');
+            ]]>
+        </statement>
+
+        <statement id="ZD01" seq="0" use="Y" timeout="0" desc="회계 테이블, 뷰, 트리거와 표본 데이터 생성">
+            <![CDATA[
+DROP VIEW IF EXISTS ACC_PartnerBalance;
+DROP VIEW IF EXISTS ACC_EventCandidate;
+DROP VIEW IF EXISTS ACC_EventPosting;
+DROP VIEW IF EXISTS ACC_TrialBalance;
+DROP TABLE IF EXISTS ACC_AuditLog;
+DROP TABLE IF EXISTS ACC_BankAccount;
+DROP TABLE IF EXISTS ACC_EventLink;
+DROP TABLE IF EXISTS ACC_Balance;
+DROP TABLE IF EXISTS ACC_JournalLine;
+DROP TABLE IF EXISTS ACC_Journal;
+DROP TABLE IF EXISTS ACC_Period;
+DROP TABLE IF EXISTS ACC_Account;
+DROP TABLE IF EXISTS ACC_User;
+
+DELETE FROM DMO_DocNo WHERE DocType = 'JV';
+DELETE FROM DMO_Event WHERE SourceModule = 'ACC';
+
+CREATE TABLE ACC_User (
+    UserID TEXT PRIMARY KEY,
+    UserName TEXT NOT NULL,
+    RoleName TEXT NOT NULL CHECK (RoleName IN ('AccStaff', 'AccManager'))
+);
+
+CREATE TABLE ACC_Account (
+    AccountCode TEXT PRIMARY KEY CHECK (length(AccountCode) = 4),
+    AccountName TEXT NOT NULL CHECK (AccountName <> ''),
+    AccountType TEXT NOT NULL CHECK (AccountType IN ('ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE')),
+    StatementGroup TEXT NOT NULL CHECK (StatementGroup IN ('CURRENT_ASSET', 'FIXED_ASSET', 'LIABILITY', 'EQUITY', 'SALES', 'COGS', 'SGA')),
+    PartnerYN TEXT NOT NULL DEFAULT 'N' CHECK (PartnerYN IN ('Y', 'N')),
+    UseYN TEXT NOT NULL DEFAULT 'Y' CHECK (UseYN IN ('Y', 'N')),
+    CHECK (
+        (AccountType = 'ASSET' AND StatementGroup IN ('CURRENT_ASSET', 'FIXED_ASSET'))
+        OR (AccountType = 'LIABILITY' AND StatementGroup = 'LIABILITY')
+        OR (AccountType = 'EQUITY' AND StatementGroup = 'EQUITY')
+        OR (AccountType = 'REVENUE' AND StatementGroup = 'SALES')
+        OR (AccountType = 'EXPENSE' AND StatementGroup IN ('COGS', 'SGA'))
+    )
+);
+
+CREATE TABLE ACC_Period (
+    Period TEXT PRIMARY KEY CHECK (Period LIKE '____-__'),
+    Status TEXT NOT NULL DEFAULT 'OPEN' CHECK (Status IN ('OPEN', 'CLOSING', 'CLOSED')),
+    OpeningYN TEXT NOT NULL DEFAULT 'N' CHECK (OpeningYN IN ('Y', 'N')),
+    CloseKey TEXT NOT NULL DEFAULT '',
+    ActorID TEXT NOT NULL DEFAULT '',
+    Reason TEXT NOT NULL DEFAULT '',
+    ClosedAt TEXT
+);
+
+CREATE TABLE ACC_Journal (
+    JournalNo TEXT PRIMARY KEY,
+    JournalDate TEXT NOT NULL CHECK (JournalDate = date(JournalDate)),
+    Period TEXT GENERATED ALWAYS AS (substr(JournalDate, 1, 7)) STORED,
+    JournalType TEXT NOT NULL DEFAULT 'GENERAL' CHECK (JournalType IN ('OPEN', 'GENERAL', 'EVENT', 'PAYMENT', 'REVERSAL')),
+    Description TEXT NOT NULL CHECK (Description <> ''),
+    Status TEXT NOT NULL DEFAULT 'DRAFT' CHECK (Status IN ('DRAFT', 'REQUESTED', 'POSTED', 'REJECTED')),
+    DebitTotal INTEGER NOT NULL DEFAULT 0,
+    CreditTotal INTEGER NOT NULL DEFAULT 0,
+    SourceNo TEXT NOT NULL DEFAULT '',
+    RequesterID TEXT NOT NULL DEFAULT '',
+    RequestedAt TEXT,
+    ApproverID TEXT NOT NULL DEFAULT '',
+    ApprovedAt TEXT,
+    RejectReason TEXT NOT NULL DEFAULT '',
+    CreatedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE ACC_JournalLine (
+    JournalNo TEXT NOT NULL REFERENCES ACC_Journal (JournalNo),
+    LineNo INTEGER NOT NULL,
+    AccountCode TEXT NOT NULL CHECK (AccountCode <> ''),
+    PartnerCode TEXT NOT NULL DEFAULT '',
+    Debit INTEGER NOT NULL DEFAULT 0 CHECK (Debit >= 0),
+    Credit INTEGER NOT NULL DEFAULT 0 CHECK (Credit >= 0),
+    Remark TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (JournalNo, LineNo),
+    CHECK ((Debit > 0 AND Credit = 0) OR (Debit = 0 AND Credit > 0))
+);
+
+CREATE TABLE ACC_Balance (
+    Period TEXT NOT NULL,
+    AccountCode TEXT NOT NULL,
+    OpeningBalance INTEGER NOT NULL,
+    Debit INTEGER NOT NULL,
+    Credit INTEGER NOT NULL,
+    ClosingBalance INTEGER NOT NULL,
+    PRIMARY KEY (Period, AccountCode),
+    CHECK (ClosingBalance = OpeningBalance + Debit - Credit)
+);
+
+CREATE TABLE ACC_EventLink (
+    EventType TEXT NOT NULL,
+    DocNo TEXT NOT NULL,
+    LineNo INTEGER NOT NULL,
+    EventID INTEGER NOT NULL,
+    JournalNo TEXT NOT NULL,
+    PRIMARY KEY (EventType, DocNo, LineNo)
+);
+
+CREATE TABLE ACC_BankAccount (
+    PartnerCode TEXT PRIMARY KEY,
+    BankName TEXT NOT NULL,
+    AccountNumber TEXT NOT NULL,
+    HolderName TEXT NOT NULL
+);
+
+CREATE TABLE ACC_AuditLog (
+    LogID INTEGER PRIMARY KEY AUTOINCREMENT,
+    LoggedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    TargetType TEXT NOT NULL CHECK (TargetType IN ('JOURNAL', 'PERIOD')),
+    TargetNo TEXT NOT NULL,
+    ActionName TEXT NOT NULL,
+    ActorID TEXT NOT NULL DEFAULT '',
+    Detail TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IX_ACC_Journal_Date ON ACC_Journal (JournalDate, Status);
+CREATE INDEX IX_ACC_JournalLine_Account ON ACC_JournalLine (AccountCode, PartnerCode);
+CREATE INDEX IX_ACC_AuditLog_Target ON ACC_AuditLog (TargetType, TargetNo);
+
+CREATE VIEW ACC_TrialBalance AS
+SELECT M.Period
+    , A.AccountCode
+    , A.AccountName
+    , A.AccountType
+    , A.StatementGroup
+    , CASE WHEN M.Status = 'CLOSED' THEN COALESCE(B.OpeningBalance, 0)
+        ELSE COALESCE((SELECT SUM(L.Debit - L.Credit) FROM ACC_JournalLine L INNER JOIN ACC_Journal J ON J.JournalNo = L.JournalNo WHERE L.AccountCode = A.AccountCode AND J.Status = 'POSTED' AND J.Period < M.Period), 0) END AS OpeningBalance
+    , CASE WHEN M.Status = 'CLOSED' THEN COALESCE(B.Debit, 0)
+        ELSE COALESCE((SELECT SUM(L.Debit) FROM ACC_JournalLine L INNER JOIN ACC_Journal J ON J.JournalNo = L.JournalNo WHERE L.AccountCode = A.AccountCode AND J.Status = 'POSTED' AND J.Period = M.Period), 0) END AS Debit
+    , CASE WHEN M.Status = 'CLOSED' THEN COALESCE(B.Credit, 0)
+        ELSE COALESCE((SELECT SUM(L.Credit) FROM ACC_JournalLine L INNER JOIN ACC_Journal J ON J.JournalNo = L.JournalNo WHERE L.AccountCode = A.AccountCode AND J.Status = 'POSTED' AND J.Period = M.Period), 0) END AS Credit
+FROM ACC_Period M
+    CROSS JOIN ACC_Account A
+    LEFT OUTER JOIN ACC_Balance B ON B.Period = M.Period AND B.AccountCode = A.AccountCode;
+
+CREATE VIEW ACC_PartnerBalance AS
+SELECT P.PartnerCode
+    , P.PartnerName
+    , P.PartnerType
+    , CASE P.PartnerType WHEN 'C' THEN '1080' ELSE '2510' END AS AccountCode
+    , COALESCE(SUM(CASE WHEN J.Status = 'POSTED' THEN CASE P.PartnerType WHEN 'C' THEN L.Debit - L.Credit ELSE L.Credit - L.Debit END END), 0) AS BalanceAmount
+    , COALESCE(SUM(CASE WHEN J.Status <> 'POSTED' THEN CASE P.PartnerType WHEN 'C' THEN L.Credit ELSE L.Debit END END), 0) AS PendingAmount
+FROM DMO_Partner P
+    LEFT OUTER JOIN ACC_JournalLine L ON L.PartnerCode = P.PartnerCode AND L.AccountCode = CASE P.PartnerType WHEN 'C' THEN '1080' ELSE '2510' END
+    LEFT OUTER JOIN ACC_Journal J ON J.JournalNo = L.JournalNo
+GROUP BY P.PartnerCode, P.PartnerName, P.PartnerType;
+
+INSERT INTO ACC_User (UserID, UserName, RoleName) VALUES
+    ('acc-staff', '김회계', 'AccStaff'),
+    ('acc-clerk', '이경리', 'AccStaff'),
+    ('acc-manager', '박팀장', 'AccManager'),
+    ('acc-director', '최이사', 'AccManager');
+
+INSERT INTO ACC_Account (AccountCode, AccountName, AccountType, StatementGroup, PartnerYN) VALUES
+    ('1020', '보통예금', 'ASSET', 'CURRENT_ASSET', 'N'),
+    ('1080', '외상매출금', 'ASSET', 'CURRENT_ASSET', 'Y'),
+    ('1350', '부가세대급금', 'ASSET', 'CURRENT_ASSET', 'N'),
+    ('1500', '제품', 'ASSET', 'CURRENT_ASSET', 'N'),
+    ('1530', '원재료', 'ASSET', 'CURRENT_ASSET', 'N'),
+    ('2120', '비품', 'ASSET', 'FIXED_ASSET', 'N'),
+    ('2130', '감가상각누계액', 'ASSET', 'FIXED_ASSET', 'N'),
+    ('2510', '외상매입금', 'LIABILITY', 'LIABILITY', 'Y'),
+    ('2530', '미지급금', 'LIABILITY', 'LIABILITY', 'N'),
+    ('2540', '예수금', 'LIABILITY', 'LIABILITY', 'N'),
+    ('2550', '부가세예수금', 'LIABILITY', 'LIABILITY', 'N'),
+    ('3310', '자본금', 'EQUITY', 'EQUITY', 'N'),
+    ('3750', '이익잉여금', 'EQUITY', 'EQUITY', 'N'),
+    ('4040', '제품매출', 'REVENUE', 'SALES', 'N'),
+    ('5010', '제품매출원가', 'EXPENSE', 'COGS', 'N'),
+    ('8020', '급여', 'EXPENSE', 'SGA', 'N'),
+    ('8110', '복리후생비', 'EXPENSE', 'SGA', 'N'),
+    ('8120', '여비교통비', 'EXPENSE', 'SGA', 'N'),
+    ('8180', '감가상각비', 'EXPENSE', 'SGA', 'N'),
+    ('8190', '지급임차료', 'EXPENSE', 'SGA', 'N'),
+    ('8300', '소모품비', 'EXPENSE', 'SGA', 'N');
+
+INSERT INTO ACC_BankAccount (PartnerCode, BankName, AccountNumber, HolderName) VALUES
+    ('C001', '가나은행', '000-1001-000001', '한빛유통'),
+    ('C002', '가나은행', '000-1002-000002', '서해전자'),
+    ('C003', '다라은행', '000-1003-000003', '푸른마트'),
+    ('C004', '다라은행', '000-1004-000004', '대한설비'),
+    ('V001', '마바은행', '000-2001-000001', '미래반도체'),
+    ('V002', '마바은행', '000-2002-000002', '동방케이스'),
+    ('V003', '사아은행', '000-2003-000003', '성우전지');
+
+WITH RECURSIVE Seq (N) AS (
+    SELECT 5
+    UNION ALL
+    SELECT N - 1 FROM Seq WHERE N > 0
+)
+INSERT INTO ACC_Period (Period)
+SELECT strftime('%Y-%m', 'now', 'localtime', 'start of month', '-' || N || ' month') FROM Seq;
+
+CREATE TEMP TABLE IF NOT EXISTS ACC_SampleLine (
+    Seq INTEGER, DayNo INTEGER, Description TEXT, LineNo INTEGER, AccountCode TEXT, PartnerCode TEXT, Side TEXT, Base INTEGER, Step INTEGER
+);
+DELETE FROM ACC_SampleLine;
+INSERT INTO ACC_SampleLine VALUES
+    (1, 5, '제품 매출', 1, '1080', 'C001', 'D', 33000000, 1100000),
+    (1, 5, '제품 매출', 2, '4040', '', 'C', 30000000, 1000000),
+    (1, 5, '제품 매출', 3, '2550', '', 'C', 3000000, 100000),
+    (1, 5, '제품 매출', 4, '5010', '', 'D', 16000000, 500000),
+    (1, 5, '제품 매출', 5, '1500', '', 'C', 16000000, 500000),
+    (2, 8, '원재료 매입', 1, '1530', '', 'D', 12000000, 400000),
+    (2, 8, '원재료 매입', 2, '1350', '', 'D', 1200000, 40000),
+    (2, 8, '원재료 매입', 3, '2510', 'V001', 'C', 13200000, 440000),
+    (3, 12, '생산 완료에 따른 제품 대체', 1, '1500', '', 'D', 13000000, 400000),
+    (3, 12, '생산 완료에 따른 제품 대체', 2, '1530', '', 'C', 13000000, 400000),
+    (4, 15, '외상매출금 수금', 1, '1020', '', 'D', 30800000, 1100000),
+    (4, 15, '외상매출금 수금', 2, '1080', 'C001', 'C', 30800000, 1100000),
+    (5, 20, '외상매입금 지급', 1, '2510', 'V001', 'D', 12100000, 440000),
+    (5, 20, '외상매입금 지급', 2, '1020', '', 'C', 12100000, 440000),
+    (6, 25, '급여 지급', 1, '8020', '', 'D', 6500000, 0),
+    (6, 25, '급여 지급', 2, '2540', '', 'C', 650000, 0),
+    (6, 25, '급여 지급', 3, '1020', '', 'C', 5850000, 0),
+    (7, 26, '사무실 임차료', 1, '8190', '', 'D', 1500000, 0),
+    (7, 26, '사무실 임차료', 2, '1350', '', 'D', 150000, 0),
+    (7, 26, '사무실 임차료', 3, '1020', '', 'C', 1650000, 0),
+    (8, 28, '비품 감가상각', 1, '8180', '', 'D', 500000, 0),
+    (8, 28, '비품 감가상각', 2, '2130', '', 'C', 500000, 0);
+
+INSERT INTO ACC_Journal (JournalNo, JournalDate, JournalType, Description, Status, RequesterID, RequestedAt, ApproverID, ApprovedAt)
+SELECT 'JV' || replace(D.JournalDate, '-', '') || '-001', D.JournalDate, 'OPEN', '기초 잔액', 'POSTED', 'acc-staff', D.JournalDate || ' 09:00:00', 'acc-manager', D.JournalDate || ' 10:00:00'
+FROM (SELECT MIN(Period) || '-01' AS JournalDate FROM ACC_Period) D;
+
+INSERT INTO ACC_JournalLine (JournalNo, LineNo, AccountCode, PartnerCode, Debit, Credit)
+SELECT J.JournalNo, V.column1, V.column2, V.column3, V.column4, V.column5
+FROM ACC_Journal J
+    CROSS JOIN (VALUES
+        (1, '1020', '', 50000000, 0), (2, '1080', 'C001', 8800000, 0), (3, '1500', '', 40000000, 0), (4, '1530', '', 25000000, 0), (5, '2120', '', 30000000, 0),
+        (6, '2130', '', 0, 6000000), (7, '2510', 'V001', 0, 6600000), (8, '2550', '', 0, 3000000), (9, '3310', '', 0, 100000000), (10, '3750', '', 0, 38200000)) V
+WHERE J.JournalType = 'OPEN';
+
+INSERT INTO ACC_Journal (JournalNo, JournalDate, Description, Status, RequesterID, RequestedAt, ApproverID, ApprovedAt)
+SELECT 'JV' || replace(M.Period, '-', '') || printf('%02d', S.DayNo) || '-001'
+    , M.Period || '-' || printf('%02d', S.DayNo)
+    , S.Description
+    , 'POSTED'
+    , 'acc-staff'
+    , M.Period || '-' || printf('%02d', S.DayNo) || ' 15:00:00'
+    , 'acc-manager'
+    , M.Period || '-' || printf('%02d', S.DayNo) || ' 17:00:00'
+FROM ACC_Period M
+    CROSS JOIN (SELECT DISTINCT Seq, DayNo, Description FROM ACC_SampleLine) S
+WHERE M.Period < (SELECT MAX(Period) FROM ACC_Period);
+
+INSERT INTO ACC_JournalLine (JournalNo, LineNo, AccountCode, PartnerCode, Debit, Credit)
+SELECT 'JV' || replace(M.Period, '-', '') || printf('%02d', S.DayNo) || '-001'
+    , S.LineNo
+    , S.AccountCode
+    , S.PartnerCode
+    , CASE S.Side WHEN 'D' THEN S.Base + S.Step * (M.MonthNo - 1) ELSE 0 END
+    , CASE S.Side WHEN 'C' THEN S.Base + S.Step * (M.MonthNo - 1) ELSE 0 END
+FROM (SELECT Period, ROW_NUMBER() OVER (ORDER BY Period) AS MonthNo FROM ACC_Period) M
+    CROSS JOIN ACC_SampleLine S
+WHERE M.Period < (SELECT MAX(Period) FROM ACC_Period);
+
+DROP TABLE ACC_SampleLine;
+
+INSERT INTO ACC_Journal (JournalNo, JournalDate, Description, Status, RequesterID, RequestedAt)
+SELECT 'JV' || replace(P.Period, '-', '') || '27-001', P.Period || '-27', '영업팀 출장 교통비', 'REQUESTED', 'acc-staff', P.Period || '-27 11:00:00'
+FROM (SELECT Period FROM ACC_Period ORDER BY Period DESC LIMIT 1 OFFSET 1) P
+UNION ALL
+SELECT 'JV' || replace(P.Period, '-', '') || '28-002', P.Period || '-28', '사무용품 구입', 'DRAFT', '', NULL
+FROM (SELECT Period FROM ACC_Period ORDER BY Period DESC LIMIT 1 OFFSET 1) P;
+
+INSERT INTO ACC_JournalLine (JournalNo, LineNo, AccountCode, Debit, Credit)
+SELECT J.JournalNo, V.column2, V.column3, V.column4, V.column5
+FROM ACC_Journal J
+    INNER JOIN (VALUES
+        ('영업팀 출장 교통비', 1, '8120', 320000, 0), ('영업팀 출장 교통비', 2, '1020', 0, 320000),
+        ('사무용품 구입', 1, '8300', 150000, 0), ('사무용품 구입', 2, '1350', 15000, 0), ('사무용품 구입', 3, '2530', 0, 165000)) V ON V.column1 = J.Description;
+
+UPDATE ACC_Journal
+SET DebitTotal = (SELECT SUM(L.Debit) FROM ACC_JournalLine L WHERE L.JournalNo = ACC_Journal.JournalNo)
+    , CreditTotal = (SELECT SUM(L.Credit) FROM ACC_JournalLine L WHERE L.JournalNo = ACC_Journal.JournalNo);
+
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'JV', replace(JournalDate, '-', ''), MAX(CAST(substr(JournalNo, -3) AS INTEGER))
+FROM ACC_Journal
+GROUP BY JournalDate;
+
+INSERT INTO ACC_Balance (Period, AccountCode, OpeningBalance, Debit, Credit, ClosingBalance)
+SELECT T.Period, T.AccountCode, T.OpeningBalance, T.Debit, T.Credit, T.OpeningBalance + T.Debit - T.Credit
+FROM ACC_TrialBalance T
+WHERE T.Period IN (SELECT Period FROM ACC_Period ORDER BY Period LIMIT 4);
+
+UPDATE ACC_Period
+SET Status = 'CLOSED'
+    , OpeningYN = 'Y'
+    , ActorID = 'acc-manager'
+    , ClosedAt = date(Period || '-01', '+1 month', '+4 day') || ' 18:00:00'
+WHERE Period IN (SELECT Period FROM ACC_Period ORDER BY Period LIMIT 4);
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, EventDate, SupplyAmount)
+SELECT 'JOURNAL_POSTED', 'ACC', J.JournalNo, J.JournalDate, J.DebitTotal
+FROM ACC_Journal J
+WHERE J.Status = 'POSTED'
+ORDER BY J.JournalNo;
+
+CREATE VIEW ACC_EventPosting AS
+SELECT E.EventType, E.DocNo, E.EventDate, E.PartnerCode, E.EventID, E.LineNo, V.column2 AS SortNo, V.column3 AS AccountCode
+    , CASE V.column4 WHEN 'D' THEN 1 ELSE 0 END * CASE V.column5 WHEN 'SUPPLY' THEN E.SupplyAmount WHEN 'VAT' THEN E.VatAmount WHEN 'TOTAL' THEN E.SupplyAmount + E.VatAmount ELSE E.CostAmount END AS Debit
+    , CASE V.column4 WHEN 'C' THEN 1 ELSE 0 END * CASE V.column5 WHEN 'SUPPLY' THEN E.SupplyAmount WHEN 'VAT' THEN E.VatAmount WHEN 'TOTAL' THEN E.SupplyAmount + E.VatAmount ELSE E.CostAmount END AS Credit
+FROM DMO_Event E
+    INNER JOIN (VALUES
+        ('SALES_SHIPPED', 1, '1080', 'D', 'TOTAL'),
+        ('SALES_SHIPPED', 2, '4040', 'C', 'SUPPLY'),
+        ('SALES_SHIPPED', 3, '2550', 'C', 'VAT'),
+        ('SALES_SHIPPED', 4, '5010', 'D', 'COST'),
+        ('SALES_SHIPPED', 5, '1500', 'C', 'COST'),
+        ('PURCHASE_RECEIVED', 1, '1530', 'D', 'SUPPLY'),
+        ('PURCHASE_RECEIVED', 2, '1350', 'D', 'VAT'),
+        ('PURCHASE_RECEIVED', 3, '2510', 'C', 'TOTAL'),
+        ('PRODUCTION_COMPLETED', 1, '1500', 'D', 'COST'),
+        ('PRODUCTION_COMPLETED', 2, '1530', 'C', 'COST')) V ON V.column1 = E.EventType
+WHERE substr(E.EventDate, 1, 7) > (SELECT MAX(Period) FROM ACC_Period WHERE OpeningYN = 'Y')
+    AND NOT EXISTS (SELECT 1 FROM ACC_EventLink K WHERE K.EventType = E.EventType AND K.DocNo = E.DocNo AND K.LineNo = E.LineNo);
+
+CREATE VIEW ACC_EventCandidate AS
+SELECT P.EventType
+    , P.DocNo
+    , P.EventDate
+    , MAX(P.EventDate, COALESCE((SELECT MIN(Period) || '-01' FROM ACC_Period WHERE Status <> 'CLOSED'), (SELECT date(MAX(Period) || '-01', '+1 month') FROM ACC_Period))) AS JournalDate
+    , MAX(P.PartnerCode) AS PartnerCode
+    , SUM(P.Debit) AS Amount
+FROM ACC_EventPosting P
+GROUP BY P.EventType, P.DocNo, P.EventDate
+HAVING SUM(P.Debit) > 0;
+
+CREATE TRIGGER TRG_ACC_Journal_Insert BEFORE INSERT ON ACC_Journal
+BEGIN
+    SELECT RAISE(ABORT, '새 전표는 작성 상태로만 등록할 수 있습니다') WHERE NEW.Status <> 'DRAFT';
+    SELECT RAISE(ABORT, '전표일은 오늘부터 한 달 이내로 입력하세요') WHERE NEW.JournalDate > date('now', 'localtime', '+1 month');
+    INSERT INTO ACC_Period (Period)
+    SELECT substr(NEW.JournalDate, 1, 7)
+    WHERE substr(NEW.JournalDate, 1, 7) > (SELECT MAX(Period) FROM ACC_Period);
+    SELECT RAISE(ABORT, '마감했거나 마감 중인 월에는 전표를 등록할 수 없습니다. 전표일을 확인하세요')
+    WHERE NOT EXISTS (SELECT 1 FROM ACC_Period WHERE Period = substr(NEW.JournalDate, 1, 7) AND Status = 'OPEN');
+END;
+
+CREATE TRIGGER TRG_ACC_Journal_Edit BEFORE UPDATE OF JournalNo, JournalDate, JournalType, Description, DebitTotal, CreditTotal, SourceNo ON ACC_Journal
+BEGIN
+    SELECT RAISE(ABORT, '작성 중이거나 반려된 전표만 수정하거나 삭제할 수 있습니다') WHERE OLD.Status NOT IN ('DRAFT', 'REJECTED');
+    SELECT RAISE(ABORT, '마감했거나 마감 중인 월로 전표일을 바꿀 수 없습니다. 전표일을 확인하세요')
+    WHERE NEW.JournalDate <> OLD.JournalDate
+        AND NOT EXISTS (SELECT 1 FROM ACC_Period WHERE Period = substr(NEW.JournalDate, 1, 7) AND Status = 'OPEN');
+END;
+
+CREATE TRIGGER TRG_ACC_Journal_Posted BEFORE UPDATE ON ACC_Journal
+WHEN OLD.Status = 'POSTED'
+BEGIN
+    SELECT RAISE(ABORT, '승인한 전표는 수정할 수 없습니다. 역분개 전표로 바로잡으세요');
+END;
+
+CREATE TRIGGER TRG_ACC_Journal_Status BEFORE UPDATE OF Status ON ACC_Journal
+WHEN OLD.Status <> 'POSTED'
+BEGIN
+    SELECT RAISE(ABORT, '현재 상태에서는 요청한 처리를 할 수 없습니다. 전표를 다시 조회하세요')
+    WHERE NOT ((OLD.Status IN ('DRAFT', 'REJECTED') AND NEW.Status = 'REQUESTED') OR (OLD.Status = 'REQUESTED' AND NEW.Status IN ('POSTED', 'REJECTED')));
+    SELECT RAISE(ABORT, '마감했거나 마감 중인 월의 전표는 처리할 수 없습니다')
+    WHERE NOT EXISTS (SELECT 1 FROM ACC_Period WHERE Period = OLD.Period AND Status = 'OPEN');
+    SELECT RAISE(ABORT, '차변과 대변 합계가 같아야 승인을 요청할 수 있습니다')
+    WHERE NEW.Status IN ('REQUESTED', 'POSTED')
+        AND NOT EXISTS (SELECT 1 FROM ACC_JournalLine L WHERE L.JournalNo = OLD.JournalNo GROUP BY L.JournalNo HAVING COUNT(*) >= 2 AND SUM(L.Debit) = SUM(L.Credit));
+    SELECT RAISE(ABORT, '등록된 회계 담당자만 승인을 요청할 수 있습니다')
+    WHERE NEW.Status = 'REQUESTED'
+        AND NOT EXISTS (SELECT 1 FROM ACC_User WHERE UserID = NEW.RequesterID);
+    SELECT RAISE(ABORT, '회계 팀장만 승인하거나 반려할 수 있습니다')
+    WHERE NEW.Status IN ('POSTED', 'REJECTED')
+        AND NOT EXISTS (SELECT 1 FROM ACC_User WHERE UserID = NEW.ApproverID AND RoleName = 'AccManager');
+    SELECT RAISE(ABORT, '승인을 요청한 사람은 같은 전표를 승인하거나 반려할 수 없습니다')
+    WHERE NEW.Status IN ('POSTED', 'REJECTED')
+        AND (NEW.ApproverID = OLD.RequesterID OR NEW.RequesterID <> OLD.RequesterID);
+    SELECT RAISE(ABORT, '반려 사유를 입력하세요')
+    WHERE NEW.Status = 'REJECTED'
+        AND trim(NEW.RejectReason) = '';
+END;
+
+CREATE TRIGGER TRG_ACC_Journal_Delete BEFORE DELETE ON ACC_Journal
+WHEN OLD.Status NOT IN ('DRAFT', 'REJECTED')
+BEGIN
+    SELECT RAISE(ABORT, '작성 중이거나 반려된 전표만 수정하거나 삭제할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_ACC_JournalLine_Insert BEFORE INSERT ON ACC_JournalLine
+WHEN (SELECT Status FROM ACC_Journal WHERE JournalNo = NEW.JournalNo) NOT IN ('DRAFT', 'REJECTED')
+BEGIN
+    SELECT RAISE(ABORT, '작성 중이거나 반려된 전표만 수정하거나 삭제할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_ACC_JournalLine_Account BEFORE INSERT ON ACC_JournalLine
+BEGIN
+    SELECT RAISE(ABORT, '사용 중인 계정과목을 선택하세요')
+    WHERE NOT EXISTS (SELECT 1 FROM ACC_Account WHERE AccountCode = NEW.AccountCode AND UseYN = 'Y');
+    SELECT RAISE(ABORT, '외상매출금과 외상매입금에는 거래처를 입력하세요')
+    WHERE NOT EXISTS (SELECT 1 FROM DMO_Partner WHERE PartnerCode = NEW.PartnerCode)
+        AND EXISTS (SELECT 1 FROM ACC_Account WHERE AccountCode = NEW.AccountCode AND PartnerYN = 'Y');
+END;
+
+CREATE TRIGGER TRG_ACC_JournalLine_Update BEFORE UPDATE ON ACC_JournalLine
+BEGIN
+    SELECT RAISE(ABORT, '작성 중이거나 반려된 전표만 수정하거나 삭제할 수 있습니다')
+    WHERE (SELECT Status FROM ACC_Journal WHERE JournalNo = OLD.JournalNo) NOT IN ('DRAFT', 'REJECTED');
+    SELECT RAISE(ABORT, '사용 중인 계정과목을 선택하세요')
+    WHERE NOT EXISTS (SELECT 1 FROM ACC_Account WHERE AccountCode = NEW.AccountCode AND UseYN = 'Y');
+    SELECT RAISE(ABORT, '외상매출금과 외상매입금에는 거래처를 입력하세요')
+    WHERE NOT EXISTS (SELECT 1 FROM DMO_Partner WHERE PartnerCode = NEW.PartnerCode)
+        AND EXISTS (SELECT 1 FROM ACC_Account WHERE AccountCode = NEW.AccountCode AND PartnerYN = 'Y');
+END;
+
+CREATE TRIGGER TRG_ACC_JournalLine_Delete BEFORE DELETE ON ACC_JournalLine
+WHEN (SELECT Status FROM ACC_Journal WHERE JournalNo = OLD.JournalNo) NOT IN ('DRAFT', 'REJECTED')
+BEGIN
+    SELECT RAISE(ABORT, '작성 중이거나 반려된 전표만 수정하거나 삭제할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_ACC_Journal_AuditInsert AFTER INSERT ON ACC_Journal
+BEGIN
+    INSERT INTO ACC_AuditLog (TargetType, TargetNo, ActionName, Detail) VALUES ('JOURNAL', NEW.JournalNo, '작성', NEW.Description);
+END;
+
+CREATE TRIGGER TRG_ACC_Journal_AuditStatus AFTER UPDATE OF Status ON ACC_Journal
+BEGIN
+    INSERT INTO ACC_AuditLog (TargetType, TargetNo, ActionName, ActorID, Detail)
+    VALUES ('JOURNAL', NEW.JournalNo
+        , CASE NEW.Status WHEN 'REQUESTED' THEN '승인 요청' WHEN 'POSTED' THEN '승인' ELSE '반려' END
+        , CASE NEW.Status WHEN 'REQUESTED' THEN NEW.RequesterID ELSE NEW.ApproverID END
+        , CASE NEW.Status WHEN 'REJECTED' THEN NEW.RejectReason ELSE '' END);
+END;
+
+CREATE TRIGGER TRG_ACC_Journal_AuditDelete AFTER DELETE ON ACC_Journal
+BEGIN
+    DELETE FROM ACC_EventLink WHERE JournalNo = OLD.JournalNo;
+    INSERT INTO ACC_AuditLog (TargetType, TargetNo, ActionName, Detail) VALUES ('JOURNAL', OLD.JournalNo, '삭제', OLD.Description);
+END;
+
+CREATE TRIGGER TRG_ACC_Period_Status BEFORE UPDATE OF Status ON ACC_Period
+BEGIN
+    SELECT RAISE(ABORT, '현재 상태에서는 마감 처리를 할 수 없습니다. 목록을 다시 조회하세요')
+    WHERE NOT ((OLD.Status = 'OPEN' AND NEW.Status = 'CLOSING') OR (OLD.Status = 'CLOSING' AND NEW.Status IN ('OPEN', 'CLOSED')) OR (OLD.Status = 'CLOSED' AND NEW.Status = 'OPEN'));
+    SELECT RAISE(ABORT, '회계 팀장만 마감하거나 마감을 취소할 수 있습니다')
+    WHERE (NEW.Status IN ('CLOSING', 'CLOSED') OR OLD.Status = 'CLOSED')
+        AND NOT EXISTS (SELECT 1 FROM ACC_User WHERE UserID = NEW.ActorID AND RoleName = 'AccManager');
+    SELECT RAISE(ABORT, '승인하지 않은 전표가 있거나 이전 달을 마감하지 않아 마감할 수 없습니다')
+    WHERE NEW.Status = 'CLOSED'
+        AND (EXISTS (SELECT 1 FROM ACC_Journal WHERE Period = OLD.Period AND Status <> 'POSTED')
+            OR EXISTS (SELECT 1 FROM ACC_Period WHERE Period < OLD.Period AND Status <> 'CLOSED')
+            OR NOT EXISTS (SELECT 1 FROM ACC_Balance WHERE Period = OLD.Period));
+    SELECT RAISE(ABORT, '마지막으로 마감한 달만 취소할 수 있으며 사유가 필요합니다. 도입 전 기간은 취소할 수 없습니다')
+    WHERE OLD.Status = 'CLOSED'
+        AND (OLD.OpeningYN = 'Y' OR trim(NEW.Reason) = '' OR EXISTS (SELECT 1 FROM ACC_Period WHERE Period > OLD.Period AND Status = 'CLOSED'));
+END;
+
+CREATE TRIGGER TRG_ACC_Period_Audit AFTER UPDATE OF Status ON ACC_Period
+BEGIN
+    INSERT INTO ACC_AuditLog (TargetType, TargetNo, ActionName, ActorID, Detail)
+    VALUES ('PERIOD', NEW.Period
+        , CASE WHEN NEW.Status = 'CLOSING' THEN '마감 시작' WHEN NEW.Status = 'CLOSED' THEN '마감' WHEN OLD.Status = 'CLOSED' THEN '마감 취소' ELSE '마감 중단' END
+        , NEW.ActorID
+        , NEW.Reason);
+END;
+
+CREATE TRIGGER TRG_ACC_Balance_Update BEFORE UPDATE ON ACC_Balance
+WHEN (SELECT Status FROM ACC_Period WHERE Period = OLD.Period) = 'CLOSED'
+BEGIN
+    SELECT RAISE(ABORT, '마감한 잔액은 수정할 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_ACC_Balance_Delete BEFORE DELETE ON ACC_Balance
+WHEN (SELECT Status FROM ACC_Period WHERE Period = OLD.Period) = 'CLOSED'
+BEGIN
+    SELECT RAISE(ABORT, '마감한 잔액은 삭제할 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_ACC_AuditLog_Update BEFORE UPDATE ON ACC_AuditLog
+BEGIN
+    SELECT RAISE(ABORT, '감사 기록은 수정할 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_ACC_AuditLog_Delete BEFORE DELETE ON ACC_AuditLog
+BEGIN
+    SELECT RAISE(ABORT, '감사 기록은 삭제할 수 없습니다');
+END;
+            ]]>
+        </statement>
+
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="지표, 승인 대기 전표, 월별 손익">
+            <![CDATA[
+SELECT COALESCE((SELECT MIN(Period) FROM ACC_Period WHERE Status <> 'CLOSED'), '') AS OpenPeriod
+    , (SELECT COUNT(*) FROM ACC_Journal WHERE Status = 'REQUESTED') AS RequestedCount
+    , (SELECT COUNT(*) FROM ACC_EventCandidate) AS EventCount
+    , COALESCE((SELECT SUM(L.Debit - L.Credit) FROM ACC_JournalLine L INNER JOIN ACC_Journal J ON J.JournalNo = L.JournalNo WHERE J.Status = 'POSTED' AND L.AccountCode = '1020'), 0) AS CashAmount
+    , COALESCE((SELECT SUM(BalanceAmount) FROM ACC_PartnerBalance WHERE PartnerType = 'C'), 0) AS ReceivableAmount
+    , COALESCE((SELECT SUM(BalanceAmount) FROM ACC_PartnerBalance WHERE PartnerType = 'V'), 0) AS PayableAmount;
+
+SELECT J.JournalNo
+    , J.JournalDate
+    , J.Description
+    , J.DebitTotal
+    , COALESCE(U.UserName, J.RequesterID) AS RequesterName
+FROM ACC_Journal J
+    LEFT OUTER JOIN ACC_User U ON U.UserID = J.RequesterID
+WHERE J.Status = 'REQUESTED'
+ORDER BY J.JournalDate, J.JournalNo;
+
+SELECT M.Period
+    , CASE M.Status WHEN 'OPEN' THEN '진행' WHEN 'CLOSING' THEN '마감 중' ELSE '마감' END AS StatusName
+    , COALESCE(SUM(CASE WHEN A.StatementGroup = 'SALES' THEN L.Credit - L.Debit END), 0) AS SalesAmount
+    , COALESCE(SUM(CASE WHEN A.StatementGroup = 'COGS' THEN L.Debit - L.Credit END), 0) AS CostAmount
+    , COALESCE(SUM(CASE WHEN A.StatementGroup = 'SGA' THEN L.Debit - L.Credit END), 0) AS ExpenseAmount
+    , COALESCE(SUM(CASE WHEN A.AccountType IN ('REVENUE', 'EXPENSE') THEN L.Credit - L.Debit END), 0) AS ProfitAmount
+FROM ACC_Period M
+    LEFT OUTER JOIN ACC_Journal J ON J.Period = M.Period AND J.Status = 'POSTED'
+    LEFT OUTER JOIN ACC_JournalLine L ON L.JournalNo = J.JournalNo
+    LEFT OUTER JOIN ACC_Account A ON A.AccountCode = L.AccountCode
+GROUP BY M.Period, M.Status
+ORDER BY M.Period DESC
+LIMIT 6;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="화면에서 선택할 회계 담당자">
+            <![CDATA[
+SELECT U.UserID
+    , U.UserName
+    , U.RoleName
+    , CASE U.RoleName WHEN 'AccManager' THEN '팀장' ELSE '담당' END AS RoleTitle
+FROM ACC_User U
+ORDER BY U.RoleName DESC, U.UserID DESC;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

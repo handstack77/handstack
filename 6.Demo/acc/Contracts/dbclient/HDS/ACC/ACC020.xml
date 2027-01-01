@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC020</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>전표 조회와 승인</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="기간, 상태, 검색어로 전표 조회">
+            <![CDATA[
+SELECT J.JournalNo
+    , J.JournalDate
+    , CASE J.JournalType WHEN 'OPEN' THEN '기초' WHEN 'GENERAL' THEN '일반' WHEN 'EVENT' THEN '자동' WHEN 'PAYMENT' THEN '수금·지급' ELSE '역분개' END AS TypeName
+    , J.Description
+    , J.Status
+    , CASE J.Status WHEN 'DRAFT' THEN '작성' WHEN 'REQUESTED' THEN '승인 요청' WHEN 'POSTED' THEN '승인' ELSE '반려' END AS StatusName
+    , J.DebitTotal
+    , J.CreditTotal
+    , COALESCE(R.UserName, '') AS RequesterName
+    , COALESCE(A.UserName, '') AS ApproverName
+    , J.RejectReason
+FROM ACC_Journal J
+    LEFT OUTER JOIN ACC_User R ON R.UserID = J.RequesterID
+    LEFT OUTER JOIN ACC_User A ON A.UserID = J.ApproverID
+WHERE J.JournalDate BETWEEN @StartDate AND @EndDate
+    AND (@Status = '' OR J.Status = @Status)
+    AND (@Keyword = '' OR J.JournalNo LIKE '%' || @Keyword || '%' OR J.Description LIKE '%' || @Keyword || '%')
+ORDER BY J.JournalDate DESC, J.JournalNo DESC;
+            ]]>
+            <param id="@StartDate" type="String" length="10" value="" />
+            <param id="@EndDate" type="String" length="10" value="" />
+            <param id="@Status" type="String" length="20" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="전표 분개와 처리 이력">
+            <![CDATA[
+SELECT L.LineNo
+    , L.AccountCode
+    , A.AccountName
+    , COALESCE(P.PartnerName, '') AS PartnerName
+    , L.Debit
+    , L.Credit
+    , L.Remark
+FROM ACC_JournalLine L
+    INNER JOIN ACC_Account A ON A.AccountCode = L.AccountCode
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = L.PartnerCode
+WHERE L.JournalNo = @JournalNo
+ORDER BY L.LineNo;
+
+SELECT G.LoggedAt
+    , G.ActionName
+    , COALESCE(U.UserName, G.ActorID) AS ActorName
+    , G.Detail
+FROM ACC_AuditLog G
+    LEFT OUTER JOIN ACC_User U ON U.UserID = G.ActorID
+WHERE G.TargetType = 'JOURNAL'
+    AND G.TargetNo = @JournalNo
+ORDER BY G.LogID;
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="승인 판단에 쓰는 점검 결과. 전표가 없어도 한 행을 반환">
+            <![CDATA[
+SELECT @JournalNo AS JournalNo
+    , CASE WHEN J.JournalNo IS NULL THEN 'N' ELSE 'Y' END AS ExistsYN
+    , COALESCE(J.Status, '') AS Status
+    , CASE WHEN M.Status = 'OPEN' THEN 'Y' ELSE 'N' END AS PeriodYN
+    , CASE WHEN EXISTS (SELECT 1 FROM ACC_JournalLine L WHERE L.JournalNo = J.JournalNo GROUP BY L.JournalNo HAVING COUNT(*) >= 2 AND SUM(L.Debit) = SUM(L.Credit)) THEN 'Y' ELSE 'N' END AS BalancedYN
+    , CASE WHEN U.RoleName = 'AccManager' THEN 'Y' ELSE 'N' END AS ManagerYN
+    , CASE WHEN J.RequesterID = @ActorID THEN 'Y' ELSE 'N' END AS SelfYN
+FROM (SELECT 1) B
+    LEFT OUTER JOIN ACC_Journal J ON J.JournalNo = @JournalNo
+    LEFT OUTER JOIN ACC_Period M ON M.Period = J.Period
+    LEFT OUTER JOIN ACC_User U ON U.UserID = @ActorID;
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+            <param id="@ActorID" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="승인 요청">
+            <![CDATA[
+UPDATE ACC_Journal
+SET Status = 'REQUESTED'
+    , RequesterID = @ActorID
+    , RequestedAt = datetime('now', 'localtime')
+    , ApproverID = ''
+    , RejectReason = ''
+WHERE JournalNo = @JournalNo;
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+            <param id="@ActorID" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="승인과 전표 승인 이벤트 등록">
+            <![CDATA[
+UPDATE ACC_Journal
+SET Status = 'POSTED'
+    , ApproverID = @ActorID
+    , ApprovedAt = datetime('now', 'localtime')
+WHERE JournalNo = @JournalNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, EventDate, SupplyAmount)
+SELECT 'JOURNAL_POSTED', 'ACC', J.JournalNo, J.JournalDate, J.DebitTotal
+FROM ACC_Journal J
+WHERE J.JournalNo = @JournalNo
+    AND J.Status = 'POSTED';
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+            <param id="@ActorID" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="UD03" seq="0" use="Y" timeout="0" desc="반려">
+            <![CDATA[
+UPDATE ACC_Journal
+SET Status = 'REJECTED'
+    , ApproverID = @ActorID
+    , RejectReason = @RejectReason
+WHERE JournalNo = @JournalNo;
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+            <param id="@ActorID" type="String" length="50" value="" />
+            <param id="@RejectReason" type="String" length="200" value="" />
+        </statement>
+
+        <statement id="DD01" seq="0" use="Y" timeout="0" desc="작성 중이거나 반려된 전표 삭제">
+            <![CDATA[
+DELETE FROM ACC_JournalLine
+WHERE JournalNo = @JournalNo;
+
+DELETE FROM ACC_Journal
+WHERE JournalNo = @JournalNo;
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="승인한 전표의 차변과 대변을 바꾼 역분개 전표 작성">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'JV', strftime('%Y%m%d', 'now', 'localtime'), 1
+FROM ACC_Journal J
+WHERE J.JournalNo = @JournalNo
+    AND J.Status = 'POSTED'
+    AND J.JournalType <> 'OPEN'
+    AND NOT EXISTS (SELECT 1 FROM ACC_Journal R WHERE R.JournalType = 'REVERSAL' AND R.SourceNo = J.JournalNo)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+INSERT INTO ACC_Journal (JournalNo, JournalDate, JournalType, Description, DebitTotal, CreditTotal, SourceNo)
+SELECT 'JV' || N.DocDate || '-' || printf('%03d', N.LastSeq), date('now', 'localtime'), 'REVERSAL', J.JournalNo || ' 역분개', J.CreditTotal, J.DebitTotal, J.JournalNo
+FROM ACC_Journal J
+    INNER JOIN DMO_DocNo N ON N.DocType = 'JV' AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime')
+WHERE J.JournalNo = @JournalNo
+    AND J.Status = 'POSTED'
+    AND J.JournalType <> 'OPEN'
+    AND NOT EXISTS (SELECT 1 FROM ACC_Journal R WHERE R.JournalType = 'REVERSAL' AND R.SourceNo = J.JournalNo);
+
+INSERT INTO ACC_JournalLine (JournalNo, LineNo, AccountCode, PartnerCode, Debit, Credit, Remark)
+SELECT R.JournalNo, L.LineNo, L.AccountCode, L.PartnerCode, L.Credit, L.Debit, L.Remark
+FROM ACC_Journal R
+    INNER JOIN ACC_JournalLine L ON L.JournalNo = R.SourceNo
+WHERE R.JournalType = 'REVERSAL'
+    AND R.SourceNo = @JournalNo
+    AND NOT EXISTS (SELECT 1 FROM ACC_JournalLine X WHERE X.JournalNo = R.JournalNo);
+
+SELECT R.JournalNo AS ReversalNo
+FROM ACC_Journal R
+WHERE R.JournalType = 'REVERSAL'
+    AND R.SourceNo = @JournalNo;
+            ]]>
+            <param id="@JournalNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

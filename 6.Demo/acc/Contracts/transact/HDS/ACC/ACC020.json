@@ -1,0 +1,684 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "ACC",
+    "TransactionID": "ACC020",
+    "Comment": "전표 조회와 승인",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "기간, 상태, 검색어로 전표 조회",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD02",
+            "Comment": "전표 분개와 처리 이력",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD02",
+            "Comment": "승인 판단에 쓰는 점검 결과. 워크플로만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD01",
+            "Comment": "승인 요청. UW01만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "UD02",
+            "Comment": "승인과 이벤트 등록. UW02만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "UD03",
+            "Comment": "반려. UW03만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "DD01",
+            "Comment": "작성 중이거나 반려된 전표 삭제",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "MD01",
+            "Comment": "승인한 전표의 역분개 전표 작성. 이미 있으면 그 번호를 반환",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form",
+                    "ValidateRules": [
+                        "HasProperty([FormData0], 'ReversalNo') == true|승인한 전표만 역분개할 수 있습니다. 기초 잔액 전표는 제외합니다"
+                    ]
+                }
+            ]
+        },
+        {
+            "ServiceID": "UW01",
+            "Comment": "승인 요청 워크플로: 처리자 확인, 점검, 요청, 결과 확인",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "actor",
+                    "CommandType": "F",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC000",
+                    "ServiceID": "GF01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "actor",
+                            "SourceFieldID": "ActorID",
+                            "TargetFieldID": "ActorID",
+                            "Required": true
+                        }
+                    ],
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ExistsYN"
+                            },
+                            "Message": "전표를 찾을 수 없습니다. 목록을 다시 조회하세요"
+                        },
+                        {
+                            "Assert": "Contains",
+                            "Value": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Collection": {
+                                "Source": "Literal",
+                                "Value": [
+                                    "DRAFT",
+                                    "REJECTED"
+                                ]
+                            },
+                            "Message": "작성 중이거나 반려된 전표만 승인을 요청할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "PeriodYN"
+                            },
+                            "Message": "마감했거나 마감 중인 월의 전표는 처리할 수 없습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "BalancedYN"
+                            },
+                            "Message": "차변과 대변 합계가 같아야 승인을 요청할 수 있습니다"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "process",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "UD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "REQUESTED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "다른 사용자가 먼저 처리했습니다. 목록을 다시 조회하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UW02",
+            "Comment": "승인 워크플로: 처리자 확인, 점검, 승인, 결과 확인",
+            "Authorize": true,
+            "Roles": [
+                "AccManager"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccManager"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "actor",
+                    "CommandType": "F",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC000",
+                    "ServiceID": "GF01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "actor",
+                            "SourceFieldID": "ActorID",
+                            "TargetFieldID": "ActorID",
+                            "Required": true
+                        }
+                    ],
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ExistsYN"
+                            },
+                            "Message": "전표를 찾을 수 없습니다. 목록을 다시 조회하세요"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "REQUESTED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "승인을 요청한 전표만 승인할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "PeriodYN"
+                            },
+                            "Message": "마감했거나 마감 중인 월의 전표는 처리할 수 없습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ManagerYN"
+                            },
+                            "Message": "회계 팀장만 승인하거나 반려할 수 있습니다"
+                        },
+                        {
+                            "Assert": "NotEqual",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "SelfYN"
+                            },
+                            "Message": "승인을 요청한 사람은 같은 전표를 승인하거나 반려할 수 없습니다"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "process",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "UD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "POSTED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "다른 사용자가 먼저 처리했습니다. 목록을 다시 조회하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UW03",
+            "Comment": "반려 워크플로: 처리자 확인, 점검, 반려, 결과 확인",
+            "Authorize": true,
+            "Roles": [
+                "AccManager"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccManager"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "actor",
+                    "CommandType": "F",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC000",
+                    "ServiceID": "GF01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "actor",
+                            "SourceFieldID": "ActorID",
+                            "TargetFieldID": "ActorID",
+                            "Required": true
+                        }
+                    ],
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ExistsYN"
+                            },
+                            "Message": "전표를 찾을 수 없습니다. 목록을 다시 조회하세요"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "REQUESTED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "승인을 요청한 전표만 반려할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "PeriodYN"
+                            },
+                            "Message": "마감했거나 마감 중인 월의 전표는 처리할 수 없습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ManagerYN"
+                            },
+                            "Message": "회계 팀장만 승인하거나 반려할 수 있습니다"
+                        },
+                        {
+                            "Assert": "NotEqual",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "SelfYN"
+                            },
+                            "Message": "승인을 요청한 사람은 같은 전표를 승인하거나 반려할 수 없습니다"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "process",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "UD03",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC020",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "REJECTED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "다른 사용자가 먼저 처리했습니다. 목록을 다시 조회하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

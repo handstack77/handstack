@@ -1,0 +1,529 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "ACC",
+    "TransactionID": "ACC040",
+    "Comment": "월 마감",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "회계 기간과 마감 전 확인할 건수",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD02",
+            "Comment": "기간 처리 이력",
+            "Authorize": true,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD01",
+            "Comment": "마감 1단계: 기간을 잠그고 점검 결과 반환. US01만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD02",
+            "Comment": "마감 2단계: 계정별 잔액 저장. US01만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD03",
+            "Comment": "마감 3단계: 마감 확정. US01만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD09",
+            "Comment": "보상 거래: 검증에 실패한 마감의 잠금 해제. FallbackTransaction이 호출",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "US01",
+            "Comment": "월 마감 순차 거래: 처리자 확인, 잠금과 점검, 잔액 저장, 확정",
+            "Authorize": true,
+            "Roles": [
+                "AccManager"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccManager"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "S",
+            "TransactionScope": true,
+            "SequentialOption": [
+                {
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC000",
+                    "ServiceID": "GF01",
+                    "CommandType": "F",
+                    "ServiceInputFields": [
+                        0
+                    ],
+                    "ServiceOutputs": [
+                        {
+                            "ModelID": "Dynamic",
+                            "Fields": [],
+                            "Type": "Form"
+                        }
+                    ],
+                    "ResultHandling": "FieldMapping",
+                    "TargetInputFields": [
+                        0
+                    ],
+                    "ResultOutputFields": []
+                },
+                {
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC040",
+                    "ServiceID": "UD01",
+                    "CommandType": "D",
+                    "ServiceInputFields": [
+                        0
+                    ],
+                    "ServiceOutputs": [
+                        {
+                            "ModelID": "Dynamic",
+                            "Fields": [],
+                            "Type": "Form",
+                            "ValidateRules": [
+                                "GetProperty([FormData0], 'ManagerYN') == 'Y'|회계 팀장만 마감할 수 있습니다",
+                                "GetProperty([FormData0], 'LockedYN') == 'Y'|진행 중인 기간만 마감할 수 있습니다",
+                                "GetProperty([FormData0], 'PriorOpenCount') == 0|이전 달을 먼저 마감하세요",
+                                "GetProperty([FormData0], 'UnpostedCount') == 0|승인하지 않은 전표를 모두 승인하거나 삭제하세요",
+                                "GetProperty([FormData0], 'EventCount') == 0|자동 전표 화면에서 남은 업무 문서를 처리하세요"
+                            ],
+                            "FallbackTransaction": "HDS|ACC|ACC040|UD09"
+                        }
+                    ],
+                    "ResultHandling": "ResultSet",
+                    "TargetInputFields": [],
+                    "ResultOutputFields": [
+                        0
+                    ]
+                },
+                {
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC040",
+                    "ServiceID": "UD02",
+                    "CommandType": "D",
+                    "ServiceInputFields": [
+                        0
+                    ],
+                    "ServiceOutputs": [
+                        {
+                            "ModelID": "Dynamic",
+                            "Fields": [],
+                            "Type": "Form",
+                            "ValidateRules": [
+                                "HasProperty([FormData0], 'AccountCount') == true|계정별 잔액을 저장하지 못했습니다",
+                                "GetProperty([FormData0], 'DifferenceAmount') == 0|차변과 대변의 잔액 합계가 다릅니다"
+                            ],
+                            "FallbackTransaction": "HDS|ACC|ACC040|UD09"
+                        }
+                    ],
+                    "ResultHandling": "ResultSet",
+                    "TargetInputFields": [],
+                    "ResultOutputFields": [
+                        0
+                    ]
+                },
+                {
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC040",
+                    "ServiceID": "UD03",
+                    "CommandType": "D",
+                    "ServiceInputFields": [
+                        0
+                    ],
+                    "ServiceOutputs": [
+                        {
+                            "ModelID": "Dynamic",
+                            "Fields": [],
+                            "Type": "Form",
+                            "ValidateRules": [
+                                "GetProperty([FormData0], 'Status') == 'CLOSED'|마감을 확정하지 못했습니다"
+                            ],
+                            "FallbackTransaction": "HDS|ACC|ACC040|UD09"
+                        }
+                    ],
+                    "ResultHandling": "ResultSet",
+                    "TargetInputFields": [],
+                    "ResultOutputFields": [
+                        0
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD02",
+            "Comment": "마감 취소 점검. 워크플로만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD04",
+            "Comment": "마감 취소. UW01만 호출",
+            "Authorize": true,
+            "Roles": [
+                "AccInternal"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccInternal"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "UW01",
+            "Comment": "마감 취소 워크플로: 처리자 확인, 점검, 취소, 결과 확인",
+            "Authorize": true,
+            "Roles": [
+                "AccManager"
+            ],
+            "Policys": {
+                "Roles": [
+                    "AccManager"
+                ]
+            },
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "actor",
+                    "CommandType": "F",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC000",
+                    "ServiceID": "GF01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC040",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "actor",
+                            "SourceFieldID": "ActorID",
+                            "TargetFieldID": "ActorID",
+                            "Required": true
+                        }
+                    ],
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ManagerYN"
+                            },
+                            "Message": "회계 팀장만 마감을 취소할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Contains",
+                            "Value": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Collection": {
+                                "Source": "Literal",
+                                "Value": [
+                                    "CLOSED",
+                                    "CLOSING"
+                                ]
+                            },
+                            "Message": "마감했거나 마감 중인 기간만 취소할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "N"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "OpeningYN"
+                            },
+                            "Message": "도입 전 기간의 마감은 취소할 수 없습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "LastYN"
+                            },
+                            "Message": "나중에 마감한 달부터 차례로 취소하세요"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "reopen",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC040",
+                    "ServiceID": "UD04",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ACC",
+                    "TransactionID": "ACC040",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "OPEN"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "마감을 취소하지 못했습니다. 목록을 다시 조회하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

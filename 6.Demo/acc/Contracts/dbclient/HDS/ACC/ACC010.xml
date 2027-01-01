@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC010</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>계정과목 관리</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="계정과목과 사용 횟수">
+            <![CDATA[
+SELECT A.AccountCode
+    , A.AccountName
+    , A.AccountType
+    , A.StatementGroup
+    , A.PartnerYN
+    , A.UseYN
+    , (SELECT COUNT(*) FROM ACC_JournalLine L WHERE L.AccountCode = A.AccountCode) AS LineCount
+FROM ACC_Account A
+WHERE (@Keyword = '' OR A.AccountCode LIKE @Keyword || '%' OR A.AccountName LIKE '%' || @Keyword || '%')
+    AND (@AccountType = '' OR A.AccountType = @AccountType)
+    AND (@UseYN = '' OR A.UseYN = @UseYN)
+ORDER BY A.AccountCode;
+            ]]>
+            <param id="@Keyword" type="String" length="50" value="" />
+            <param id="@AccountType" type="String" length="20" value="" />
+            <param id="@UseYN" type="String" length="1" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="계정과목 등록, 수정, 삭제. 전표에 쓴 계정은 분류를 바꾸지 않고 삭제 대신 사용 중지">
+            <![CDATA[
+INSERT INTO ACC_Account (AccountCode, AccountName, AccountType, StatementGroup, PartnerYN, UseYN)
+SELECT @AccountCode, @AccountName, @AccountType, @StatementGroup, @PartnerYN, @UseYN
+WHERE @Flag = 'C';
+
+UPDATE ACC_Account
+SET AccountName = @AccountName
+    , AccountType = @AccountType
+    , StatementGroup = @StatementGroup
+    , PartnerYN = @PartnerYN
+    , UseYN = @UseYN
+WHERE AccountCode = @AccountCode
+    AND @Flag = 'U';
+
+UPDATE ACC_Account
+SET UseYN = 'N'
+WHERE AccountCode = @AccountCode
+    AND @Flag = 'D'
+    AND EXISTS (SELECT 1 FROM ACC_JournalLine WHERE AccountCode = @AccountCode);
+
+DELETE FROM ACC_Account
+WHERE AccountCode = @AccountCode
+    AND @Flag = 'D'
+    AND NOT EXISTS (SELECT 1 FROM ACC_JournalLine WHERE AccountCode = @AccountCode);
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@AccountCode" type="String" length="4" value="" />
+            <param id="@AccountName" type="String" length="50" value="" />
+            <param id="@AccountType" type="String" length="20" value="" />
+            <param id="@StatementGroup" type="String" length="20" value="" />
+            <param id="@PartnerYN" type="String" length="1" value="" />
+            <param id="@UseYN" type="String" length="1" value="" />
+        </statement>
+    </commands>
+</mapper>

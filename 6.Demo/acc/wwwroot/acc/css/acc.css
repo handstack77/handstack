@@ -1,0 +1,15 @@
+.acc-report .acc-total td {
+    font-weight: 600;
+}
+
+.acc-report .acc-grand td {
+    border-top: 2px solid currentColor;
+    font-weight: 700;
+}
+
+@media print {
+    .acc-report {
+        border: 0;
+        max-width: none !important;
+    }
+}
