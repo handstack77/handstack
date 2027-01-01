@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>조달 계획 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">SCM &gt; 조달</div>
+                                <h2 class="page-title">조달 계획</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                    <button type="button" id="btnCalculate" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-calculator" aria-hidden="true"></i>소요량 계산</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">계산 조건</h3>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row align-items-center">
+                                        <label class="col-2 col-form-label required" for="dtpRequiredDate">제품 필요일</label>
+                                        <div class="col-4"><div class="input-group"><syn_datepicker id="dtpRequiredDate" syn-datafield="RequiredDate" syn-options="{value: 'day:30'}"></syn_datepicker></div></div>
+                                        <div class="col-6 text-secondary">수요에서 재고와 입고 예정을 빼고, 부족한 수량을 BOM과 공급 비율에 따라 나눕니다.</div>
+                                    </div>
+                                </div>
+                                <input type="hidden" id="txtPlanNo" syn-datafield="PlanNo" syn-options="{editType: 'text'}">
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-4">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">계획 목록 <span id="lblPlanCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdPlan" syn-datafield="Plan" syn-events="['rowClick']" syn-options="{editable: false, height: '340px', columns: [
+                                                ['PlanNo', '계획 번호', 150, false, 'text', true, 'center'],
+                                                ['StatusName', '상태', 92, false, 'text', true, 'center'],
+                                                ['RequiredDate', '필요일', 110, false, 'text', true, 'center'],
+                                                ['LineCount', '품목', 92, false, 'number', true, 'right'],
+                                                ['SupplyAmount', '구매 금액', 120, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divPlanEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-clipboard-list" aria-hidden="true"></i></div>
+                                            <p class="empty-title">만든 계획이 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">필요일을 정하고 소요량을 계산하세요.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-8">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">계획 품목 <span id="lblPlanNo" class="text-secondary ms-2">계획을 선택하세요</span></h3>
+                                            <div class="card-actions">
+                                                <div class="btn-list">
+                                                    <button type="button" id="btnSaveLine" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>수량 저장</button>
+                                                    <button type="button" id="btnCancel" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-x" aria-hidden="true"></i>계획 취소</button>
+                                                    <button type="button" id="btnConfirm" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-check" aria-hidden="true"></i>계획 확정</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdPlanLine" syn-datafield="PlanLine" syn-options="{editable: true, height: '340px', columns: [
+                                                ['PlanNo', '계획 번호', 10, true, 'text', true, 'left', ['MD03']],
+                                                ['LineNo', '순번', 90, false, 'number', true, 'center', ['MD03']],
+                                                ['BomLevel', '단계', 92, false, 'number', true, 'center'],
+                                                ['SupplyTypeName', '구분', 92, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 150, false, 'text', true, 'left'],
+                                                ['SiteName', '공급처', 110, false, 'text', true, 'left'],
+                                                ['GrossQty', '총소요', 96, false, 'number', true, 'right'],
+                                                ['AvailableQty', '가용', 80, false, 'number', true, 'right'],
+                                                ['NetQty', '순소요', 90, false, 'number', true, 'right'],
+                                                ['OrderQty', '발주 수량', 113, false, 'number', false, 'right', ['MD03']],
+                                                ['OrderDate', '발주일', 110, false, 'text', true, 'center'],
+                                                ['RequiredDate', '필요일', 110, false, 'text', true, 'center'],
+                                                ['UrgentYN', '긴급', 92, false, 'text', true, 'center'],
+                                                ['SupplyAmount', '금액', 120, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-3">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">계획 기준 재고</h3>
+                                    <div class="card-actions">
+                                        <div class="btn-list">
+                                            <button type="button" id="btnSaveStock" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>재고 저장</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdStock" syn-datafield="Stock" syn-options="{editable: true, height: '300px', columns: [
+                                        ['ItemCode', '품목 코드', 110, false, 'text', true, 'center', ['MD01']],
+                                        ['ItemName', '품목명', 180, false, 'text', true, 'left'],
+                                        ['OnHand', '현재고', 110, false, 'number', false, 'right', ['MD01']],
+                                        ['ScheduledQty', '입고 예정', 113, false, 'number', true, 'right'],
+                                        ['AllocatedQty', '생산 예약', 113, false, 'number', true, 'right'],
+                                        ['SafetyStock', '안전재고', 110, false, 'number', true, 'right'],
+                                        ['DemandQty', '제품 수요', 113, false, 'number', true, 'right']
+                                    ]}"></syn_opengrid>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

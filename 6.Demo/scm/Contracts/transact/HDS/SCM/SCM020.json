@@ -1,0 +1,473 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "SCM",
+    "TransactionID": "SCM020",
+    "Comment": "조달 계획",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "계획 목록",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD02",
+            "Comment": "계획 품목",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD02",
+            "Comment": "소요량 계산에 필요한 품목 현황, BOM, 공급 조건을 JSON 문자열로 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD03",
+            "Comment": "계획 기준 재고",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD01",
+            "Comment": "계획 확정 전 점검",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GF01",
+            "Comment": "제품 수요를 반제품과 자재까지 펼치고 공급사별로 배분하는 Node.js 함수",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "F",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "MD01",
+            "Comment": "계획 기준 재고 저장",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "List",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "ByPassing"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "MD02",
+            "Comment": "계산 결과를 계획으로 저장",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "MD03",
+            "Comment": "작성 중인 계획의 발주 수량 조정",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "List",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "ByPassing"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "UD01",
+            "Comment": "계획 확정과 조달 이벤트 등록",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "UD02",
+            "Comment": "작성 중인 계획 취소",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "UW01",
+            "Comment": "기준 자료 조회, 소요량 계산, 계획 저장을 잇는 워크플로",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "source",
+                    "CommandType": "D",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM020",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "explode",
+                    "CommandType": "F",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM020",
+                    "ServiceID": "GF01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "Items",
+                            "TargetFieldID": "Items",
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "Boms",
+                            "TargetFieldID": "Boms",
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "source",
+                            "SourceFieldID": "Supplies",
+                            "TargetFieldID": "Supplies",
+                            "Required": true
+                        }
+                    ]
+                },
+                {
+                    "StepID": "save",
+                    "CommandType": "D",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM020",
+                    "ServiceID": "MD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "explode",
+                            "SourceFieldID": "LinesJson",
+                            "TargetFieldID": "LinesJson",
+                            "Required": true
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UW02",
+            "Comment": "계획 확정 워크플로: 점검, 확정, 결과 확인",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM020",
+                    "ServiceID": "GD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ExistsYN"
+                            },
+                            "Message": "계획을 찾을 수 없습니다. 목록을 다시 조회하세요"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "DRAFT"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "작성 중인 계획만 확정할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "SourceYN"
+                            },
+                            "Message": "공급처가 정해지지 않은 품목이 있습니다. 공급망 구조에서 공급처를 확인하세요"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "LatestYN"
+                            },
+                            "Message": "계획을 만든 뒤 다른 계획이 확정되었습니다. 소요량을 다시 계산하세요"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "confirm",
+                    "CommandType": "D",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM020",
+                    "ServiceID": "UD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM020",
+                    "ServiceID": "GD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "CONFIRMED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "다른 사용자가 먼저 처리했습니다. 목록을 다시 조회하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

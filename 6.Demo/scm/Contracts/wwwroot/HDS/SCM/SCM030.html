@@ -1,0 +1,126 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공급망 구조 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">SCM &gt; 공급망</div>
+                                <h2 class="page-title">공급망 구조</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards mb-2">
+                                <div class="col-12 col-xl-5">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">제품과 공급 거점</h3>
+                                            <div class="card-actions">
+                                                <div class="btn-list">
+                                                    <button type="button" id="btnExpand" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-arrows-diagonal" aria-hidden="true"></i>펼치기</button>
+                                                    <button type="button" id="btnCollapse" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-arrows-diagonal-minimize-2" aria-hidden="true"></i>접기</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card-body p-2">
+                                            <input type="text" id="txtFilter" class="form-control mb-2" placeholder="품목이나 거점 이름으로 찾기" aria-label="품목이나 거점 이름으로 찾기" syn-options="{editType: 'text'}" syn-events="['input']">
+                                            <syn_tree id="tvlSupply" syn-options="{
+                                                itemID: 'key',
+                                                height: '560px',
+                                                extensions: ['filter'],
+                                                filter: {counter: false, mode: 'hide'},
+                                                reduceMap: {key: 'NodeKey', title: 'Title', parentID: 'ParentKey', folder: 'FolderYN', icon: false}
+                                            }" syn-events="['activate']"></syn_tree>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-7">
+                                    <div id="divSelectGuide" class="card">
+                                        <div class="empty">
+                                            <div class="empty-icon"><i class="f:24 ti ti-hand-click" aria-hidden="true"></i></div>
+                                            <p class="empty-title">왼쪽에서 품목이나 거점을 선택하세요</p>
+                                            <p class="empty-subtitle text-secondary">공급 조건을 바꾸거나 거점의 공급 중단을 등록할 수 있습니다.</p>
+                                        </div>
+                                    </div>
+                                    <div id="divDetail" class="hidden">
+                                        <div class="card">
+                                            <div class="card-status-top bg-dark-overlay"></div>
+                                            <div class="card-header">
+                                                <h3 class="card-title"><span id="lblDetailTitle">선택한 항목</span> <span id="lblSiteStatus" class="badge ms-2"></span></h3>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="divFacts" class="datagrid"></div>
+                                                <div id="divSiteAction" class="row align-items-center mt-3">
+                                                    <label class="col-2 col-form-label" for="txtReason">중단 사유</label>
+                                                    <div class="col"><input type="text" id="txtReason" class="form-control" maxlength="200" syn-options="{editType: 'text'}"></div>
+                                                    <div class="col-auto"><div class="btn-list"><button type="button" id="btnDisrupt" syn-events="['click']" class="btn btn-danger"><i class="f:20 mr:4 ti ti-alert-triangle" aria-hidden="true"></i>공급 중단</button><button type="button" id="btnRestore" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-check" aria-hidden="true"></i>공급 재개</button></div></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card mt-3">
+                                            <div class="card-status-top bg-dark-overlay"></div>
+                                            <div class="card-header">
+                                                <h3 class="card-title">공급 조건</h3>
+                                                <div class="card-actions">
+                                                    <div class="btn-list">
+                                                        <button type="button" id="btnSave" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>저장</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="form-fieldset p-0 mb-0">
+                                                <syn_opengrid id="grdSupply" syn-datafield="Supply" syn-options="{editable: true, height: '260px', columns: [
+                                                    ['ItemCode', '품목 코드', 10, true, 'text', true, 'left', ['MD01']],
+                                                    ['SiteCode', '거점 코드', 10, true, 'text', true, 'left', ['MD01']],
+                                                    ['ItemName', '품목명', 150, false, 'text', true, 'left'],
+                                                    ['SiteName', '공급사', 120, false, 'text', true, 'left'],
+                                                    ['ShareRate', '공급 비율(%)', 126, false, 'number', false, 'right', ['MD01']],
+                                                    ['LeadTimeDays', '조달 일수', 113, false, 'number', false, 'right', ['MD01']],
+                                                    ['UnitCost', '단가', 90, false, 'number', true, 'right'],
+                                                    ['MinOrderQty', '최소 수량', 113, false, 'number', true, 'right'],
+                                                    ['LotSize', '주문 단위', 113, false, 'number', true, 'right']
+                                                ]}"></syn_opengrid>
+                                            </div>
+                                            <div id="divSupplyEmpty" class="empty hidden">
+                                                <div class="empty-icon"><i class="f:24 ti ti-link-off" aria-hidden="true"></i></div>
+                                                <p class="empty-title">직접 공급하는 조건이 없습니다</p>
+                                                <p class="empty-subtitle text-secondary">원재료나 1차 공급사를 선택하면 표시됩니다.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

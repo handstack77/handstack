@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>SCM</project>
+        <transaction>SCM000</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>SCM 대시보드와 표본 데이터 초기화</desc>
+    </header>
+    <commands>
+        <statement id="GD00" seq="0" use="Y" timeout="0" desc="SCM 테이블 준비 여부">
+            <![CDATA[
+SELECT CASE WHEN COUNT(*) = 10 THEN 'Y' ELSE 'N' END AS ReadyYN
+FROM sqlite_master
+WHERE type = 'table'
+    AND name IN ('SCM_Site', 'SCM_SiteLink', 'SCM_Supply', 'SCM_Bom', 'SCM_Stock', 'SCM_DemandHistory', 'SCM_DemandEvent', 'SCM_Forecast', 'SCM_Plan', 'SCM_PlanLine');
+            ]]>
+        </statement>
+
+        <statement id="ZD01" seq="0" use="Y" timeout="0" desc="SCM 테이블, 뷰, 트리거와 표본 데이터 생성">
+            <![CDATA[
+DROP VIEW IF EXISTS SCM_TreeEdge;
+DROP VIEW IF EXISTS SCM_ItemPosition;
+DROP VIEW IF EXISTS SCM_OpenDemand;
+DROP TABLE IF EXISTS SCM_PlanLine;
+DROP TABLE IF EXISTS SCM_Plan;
+DROP TABLE IF EXISTS SCM_Forecast;
+DROP TABLE IF EXISTS SCM_DemandEvent;
+DROP TABLE IF EXISTS SCM_DemandHistory;
+DROP TABLE IF EXISTS SCM_Stock;
+DROP TABLE IF EXISTS SCM_Bom;
+DROP TABLE IF EXISTS SCM_Supply;
+DROP TABLE IF EXISTS SCM_SiteLink;
+DROP TABLE IF EXISTS SCM_Site;
+
+DELETE FROM DMO_DocNo WHERE DocType = 'SP';
+DELETE FROM DMO_Event WHERE SourceModule = 'SCM';
+
+CREATE TABLE SCM_Site (
+    SiteCode TEXT PRIMARY KEY,
+    SiteName TEXT NOT NULL,
+    Tier INTEGER NOT NULL CHECK (Tier BETWEEN 0 AND 2),
+    Region TEXT NOT NULL,
+    PartnerCode TEXT NOT NULL DEFAULT '',
+    Status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (Status IN ('ACTIVE', 'DISRUPTED')),
+    StatusReason TEXT NOT NULL DEFAULT '',
+    UpdatedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CHECK (Status = 'ACTIVE' OR StatusReason <> '')
+);
+
+CREATE TABLE SCM_SiteLink (
+    FromSite TEXT NOT NULL REFERENCES SCM_Site (SiteCode),
+    ToSite TEXT NOT NULL REFERENCES SCM_Site (SiteCode),
+    MaterialName TEXT NOT NULL,
+    ShareRate INTEGER NOT NULL CHECK (ShareRate BETWEEN 1 AND 100),
+    LeadTimeDays INTEGER NOT NULL CHECK (LeadTimeDays >= 0),
+    PRIMARY KEY (FromSite, ToSite, MaterialName),
+    CHECK (FromSite <> ToSite)
+);
+
+CREATE TABLE SCM_Supply (
+    ItemCode TEXT NOT NULL,
+    SiteCode TEXT NOT NULL REFERENCES SCM_Site (SiteCode),
+    ShareRate INTEGER NOT NULL CHECK (ShareRate BETWEEN 0 AND 100),
+    LeadTimeDays INTEGER NOT NULL CHECK (LeadTimeDays >= 0),
+    UnitCost INTEGER NOT NULL CHECK (UnitCost >= 0),
+    MinOrderQty INTEGER NOT NULL CHECK (MinOrderQty > 0),
+    LotSize INTEGER NOT NULL CHECK (LotSize > 0),
+    PRIMARY KEY (ItemCode, SiteCode)
+);
+
+CREATE TABLE SCM_Bom (
+    ParentItem TEXT NOT NULL,
+    ChildItem TEXT NOT NULL,
+    Qty INTEGER NOT NULL CHECK (Qty > 0),
+    PRIMARY KEY (ParentItem, ChildItem),
+    CHECK (ParentItem <> ChildItem)
+);
+
+CREATE TABLE SCM_Stock (
+    ItemCode TEXT PRIMARY KEY,
+    OnHand INTEGER NOT NULL CHECK (OnHand >= 0),
+    UpdatedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE SCM_DemandHistory (
+    ItemCode TEXT NOT NULL,
+    SalesMonth TEXT NOT NULL,
+    Qty INTEGER NOT NULL CHECK (Qty >= 0),
+    PRIMARY KEY (ItemCode, SalesMonth)
+);
+
+CREATE TABLE SCM_DemandEvent (
+    EventID INTEGER PRIMARY KEY,
+    EventType TEXT NOT NULL CHECK (EventType IN ('SALES_CONFIRMED', 'SALES_CANCELED', 'SALES_SHIPPED')),
+    DocNo TEXT NOT NULL,
+    LineNo INTEGER NOT NULL,
+    DueDate TEXT NOT NULL,
+    PartnerCode TEXT NOT NULL,
+    ItemCode TEXT NOT NULL,
+    Qty INTEGER NOT NULL,
+    UNIQUE (EventType, DocNo, LineNo)
+);
+
+CREATE TABLE SCM_Forecast (
+    ItemCode TEXT PRIMARY KEY,
+    SalesMonth TEXT NOT NULL,
+    BaseQty INTEGER NOT NULL CHECK (BaseQty >= 0),
+    AdjustQty INTEGER NOT NULL CHECK (AdjustQty >= 0),
+    Method TEXT NOT NULL,
+    ErrorRate REAL NOT NULL DEFAULT 0,
+    UpdatedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE SCM_Plan (
+    PlanNo TEXT PRIMARY KEY,
+    PlanDate TEXT NOT NULL,
+    RequiredDate TEXT NOT NULL,
+    Status TEXT NOT NULL DEFAULT 'DRAFT' CHECK (Status IN ('DRAFT', 'CONFIRMED', 'CANCELED')),
+    BaseRevision INTEGER NOT NULL,
+    CreatedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    ConfirmedAt TEXT,
+    CHECK (RequiredDate >= PlanDate)
+);
+
+CREATE TABLE SCM_PlanLine (
+    PlanNo TEXT NOT NULL REFERENCES SCM_Plan (PlanNo),
+    LineNo INTEGER NOT NULL,
+    SupplyType TEXT NOT NULL CHECK (SupplyType IN ('MAKE', 'BUY')),
+    ItemCode TEXT NOT NULL,
+    SiteCode TEXT NOT NULL DEFAULT '',
+    BomLevel INTEGER NOT NULL,
+    GrossQty INTEGER NOT NULL,
+    AvailableQty INTEGER NOT NULL,
+    NetQty INTEGER NOT NULL CHECK (NetQty > 0),
+    OrderQty INTEGER NOT NULL CHECK (OrderQty > 0),
+    UnitCost INTEGER NOT NULL CHECK (UnitCost >= 0),
+    LeadTimeDays INTEGER NOT NULL,
+    OrderDate TEXT NOT NULL,
+    RequiredDate TEXT NOT NULL,
+    ShipmentNo TEXT NOT NULL DEFAULT '',
+    PromisedDate TEXT NOT NULL DEFAULT '',
+    SupplierComment TEXT NOT NULL DEFAULT '',
+    ReceivedYN TEXT NOT NULL DEFAULT 'N' CHECK (ReceivedYN IN ('Y', 'N')),
+    ReceivedAt TEXT,
+    PRIMARY KEY (PlanNo, LineNo)
+);
+
+CREATE INDEX IX_SCM_PlanLine_Item ON SCM_PlanLine (ItemCode, ReceivedYN);
+
+CREATE VIEW SCM_OpenDemand AS
+SELECT E.DocNo, E.LineNo, E.DueDate, E.PartnerCode, E.ItemCode, E.Qty
+FROM SCM_DemandEvent E
+WHERE E.EventType = 'SALES_CONFIRMED'
+    AND NOT EXISTS (
+        SELECT 1
+        FROM SCM_DemandEvent C
+        WHERE C.DocNo = E.DocNo
+            AND C.LineNo = E.LineNo
+            AND C.EventType IN ('SALES_CANCELED', 'SALES_SHIPPED'));
+
+CREATE VIEW SCM_ItemPosition AS
+SELECT I.ItemCode
+    , COALESCE((SELECT S.OnHand FROM SCM_Stock S WHERE S.ItemCode = I.ItemCode), 0) AS OnHand
+    , COALESCE((
+        SELECT SUM(L.OrderQty)
+        FROM SCM_PlanLine L
+            INNER JOIN SCM_Plan P ON P.PlanNo = L.PlanNo
+        WHERE L.ItemCode = I.ItemCode
+            AND P.Status = 'CONFIRMED'
+            AND L.ReceivedYN = 'N'), 0) AS ScheduledQty
+    , COALESCE((
+        SELECT SUM(L.OrderQty * B.Qty)
+        FROM SCM_Bom B
+            INNER JOIN SCM_PlanLine L ON L.ItemCode = B.ParentItem
+            INNER JOIN SCM_Plan P ON P.PlanNo = L.PlanNo
+        WHERE B.ChildItem = I.ItemCode
+            AND P.Status = 'CONFIRMED'
+            AND L.ReceivedYN = 'N'), 0) AS AllocatedQty
+    , MAX(COALESCE((SELECT F.AdjustQty FROM SCM_Forecast F WHERE F.ItemCode = I.ItemCode), 0)
+        , COALESCE((SELECT SUM(D.Qty) FROM SCM_OpenDemand D WHERE D.ItemCode = I.ItemCode), 0)) AS DemandQty
+FROM DMO_Item I;
+
+CREATE VIEW SCM_TreeEdge AS
+SELECT 'ROOT' AS ParentType, '' AS ParentCode, 'ITEM' AS ChildType, I.ItemCode AS ChildCode, I.ItemName AS Title
+FROM DMO_Item I
+WHERE I.ItemType = 'FG'
+UNION ALL
+SELECT 'ITEM', B.ParentItem, 'ITEM', B.ChildItem, I.ItemName || ' × ' || B.Qty
+FROM SCM_Bom B
+    INNER JOIN DMO_Item I ON I.ItemCode = B.ChildItem
+UNION ALL
+SELECT 'ITEM', S.ItemCode, 'SITE', S.SiteCode, T.SiteName || ' ' || S.ShareRate || '%' || CASE T.Status WHEN 'DISRUPTED' THEN ' (공급 중단)' ELSE '' END
+FROM SCM_Supply S
+    INNER JOIN SCM_Site T ON T.SiteCode = S.SiteCode
+UNION ALL
+SELECT 'SITE', L.ToSite, 'SITE', L.FromSite, T.SiteName || ' · ' || L.MaterialName || CASE T.Status WHEN 'DISRUPTED' THEN ' (공급 중단)' ELSE '' END
+FROM SCM_SiteLink L
+    INNER JOIN SCM_Site T ON T.SiteCode = L.FromSite;
+
+INSERT INTO SCM_Site (SiteCode, SiteName, Tier, Region, PartnerCode) VALUES
+    ('P001', '본사 공장', 0, '화성', ''),
+    ('V001', '미래반도체', 1, '이천', 'V001'),
+    ('V002', '동방케이스', 1, '인천', 'V002'),
+    ('V003', '성우전지', 1, '천안', 'V003'),
+    ('X001', '세방반도체', 1, '청주', ''),
+    ('X002', '가람정밀', 1, '대구', ''),
+    ('T201', '한강웨이퍼', 2, '대만', ''),
+    ('T202', '중앙수지', 2, '울산', ''),
+    ('T203', '태평양기판', 2, '일본', ''),
+    ('T204', '안데스리튬', 2, '칠레', ''),
+    ('T205', '한일수지', 2, '여수', '');
+
+INSERT INTO SCM_SiteLink (FromSite, ToSite, MaterialName, ShareRate, LeadTimeDays) VALUES
+    ('T201', 'V001', '웨이퍼', 100, 21),
+    ('T201', 'X001', '웨이퍼', 100, 21),
+    ('T203', 'V001', '패키지 기판', 100, 14),
+    ('T202', 'V002', 'ABS 수지', 100, 5),
+    ('T205', 'X002', 'ABS 수지', 100, 7),
+    ('T204', 'V003', '탄산리튬', 100, 35);
+
+INSERT INTO SCM_Supply (ItemCode, SiteCode, ShareRate, LeadTimeDays, UnitCost, MinOrderQty, LotSize) VALUES
+    ('RM-010', 'V001', 70, 10, 4200, 50, 10),
+    ('RM-010', 'X001', 30, 12, 4500, 50, 10),
+    ('RM-020', 'V001', 100, 14, 7800, 50, 10),
+    ('RM-030', 'V002', 60, 7, 1900, 100, 50),
+    ('RM-030', 'X002', 40, 9, 2000, 100, 50),
+    ('RM-040', 'V003', 100, 5, 2300, 100, 100);
+
+INSERT INTO SCM_Bom (ParentItem, ChildItem, Qty) VALUES
+    ('FG-100', 'SF-110', 1),
+    ('FG-100', 'RM-030', 1),
+    ('FG-100', 'RM-040', 1),
+    ('FG-200', 'SF-110', 1),
+    ('FG-200', 'RM-030', 1),
+    ('FG-200', 'RM-040', 2),
+    ('FG-300', 'SF-110', 2),
+    ('FG-300', 'RM-020', 1),
+    ('FG-300', 'RM-030', 1),
+    ('SF-110', 'RM-010', 1),
+    ('SF-110', 'RM-020', 1);
+
+INSERT INTO SCM_Stock (ItemCode, OnHand) VALUES
+    ('FG-100', 70), ('FG-200', 60), ('FG-300', 14), ('SF-110', 40),
+    ('RM-010', 320), ('RM-020', 210), ('RM-030', 260), ('RM-040', 420);
+
+WITH RECURSIVE Seq (N) AS (
+    SELECT 1
+    UNION ALL
+    SELECT N + 1 FROM Seq WHERE N < 12
+), Base (ItemCode, StartQty, Trend, Wave) AS (
+    VALUES ('FG-100', 62, 5, 4), ('FG-200', 55, 0, 9), ('FG-300', 12, 1, 2)
+)
+INSERT INTO SCM_DemandHistory (ItemCode, SalesMonth, Qty)
+SELECT B.ItemCode
+    , strftime('%Y-%m', 'now', 'localtime', 'start of month', '-' || (13 - S.N) || ' month')
+    , B.StartQty + B.Trend * S.N + B.Wave * (S.N * 7 % 5 - 2) / 2
+FROM Base B
+    CROSS JOIN Seq S;
+
+INSERT INTO SCM_Forecast (ItemCode, SalesMonth, BaseQty, AdjustQty, Method)
+SELECT H.ItemCode, strftime('%Y-%m', 'now', 'localtime'), ROUND(AVG(H.Qty)), ROUND(AVG(H.Qty)), '12개월 평균'
+FROM SCM_DemandHistory H
+GROUP BY H.ItemCode;
+
+INSERT INTO SCM_DemandEvent (EventID, EventType, DocNo, LineNo, DueDate, PartnerCode, ItemCode, Qty) VALUES
+    (-1, 'SALES_CONFIRMED', 'SAMPLE-001', 1, date('now', 'localtime', '+18 day'), 'C001', 'FG-100', 60),
+    (-2, 'SALES_CONFIRMED', 'SAMPLE-001', 2, date('now', 'localtime', '+18 day'), 'C001', 'FG-300', 30),
+    (-3, 'SALES_CONFIRMED', 'SAMPLE-002', 1, date('now', 'localtime', '+25 day'), 'C002', 'FG-200', 35);
+
+CREATE TRIGGER TRG_SCM_Plan_Status BEFORE UPDATE OF Status ON SCM_Plan
+WHEN OLD.Status <> 'DRAFT'
+BEGIN
+    SELECT RAISE(ABORT, '작성 중인 계획만 처리할 수 있습니다. 목록을 다시 조회하세요');
+END;
+
+CREATE TRIGGER TRG_SCM_Plan_Confirm BEFORE UPDATE OF Status ON SCM_Plan
+WHEN NEW.Status = 'CONFIRMED'
+BEGIN
+    SELECT RAISE(ABORT, '공급처가 정해지지 않은 품목이 있습니다. 공급망 구조에서 공급처를 확인하세요')
+    WHERE EXISTS (SELECT 1 FROM SCM_PlanLine L WHERE L.PlanNo = NEW.PlanNo AND L.SiteCode = '');
+
+    SELECT RAISE(ABORT, '계획을 만든 뒤 다른 계획이 확정되었습니다. 소요량을 다시 계산하세요')
+    WHERE OLD.BaseRevision <> (SELECT COUNT(*) FROM SCM_Plan P WHERE P.Status = 'CONFIRMED');
+END;
+
+CREATE TRIGGER TRG_SCM_PlanLine_Edit BEFORE UPDATE OF OrderQty ON SCM_PlanLine
+WHEN (SELECT P.Status FROM SCM_Plan P WHERE P.PlanNo = OLD.PlanNo) <> 'DRAFT'
+BEGIN
+    SELECT RAISE(ABORT, '작성 중인 계획만 수정할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_SCM_PlanLine_Received BEFORE UPDATE OF ReceivedYN ON SCM_PlanLine
+WHEN OLD.ReceivedYN = 'Y' OR (SELECT P.Status FROM SCM_Plan P WHERE P.PlanNo = OLD.PlanNo) <> 'CONFIRMED'
+BEGIN
+    SELECT RAISE(ABORT, '확정한 계획에서 아직 입고하지 않은 품목만 처리할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_SCM_Stock_Shortage BEFORE UPDATE OF OnHand ON SCM_Stock
+WHEN NEW.OnHand < 0
+BEGIN
+    SELECT RAISE(ABORT, '하위 자재가 부족해 생산을 완료할 수 없습니다. 자재를 먼저 입고하세요');
+END;
+
+CREATE TRIGGER TRG_SCM_PlanLine_Stock AFTER UPDATE OF ReceivedYN ON SCM_PlanLine
+WHEN NEW.ReceivedYN = 'Y'
+BEGIN
+    UPDATE SCM_Stock
+    SET OnHand = OnHand - NEW.OrderQty * (SELECT B.Qty FROM SCM_Bom B WHERE B.ParentItem = NEW.ItemCode AND B.ChildItem = SCM_Stock.ItemCode)
+        , UpdatedAt = datetime('now', 'localtime')
+    WHERE NEW.SupplyType = 'MAKE'
+        AND ItemCode IN (SELECT B.ChildItem FROM SCM_Bom B WHERE B.ParentItem = NEW.ItemCode);
+
+    UPDATE SCM_Stock
+    SET OnHand = OnHand + NEW.OrderQty
+        , UpdatedAt = datetime('now', 'localtime')
+    WHERE ItemCode = NEW.ItemCode;
+END;
+            ]]>
+        </statement>
+
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="지표, 월별 수요, 처리할 조달 품목, 공급 위험 자재">
+            <![CDATA[
+SELECT (SELECT COALESCE(SUM(D.DemandQty), 0) FROM SCM_ItemPosition D) AS DemandQty
+    , (SELECT COUNT(*) FROM SCM_PlanLine L INNER JOIN SCM_Plan P ON P.PlanNo = L.PlanNo WHERE P.Status = 'CONFIRMED' AND L.ReceivedYN = 'N') AS OpenLines
+    , (SELECT COUNT(*) FROM SCM_PlanLine L WHERE L.ReceivedYN = 'N' AND L.PromisedDate > L.RequiredDate) AS DelayedLines
+    , (
+        SELECT COUNT(*)
+        FROM DMO_Item I
+        WHERE I.ItemType = 'RM'
+            AND (SELECT COUNT(*) FROM SCM_Supply S INNER JOIN SCM_Site T ON T.SiteCode = S.SiteCode WHERE S.ItemCode = I.ItemCode AND S.ShareRate > 0 AND T.Status = 'ACTIVE') <= 1
+    ) AS RiskItems;
+
+SELECT H.SalesMonth
+    , SUM(H.Qty) AS ActualQty
+    , NULL AS ForecastQty
+FROM SCM_DemandHistory H
+GROUP BY H.SalesMonth
+UNION ALL
+SELECT F.SalesMonth, NULL, SUM(F.AdjustQty)
+FROM SCM_Forecast F
+GROUP BY F.SalesMonth
+ORDER BY SalesMonth;
+
+SELECT L.PlanNo
+    , I.ItemName
+    , S.SiteName
+    , L.OrderQty
+    , L.OrderDate
+    , L.RequiredDate
+    , L.PromisedDate
+    , CASE
+        WHEN L.PromisedDate > L.RequiredDate THEN '납기 지연'
+        WHEN L.ShipmentNo <> '' THEN '납기 확인'
+        WHEN L.OrderDate < date('now', 'localtime') THEN '긴급'
+        ELSE '대기' END AS StateName
+FROM SCM_PlanLine L
+    INNER JOIN SCM_Plan P ON P.PlanNo = L.PlanNo
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+    INNER JOIN SCM_Site S ON S.SiteCode = L.SiteCode
+WHERE P.Status = 'CONFIRMED'
+    AND L.ReceivedYN = 'N'
+ORDER BY L.OrderDate, L.PlanNo, L.LineNo;
+
+SELECT I.ItemCode
+    , I.ItemName
+    , COUNT(T.SiteCode) AS ActiveSuppliers
+    , COALESCE(GROUP_CONCAT(T.SiteName, ', '), '') AS SupplierNames
+    , CASE COUNT(T.SiteCode) WHEN 0 THEN '공급 불가' ELSE '단일 공급사' END AS RiskName
+FROM DMO_Item I
+    LEFT OUTER JOIN SCM_Supply S ON S.ItemCode = I.ItemCode AND S.ShareRate > 0
+    LEFT OUTER JOIN SCM_Site T ON T.SiteCode = S.SiteCode AND T.Status = 'ACTIVE'
+WHERE I.ItemType = 'RM'
+GROUP BY I.ItemCode, I.ItemName
+HAVING COUNT(T.SiteCode) <= 1
+ORDER BY ActiveSuppliers, I.ItemCode;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

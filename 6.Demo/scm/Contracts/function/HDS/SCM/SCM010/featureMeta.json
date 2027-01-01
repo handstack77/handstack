@@ -1,0 +1,28 @@
+{
+    "Header": {
+        "ApplicationID": "HDS",
+        "ProjectID": "SCM",
+        "TransactionID": "SCM010",
+        "DataSourceID": "DEMOFN",
+        "LanguageType": "javascript",
+        "Use": true,
+        "Comment": "월별 수요 예측"
+    },
+    "Commands": [
+        {
+            "ID": "GF01",
+            "Seq": 0,
+            "Use": true,
+            "Timeout": 10,
+            "Comment": "이동 평균과 지수 평활 가운데 과거 오차가 작은 방법으로 다음 달 수요 예측",
+            "Params": [
+                {
+                    "ID": "History",
+                    "Type": "String",
+                    "Length": -1,
+                    "Value": "[]"
+                }
+            ]
+        }
+    ]
+}

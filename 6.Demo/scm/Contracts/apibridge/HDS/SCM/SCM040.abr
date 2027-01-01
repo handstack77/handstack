@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>SCM</project>
+        <transaction>SCM040</transaction>
+        <server>scm-supplier</server>
+        <use>Y</use>
+        <timeout>15</timeout>
+        <desc>공급사 시스템 납품 요청과 납기 조회</desc>
+    </header>
+    <commands>
+        <management id="GA01" seq="0" action="status" server="scm-supplier" desc="공급사 서버 상태">
+            <output type="Form" />
+        </management>
+        <management id="UA01" seq="0" action="start" server="scm-supplier" desc="공급사 서버 시작">
+            <output type="Form" />
+        </management>
+        <management id="UA02" seq="0" action="stop" server="scm-supplier" desc="공급사 서버 중지">
+            <output type="Form" />
+        </management>
+        <request id="LA01" seq="0" use="Y" desc="공급사가 접수한 납품 목록">
+            <method>GET</method>
+            <path>/api/shipments</path>
+            <querystrings>
+                <value id="site">{@SiteCode}</value>
+            </querystrings>
+            <output type="Grid" path="" />
+            <param id="@SiteCode" type="String" length="20" value="" />
+        </request>
+        <request id="IA01" seq="0" use="Y" desc="납품 요청. 같은 요청 번호는 처음 접수한 결과를 반환">
+            <method>POST</method>
+            <path>/api/shipments</path>
+            <body type="params" />
+            <output type="Form" path="" />
+            <param id="@RequestNo" type="String" length="50" value="" required="true" />
+            <param id="@SiteCode" type="String" length="20" value="" required="true" />
+            <param id="@ItemCode" type="String" length="20" value="" required="true" />
+            <param id="@Qty" type="Int32" length="-1" value="0" required="true" />
+            <param id="@LeadTimeDays" type="Int32" length="-1" value="0" required="true" />
+        </request>
+    </commands>
+</mapper>

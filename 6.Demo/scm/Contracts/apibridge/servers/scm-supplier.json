@@ -1,0 +1,28 @@
+{
+    "ServerID": "scm-supplier",
+    "Name": "SCM 데모 공급사 시스템",
+    "Use": true,
+    "ManagementMode": "Process",
+    "LaunchType": "Source",
+    "WorkingDirectory": "../modules/scm/Servers/supplier-api",
+    "SourceFile": "api.cs",
+    "ExecutablePath": "",
+    "Arguments": "",
+    "BindAddress": "127.0.0.1",
+    "Port": 5190,
+    "BaseUrl": "",
+    "Environment": {
+        "ASPNETCORE_ENVIRONMENT": "Production"
+    },
+    "AdminToken": "",
+    "AutoStart": false,
+    "RestartPolicy": "OnFailure",
+    "MaxRestartCount": 5,
+    "StartTimeoutSeconds": 120,
+    "StopTimeoutSeconds": 15,
+    "RequestTimeoutSeconds": 15,
+    "RelayPathPrefixes": [
+        "/api/"
+    ],
+    "Comment": "공급사 시스템을 대신하는 학습용 서버. SCM040 화면에서 시작합니다."
+}

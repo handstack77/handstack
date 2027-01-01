@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>SCM</project>
+        <transaction>SCM031</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>공급망 영향 분석</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="그래프로 옮길 거점, 품목, 연결, 공급, BOM, 수주">
+            <![CDATA[
+SELECT S.SiteCode, S.SiteName, S.Tier, S.Region, S.Status
+FROM SCM_Site S
+WHERE S.Tier > 0;
+
+SELECT I.ItemCode, I.ItemName, I.ItemType, I.LeadTimeDays
+FROM DMO_Item I
+WHERE I.UseYN = 'Y';
+
+SELECT L.FromSite, L.ToSite, L.MaterialName, L.ShareRate, L.LeadTimeDays
+FROM SCM_SiteLink L;
+
+SELECT P.SiteCode
+    , P.ItemCode
+    , ROUND(P.ShareRate * 100.0 / SUM(P.ShareRate) OVER (PARTITION BY P.ItemCode), 1) AS ShareRate
+    , P.LeadTimeDays
+FROM SCM_Supply P
+WHERE P.ShareRate > 0;
+
+SELECT B.ParentItem, B.ChildItem, B.Qty
+FROM SCM_Bom B;
+
+SELECT D.PartnerCode, COALESCE(C.PartnerName, D.PartnerCode) AS PartnerName, D.ItemCode, D.Qty, D.DueDate
+FROM SCM_OpenDemand D
+    LEFT OUTER JOIN DMO_Partner C ON C.PartnerCode = D.PartnerCode;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="분석할 거점 목록">
+            <![CDATA[
+SELECT S.SiteCode, S.SiteName, S.Tier, S.Region, S.Status
+FROM SCM_Site S
+WHERE S.Tier > 0
+ORDER BY S.Tier DESC, S.SiteCode;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

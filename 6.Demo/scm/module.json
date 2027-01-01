@@ -1,0 +1,9 @@
+{
+    "ModuleID": "scm",
+    "Name": "scm",
+    "IsBundledWithHost": false,
+    "Version": "1.0.0",
+    "ModuleConfig": {
+        "SystemID": "HANDSTACK"
+    }
+}

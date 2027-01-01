@@ -1,0 +1,404 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "SCM",
+    "TransactionID": "SCM040",
+    "Comment": "공급사 납기",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "확정한 계획의 미입고 품목",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD01",
+            "Comment": "납품 요청 전 점검과 공급사에 보낼 값",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD01",
+            "Comment": "공급사가 약속한 납기 저장",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD02",
+            "Comment": "입고 또는 생산 완료",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "GA01",
+            "Comment": "공급사 서버 상태",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UA01",
+            "Comment": "공급사 서버 시작",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UA02",
+            "Comment": "공급사 서버 중지",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LA01",
+            "Comment": "공급사가 접수한 납품 목록",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "IA01",
+            "Comment": "공급사에 납품 요청",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UW01",
+            "Comment": "납품 요청 워크플로: 점검, 공급사 요청, 약속 납기 저장",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM040",
+                    "ServiceID": "GD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ExistsYN"
+                            },
+                            "Message": "조달 품목을 찾을 수 없습니다. 목록을 다시 조회하세요"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "CONFIRMED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "PlanStatus"
+                            },
+                            "Message": "확정한 계획의 품목만 납품을 요청할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "BUY"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "SupplyType"
+                            },
+                            "Message": "생산 품목은 공급사에 요청하지 않습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "N"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ReceivedYN"
+                            },
+                            "Message": "이미 입고한 품목입니다"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "request",
+                    "CommandType": "A",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM040",
+                    "ServiceID": "IA01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "check",
+                            "SourceFieldID": "RequestNo",
+                            "TargetFieldID": "RequestNo",
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "check",
+                            "SourceFieldID": "SiteCode",
+                            "TargetFieldID": "SiteCode",
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "check",
+                            "SourceFieldID": "ItemCode",
+                            "TargetFieldID": "ItemCode",
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "check",
+                            "SourceFieldID": "Qty",
+                            "TargetFieldID": "Qty",
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "check",
+                            "SourceFieldID": "LeadTimeDays",
+                            "TargetFieldID": "LeadTimeDays",
+                            "Required": true
+                        }
+                    ],
+                    "Assertions": [
+                        {
+                            "Assert": "NotEmpty",
+                            "Collection": {
+                                "Source": "Step",
+                                "FieldID": "PromisedDate"
+                            },
+                            "Message": "공급사 서버에서 납기를 받지 못했습니다. 서버가 실행 중인지 확인하세요"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "save",
+                    "CommandType": "D",
+                    "TransactionProjectID": "SCM",
+                    "TransactionID": "SCM040",
+                    "ServiceID": "UD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "request",
+                            "SourceFieldID": "ShipmentNo",
+                            "TargetFieldID": "ShipmentNo",
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "request",
+                            "SourceFieldID": "PromisedDate",
+                            "TargetFieldID": "PromisedDate",
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "request",
+                            "SourceFieldID": "Comment",
+                            "TargetFieldID": "Comment",
+                            "Required": true
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

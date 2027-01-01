@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>SCM</project>
+        <transaction>SCM030</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>공급망 구조</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="제품에서 2차 거점까지 펼친 트리">
+            <![CDATA[
+WITH RECURSIVE Tree (NodeKey, ParentKey, NodeType, NodeCode, Title, Depth) AS (
+    SELECT 'ROOT', NULL, 'ROOT', '', '전체 제품', 0
+    UNION ALL
+    SELECT T.NodeKey || '/' || E.ChildCode || ':' || E.Title, T.NodeKey, E.ChildType, E.ChildCode, E.Title, T.Depth + 1
+    FROM Tree T
+        INNER JOIN SCM_TreeEdge E ON E.ParentType = T.NodeType AND E.ParentCode = T.NodeCode
+    WHERE T.Depth < 10
+)
+SELECT T.NodeKey
+    , T.ParentKey
+    , T.NodeType
+    , T.NodeCode
+    , T.Title
+    , T.Depth
+    , CASE WHEN EXISTS (SELECT 1 FROM SCM_TreeEdge E WHERE E.ParentType = T.NodeType AND E.ParentCode = T.NodeCode) THEN 'Y' ELSE 'N' END AS FolderYN
+FROM Tree T
+ORDER BY T.NodeKey;
+            ]]>
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="거점 정보와 공급 품목">
+            <![CDATA[
+SELECT S.SiteCode, S.SiteName, S.Tier, S.Region, S.Status, S.StatusReason, S.UpdatedAt
+FROM SCM_Site S
+WHERE S.SiteCode = @SiteCode;
+
+SELECT P.ItemCode, P.SiteCode, I.ItemName, S.SiteName, P.ShareRate, P.LeadTimeDays, P.UnitCost, P.MinOrderQty, P.LotSize
+FROM SCM_Supply P
+    INNER JOIN DMO_Item I ON I.ItemCode = P.ItemCode
+    INNER JOIN SCM_Site S ON S.SiteCode = P.SiteCode
+WHERE P.SiteCode = @SiteCode
+ORDER BY P.ItemCode;
+            ]]>
+            <param id="@SiteCode" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="품목 정보와 공급 조건">
+            <![CDATA[
+SELECT I.ItemCode, I.ItemName, I.ItemType, I.LeadTimeDays, I.SafetyStock, P.OnHand, P.DemandQty
+FROM DMO_Item I
+    INNER JOIN SCM_ItemPosition P ON P.ItemCode = I.ItemCode
+WHERE I.ItemCode = @ItemCode;
+
+SELECT P.ItemCode, P.SiteCode, I.ItemName, S.SiteName, P.ShareRate, P.LeadTimeDays, P.UnitCost, P.MinOrderQty, P.LotSize
+FROM SCM_Supply P
+    INNER JOIN DMO_Item I ON I.ItemCode = P.ItemCode
+    INNER JOIN SCM_Site S ON S.SiteCode = P.SiteCode
+WHERE P.ItemCode = @ItemCode
+ORDER BY P.SiteCode;
+            ]]>
+            <param id="@ItemCode" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="공급 비율과 조달 일수 저장">
+            <![CDATA[
+UPDATE SCM_Supply
+SET ShareRate = @ShareRate
+    , LeadTimeDays = @LeadTimeDays
+WHERE ItemCode = @ItemCode
+    AND SiteCode = @SiteCode
+    AND @Flag = 'U';
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@SiteCode" type="String" length="20" value="" />
+            <param id="@ShareRate" type="Int64" length="-1" value="0" />
+            <param id="@LeadTimeDays" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="거점 공급 상태 변경">
+            <![CDATA[
+UPDATE SCM_Site
+SET Status = @Status
+    , StatusReason = CASE @Status WHEN 'ACTIVE' THEN '' ELSE TRIM(@StatusReason) END
+    , UpdatedAt = datetime('now', 'localtime')
+WHERE SiteCode = @SiteCode
+    AND Tier > 0;
+
+SELECT S.SiteCode, S.Status
+FROM SCM_Site S
+WHERE S.SiteCode = @SiteCode;
+            ]]>
+            <param id="@SiteCode" type="String" length="20" value="" />
+            <param id="@Status" type="String" length="10" value="" />
+            <param id="@StatusReason" type="String" length="200" value="" />
+        </statement>
+    </commands>
+</mapper>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>SCM</project>
+        <transaction>SCM010</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>수요 계획</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="제품별 예측과 확정 수주">
+            <![CDATA[
+SELECT I.ItemCode
+    , I.ItemName
+    , F.SalesMonth
+    , F.BaseQty
+    , F.AdjustQty
+    , F.Method
+    , F.ErrorRate
+    , COALESCE((SELECT SUM(D.Qty) FROM SCM_OpenDemand D WHERE D.ItemCode = I.ItemCode), 0) AS OpenQty
+    , P.DemandQty
+FROM SCM_Forecast F
+    INNER JOIN DMO_Item I ON I.ItemCode = F.ItemCode
+    INNER JOIN SCM_ItemPosition P ON P.ItemCode = F.ItemCode
+ORDER BY I.ItemCode;
+
+SELECT D.DocNo
+    , D.DueDate
+    , COALESCE(C.PartnerName, D.PartnerCode) AS PartnerName
+    , I.ItemName
+    , D.Qty
+FROM SCM_OpenDemand D
+    INNER JOIN DMO_Item I ON I.ItemCode = D.ItemCode
+    LEFT OUTER JOIN DMO_Partner C ON C.PartnerCode = D.PartnerCode
+ORDER BY D.DueDate, D.DocNo, D.LineNo;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="선택한 제품의 월별 실적과 예측">
+            <![CDATA[
+SELECT H.SalesMonth, H.Qty AS ActualQty, NULL AS ForecastQty
+FROM SCM_DemandHistory H
+WHERE H.ItemCode = @ItemCode
+UNION ALL
+SELECT F.SalesMonth, NULL, F.AdjustQty
+FROM SCM_Forecast F
+WHERE F.ItemCode = @ItemCode
+ORDER BY SalesMonth;
+            ]]>
+            <param id="@ItemCode" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="예측 함수에 넘길 판매 이력을 JSON 문자열로 조회">
+            <![CDATA[
+SELECT json_group_array(json_object('ItemCode', H.ItemCode, 'SalesMonth', H.SalesMonth, 'Qty', H.Qty)) AS History
+FROM SCM_DemandHistory H;
+            ]]>
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="담당자가 조정한 예측 저장">
+            <![CDATA[
+UPDATE SCM_Forecast
+SET AdjustQty = @AdjustQty
+    , UpdatedAt = datetime('now', 'localtime')
+WHERE ItemCode = @ItemCode
+    AND @Flag = 'U';
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@AdjustQty" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="MD02" seq="0" use="Y" timeout="0" desc="함수가 계산한 예측을 한 번에 저장">
+            <![CDATA[
+INSERT INTO SCM_Forecast (ItemCode, SalesMonth, BaseQty, AdjustQty, Method, ErrorRate)
+SELECT J.value ->> 'ItemCode'
+    , strftime('%Y-%m', 'now', 'localtime')
+    , J.value ->> 'BaseQty'
+    , J.value ->> 'BaseQty'
+    , J.value ->> 'Method'
+    , J.value ->> 'ErrorRate'
+FROM json_each(@ForecastJson) J
+WHERE true
+ON CONFLICT (ItemCode) DO UPDATE
+SET SalesMonth = excluded.SalesMonth
+    , BaseQty = excluded.BaseQty
+    , AdjustQty = excluded.AdjustQty
+    , Method = excluded.Method
+    , ErrorRate = excluded.ErrorRate
+    , UpdatedAt = datetime('now', 'localtime');
+
+SELECT json_array_length(@ForecastJson) AS ForecastCount;
+            ]]>
+            <param id="@ForecastJson" type="String" length="-1" value="[]" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="ERP의 수주 확정, 취소, 출하 이벤트 가져오기">
+            <![CDATA[
+INSERT INTO SCM_DemandEvent (EventID, EventType, DocNo, LineNo, DueDate, PartnerCode, ItemCode, Qty)
+SELECT E.EventID, E.EventType, E.DocNo, E.LineNo, E.EventDate, E.PartnerCode, E.ItemCode, E.Qty
+FROM DMO_Event E
+WHERE E.EventType IN ('SALES_CONFIRMED', 'SALES_CANCELED', 'SALES_SHIPPED')
+    AND NOT EXISTS (
+        SELECT 1
+        FROM SCM_DemandEvent D
+        WHERE D.EventID = E.EventID
+            OR (D.EventType = E.EventType AND D.DocNo = E.DocNo AND D.LineNo = E.LineNo));
+
+SELECT changes() AS ImportCount;
+            ]]>
+        </statement>
+    </commands>
+</mapper>
