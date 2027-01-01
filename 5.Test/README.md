@@ -1,13 +1,13 @@
 # HandStack 테스트
 
-솔루션과 실제 디스크의 `5.Test` 아래를 `1.WebHost`, `2.Modules`로 동일하게 분류합니다. 테스트 프로젝트 이름에는 `HandStack.` 접두어를 사용하지 않습니다. 인증·경로 이탈 거부·SQL 값 바인딩처럼 보안 경계를 지키는 규칙만 회귀 테스트로 유지하며, 호스트 3개와 모듈 5개에 대응하는 .NET 10/xUnit 테스트 프로젝트 8개가 있습니다.
+솔루션과 실제 디스크의 `5.Test` 아래를 `1.WebHost`, `2.Modules`로 동일하게 분류합니다. 테스트 프로젝트 이름에는 `HandStack.` 접두어를 사용하지 않습니다. 인증·경로 이탈 거부·SQL 값 바인딩처럼 보안 경계를 지키는 규칙만 회귀 테스트로 유지하며, 호스트 3개와 모듈 6개에 대응하는 .NET 10/xUnit 테스트 프로젝트 9개가 있습니다.
 
 현재 실행 결과는 [VALIDATION.md](VALIDATION.md)에 기록합니다.
 
 ```text
 5.Test/
 ├─ 1.WebHost/          # Ack.Tests, Agent.Tests, Deploy.Tests
-├─ 2.Modules/         # ApiBridge.Tests, DbClient.Tests, Forwarder.Tests, GraphClient.Tests, Logger.Tests
+├─ 2.Modules/         # ApiBridge.Tests, DbClient.Tests, Forwarder.Tests, GraphClient.Tests, Logger.Tests, Transact.Tests
 ├─ Directory.Build.props
 ├─ Test.ps1
 ├─ README.md
@@ -56,6 +56,7 @@ dotnet test 5.Test/2.Modules/Forwarder.Tests/Forwarder.Tests.csproj
 | `2.Modules/dbclient` | [DbClient.Tests](2.Modules/DbClient.Tests/DbClient.Tests.csproj) | SQL 필터 값 바인딩·미등록 필터 거부, `#{}`·`${}` 치환의 중첩 자리표시자·MySQL 역슬래시 우회 차단, 런타임 데이터 원본 추가의 복호화 반영·만료 없음·복호화 실패 거부, `AllowClientIP` 기본값이 비어 있고 `IsAllowAuthorization`이 공용 판정을 따르는지 |
 | `2.Modules/forwarder` | [Forwarder.Tests](2.Modules/Forwarder.Tests/Forwarder.Tests.csproj) | IP 허용 목록·BearerToken 누락 거부 |
 | `2.Modules/logger` | [Logger.Tests](2.Modules/Logger.Tests/Logger.Tests.csproj) | 로그 SQL 매개변수화·필수 값 검증, 목록 조회 기간 기본값·날짜 형식 보정 |
+| `2.Modules/transact` | [Transact.Tests](2.Modules/Transact.Tests/Transact.Tests.csproj) | 거래·워크플로 컨트롤러의 계약 권한 판정(`Roles`·`Policys`·`TransactionTokens`): 지정한 조건이 맞지 않는 로그인 사용자 거부, 맞는 사용자 허용 |
 
 logger의 내부 규칙은 `Logger.Tests` 어셈블리에만 `InternalsVisibleTo`로 공개합니다. 업무 API의 공개 범위는 바뀌지 않습니다. 임시 파일이 필요한 테스트 클래스는 자체 비공개 `TestDirectory`를 포함하며, 테스트 전용 경로를 확인한 뒤 정리합니다.
 

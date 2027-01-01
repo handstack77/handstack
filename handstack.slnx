@@ -92,6 +92,7 @@
     <Project Path="5.Test/2.Modules/Forwarder.Tests/Forwarder.Tests.csproj" />
     <Project Path="5.Test/2.Modules/GraphClient.Tests/GraphClient.Tests.csproj" />
     <Project Path="5.Test/2.Modules/Logger.Tests/Logger.Tests.csproj" />
+    <Project Path="5.Test/2.Modules/Transact.Tests/Transact.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".dockerignore" />
