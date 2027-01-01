@@ -97,7 +97,7 @@ app.MapGet("/notice", () => Results.Content($$"""
 
 app.MapGet("/notice.css", () => Results.Content("body{font-family:sans-serif;font-size:14px;margin:16px;color:#1f2937}h1{font-size:16px}li{margin-bottom:6px}p{color:#6b7280}", "text/css"));
 
-app.Run();
+await app.RunAsync();
 
 record Capacity(string SiteCode, string SiteName, int WeeklyQty, string Notice);
 record ShipmentRequest(string? RequestNo, string? SiteCode, string? ItemCode, int Qty, int LeadTimeDays);

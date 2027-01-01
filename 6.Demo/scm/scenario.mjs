@@ -57,7 +57,7 @@ export default async function ({ assert, check, call, callFail }) {
         assert.equal(chips.length, 2);
         assert.equal(chips[0].OrderQty, Math.max(50, Math.ceil(chips[0].NetQty * 0.7 / 10) * 10));
         assert.ok(chips.every((line) => line.RequiredDate === board.OrderDate));
-        assert.deepEqual(planLines.map((line) => line.BomLevel), planLines.map((line) => line.BomLevel).sort());
+        assert.ok(planLines.every((line, index) => index === 0 || planLines[index - 1].BomLevel <= line.BomLevel));
     });
 
     await check('작성 중인 계획만 수량을 바꾸고 확정하면 이벤트를 남긴다', async () => {
@@ -163,7 +163,7 @@ export default async function ({ assert, check, call, callFail }) {
     await check('Cypher로 영향 범위, 숨은 공통 거점, 최장 경로를 찾는다', async () => {
         const graph = async (functionID, siteCode = 'T201') => (await query('SCM031', functionID, { SiteCode: siteCode }, ['Grid'], 'G'))[0];
         const impacts = await graph('LG01');
-        assert.deepEqual([...new Set(impacts.map((item) => item.ItemCode))].sort(), ['FG-100', 'FG-200', 'FG-300']);
+        assert.deepEqual(new Set(impacts.map((item) => item.ItemCode)), new Set(['FG-100', 'FG-200', 'FG-300']));
         assert.ok(impacts.some((item) => item.ExposureRate === 30 && item.PathText.includes('세방반도체')));
         assert.ok((await graph('LG05')).some((item) => item.PartnerCode === 'C001'));
         const common = await graph('LG02');

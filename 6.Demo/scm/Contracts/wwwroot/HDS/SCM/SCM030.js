@@ -69,8 +69,8 @@ let $SCM030 = {
 
         btnSave_click() {
             const rows = syn.uicontrols.$opengrid.getGridData('grdSupply');
-            const invalid = rows.find((row) => [row.ShareRate, row.LeadTimeDays].some((value) => Number.isInteger(Number(value)) == false || Number(value) < 0) || Number(row.ShareRate) > 100);
-            if (invalid) {
+            const isInvalid = rows.some((row) => [row.ShareRate, row.LeadTimeDays].some((value) => Number.isInteger(Number(value)) == false || Number(value) < 0) || Number(row.ShareRate) > 100);
+            if (isInvalid) {
                 syn.$w.alert('공급 비율은 0에서 100, 조달 일수는 0 이상의 정수로 입력하세요');
                 return;
             }

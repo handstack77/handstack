@@ -31,6 +31,49 @@ const allocate = (netQty, sources) => {
     });
 };
 
+const findSources = (item, supplies) => item.ItemType == 'RM'
+    ? supplies.filter((supply) => supply.ItemCode == item.ItemCode && supply.Status == 'ACTIVE' && Number(supply.ShareRate) > 0)
+    : [{ SiteCode: 'P001', ShareRate: 100, MinOrderQty: 1, LotSize: 1, LeadTimeDays: item.LeadTimeDays, UnitCost: 0 }];
+
+const createLines = (item, demand, supplies) => {
+    const available = Number(item.OnHand) + Number(item.ScheduledQty) - Number(item.AllocatedQty);
+    const netQty = Math.max(0, demand.qty + Number(item.SafetyStock) - available);
+    if (netQty == 0) {
+        return [];
+    }
+
+    const common = {
+        SupplyType: item.ItemType == 'RM' ? 'BUY' : 'MAKE',
+        ItemCode: item.ItemCode,
+        BomLevel: item.Level,
+        GrossQty: demand.qty,
+        AvailableQty: available,
+        NetQty: netQty,
+        RequiredDate: demand.date
+    };
+    const sources = findSources(item, supplies);
+    if (sources.length == 0) {
+        return [{ ...common, SiteCode: '', OrderQty: netQty, LeadTimeDays: 0, OrderDate: demand.date, UnitCost: 0 }];
+    }
+
+    return allocate(netQty, sources).map((source) => ({
+        ...common,
+        SiteCode: source.SiteCode,
+        OrderQty: source.OrderQty,
+        LeadTimeDays: Number(source.LeadTimeDays),
+        OrderDate: addDays(demand.date, -Number(source.LeadTimeDays)),
+        UnitCost: Number(source.UnitCost)
+    }));
+};
+
+const addChildDemands = (line, boms, demands) => {
+    for (const bom of boms.filter((row) => row.ParentItem == line.ItemCode)) {
+        const child = demands.get(bom.ChildItem);
+        child.qty += line.OrderQty * Number(bom.Qty);
+        child.date = child.date < line.OrderDate ? child.date : line.OrderDate;
+    }
+};
+
 module.exports = {
     GF01: (callback, moduleID, parameters, dataContext) => {
         const requiredDate = $array.getValue(parameters, 'RequiredDate');
@@ -45,35 +88,9 @@ module.exports = {
         const lines = [];
 
         for (const item of items) {
-            const demand = demands.get(item.ItemCode);
-            const available = Number(item.OnHand) + Number(item.ScheduledQty) - Number(item.AllocatedQty);
-            const netQty = Math.max(0, demand.qty + Number(item.SafetyStock) - available);
-            if (netQty == 0) {
-                continue;
-            }
-
-            const common = { ItemCode: item.ItemCode, BomLevel: item.Level, GrossQty: demand.qty, AvailableQty: available, NetQty: netQty, RequiredDate: demand.date };
-            const isMake = item.ItemType != 'RM';
-            const sources = isMake
-                ? [{ SiteCode: 'P001', ShareRate: 100, MinOrderQty: 1, LotSize: 1, LeadTimeDays: item.LeadTimeDays, UnitCost: 0 }]
-                : supplies.filter((supply) => supply.ItemCode == item.ItemCode && supply.Status == 'ACTIVE' && Number(supply.ShareRate) > 0);
-
-            if (sources.length == 0) {
-                lines.push({ ...common, SupplyType: 'BUY', SiteCode: '', OrderQty: netQty, LeadTimeDays: 0, OrderDate: demand.date, UnitCost: 0 });
-                continue;
-            }
-
-            for (const source of allocate(netQty, sources)) {
-                const orderDate = addDays(demand.date, -Number(source.LeadTimeDays));
-                lines.push({ ...common, SupplyType: isMake ? 'MAKE' : 'BUY', SiteCode: source.SiteCode, OrderQty: source.OrderQty, LeadTimeDays: Number(source.LeadTimeDays), OrderDate: orderDate, UnitCost: Number(source.UnitCost) });
-                if (isMake) {
-                    for (const bom of boms.filter((row) => row.ParentItem == item.ItemCode)) {
-                        const child = demands.get(bom.ChildItem);
-                        child.qty += source.OrderQty * Number(bom.Qty);
-                        child.date = child.date < orderDate ? child.date : orderDate;
-                    }
-                }
-            }
+            const itemLines = createLines(item, demands.get(item.ItemCode), supplies);
+            itemLines.forEach((line) => addChildDemands(line, boms, demands));
+            lines.push(...itemLines);
         }
 
         if (lines.length == 0) {
