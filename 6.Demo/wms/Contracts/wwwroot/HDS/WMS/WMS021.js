@@ -72,8 +72,8 @@ let $WMS021 = {
             }
         },
 
-        btnLabel_click() {
-            $wms.makeLabel({ InboundNo: $this.prop.inbound.InboundNo });
+        async btnLabel_click() {
+            await $wms.makeLabel({ InboundNo: $this.prop.inbound.InboundNo });
         },
 
         btnPrint_click() {

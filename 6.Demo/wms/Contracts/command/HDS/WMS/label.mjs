@@ -20,8 +20,8 @@ if (/^[\x20-\x7e]{1,30}$/.test(barcode) === false) {
     process.exit(2);
 }
 
-const escapeXml = (text) => text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
-const values = [...barcode].map((char) => char.charCodeAt(0) - 32);
+const escapeXml = (text) => text.replace(/[<>&"']/g, (char) => `&#${char.codePointAt(0)};`);
+const values = [...barcode].map((char) => char.codePointAt(0) - 32);
 const checksum = values.reduce((sum, value, index) => sum + value * (index + 1), startB) % 103;
 const modules = [startB, ...values, checksum, stop].map((value) => patterns[value]).join('');
 

@@ -75,8 +75,8 @@ let $WMS031 = {
             syn.$w.transactionAction('MW01', { commandType: 'W', endpoint: 'workflow' });
         },
 
-        btnLabel_click() {
-            $wms.makeLabel({ OutboundNo: $this.prop.outbound.OutboundNo });
+        async btnLabel_click() {
+            await $wms.makeLabel({ OutboundNo: $this.prop.outbound.OutboundNo });
         },
 
         btnPrint_click() {
