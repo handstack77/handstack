@@ -6,6 +6,8 @@
 using System.Collections.Concurrent;
 using System.Net;
 
+using SupplierApi;
+
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
     Args = args,
@@ -64,7 +66,7 @@ app.MapPost("/api/shipments", (ShipmentRequest request) =>
         return Results.NotFound(new { error = $"납품 요청을 받을 수 없는 공급사입니다: {request.SiteCode}" });
     }
 
-    if (string.IsNullOrWhiteSpace(request.RequestNo) || request.Qty <= 0 || request.LeadTimeDays < 0)
+    if (request.IsValid == false)
     {
         return Results.BadRequest(new { error = "요청 번호와 1 이상의 수량이 필요합니다" });
     }
@@ -73,7 +75,7 @@ app.MapPost("/api/shipments", (ShipmentRequest request) =>
     {
         var extraDays = (request.Qty - 1) / capacity.WeeklyQty * 7;
         var promisedDate = DateOnly.FromDateTime(DateTime.Now).AddDays(request.LeadTimeDays + extraDays);
-        return new Shipment($"SH-{requestNo}", requestNo, request.SiteCode, request.ItemCode ?? "", request.Qty, promisedDate.ToString("yyyy-MM-dd"),
+        return new Shipment($"SH-{requestNo}", requestNo, capacity.SiteCode, request.ItemCode ?? "", request.Qty, promisedDate.ToString("yyyy-MM-dd"),
             extraDays > 0 ? $"주간 생산량 {capacity.WeeklyQty}개를 넘어 {extraDays}일 더 필요합니다" : "요청한 조달 일수에 맞춰 납품합니다");
     });
     return Results.Ok(shipment);
@@ -99,6 +101,14 @@ app.MapGet("/notice.css", () => Results.Content("body{font-family:sans-serif;fon
 
 await app.RunAsync();
 
-record Capacity(string SiteCode, string SiteName, int WeeklyQty, string Notice);
-record ShipmentRequest(string? RequestNo, string? SiteCode, string? ItemCode, int Qty, int LeadTimeDays);
-record Shipment(string ShipmentNo, string RequestNo, string SiteCode, string ItemCode, int Qty, string PromisedDate, string Comment);
+namespace SupplierApi
+{
+    record Capacity(string SiteCode, string SiteName, int WeeklyQty, string Notice);
+
+    record ShipmentRequest(string? RequestNo, string? SiteCode, string? ItemCode, int Qty, int LeadTimeDays)
+    {
+        public bool IsValid => string.IsNullOrWhiteSpace(RequestNo) == false && Qty > 0 && LeadTimeDays >= 0;
+    }
+
+    record Shipment(string ShipmentNo, string RequestNo, string SiteCode, string ItemCode, int Qty, string PromisedDate, string Comment);
+}
