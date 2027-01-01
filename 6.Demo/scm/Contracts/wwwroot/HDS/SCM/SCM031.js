@@ -1,7 +1,7 @@
 ﻿'use strict';
 let $SCM031 = {
     prop: {
-        probeCount: 0
+        failProbe: null
     },
 
     hook: {
@@ -9,7 +9,10 @@ let $SCM031 = {
             $demo.start('scm', async () => {
                 const showError = syn.$w.serviceClientException;
                 syn.$w.serviceClientException = (...args) => {
-                    if ($this.prop.probeCount == 0) {
+                    if ($this.prop.failProbe) {
+                        $this.prop.failProbe();
+                    }
+                    else {
                         showError(...args);
                     }
                 };
@@ -56,11 +59,15 @@ let $SCM031 = {
         },
 
         probe() {
-            $this.prop.probeCount++;
-            const response = $this.method.graph('GG01').finally(() => {
-                $this.prop.probeCount--;
+            return new Promise((resolve) => {
+                const finish = (state) => {
+                    $this.prop.failProbe = null;
+                    resolve(state);
+                };
+                $this.prop.failProbe = () => finish(null);
+                setTimeout(() => resolve(null), 8000);
+                $this.method.graph('GG01').then(finish);
             });
-            return Promise.race([response, new Promise((resolve) => setTimeout(() => resolve(null), 8000))]);
         },
 
         async connect() {
