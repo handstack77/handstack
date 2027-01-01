@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ACC</project>
+        <transaction>ACC011</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>계정과목 찾기</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="사용 중인 계정과목">
+            <![CDATA[
+SELECT A.AccountCode
+    , A.AccountName
+    , CASE A.AccountType WHEN 'ASSET' THEN '자산' WHEN 'LIABILITY' THEN '부채' WHEN 'EQUITY' THEN '자본' WHEN 'REVENUE' THEN '수익' ELSE '비용' END AS TypeName
+    , A.PartnerYN
+FROM ACC_Account A
+WHERE A.UseYN = 'Y'
+    AND (@Keyword = '' OR A.AccountCode LIKE @Keyword || '%' OR A.AccountName LIKE '%' || @Keyword || '%')
+ORDER BY A.AccountCode;
+            ]]>
+            <param id="@Keyword" type="String" length="50" value="" />
+        </statement>
+    </commands>
+</mapper>

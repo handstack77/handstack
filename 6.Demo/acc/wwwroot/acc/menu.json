@@ -1,0 +1,18 @@
+{
+    "moduleID": "acc",
+    "projectID": "ACC",
+    "title": "회계",
+    "description": "전표, 승인, 마감, 재무제표",
+    "icon": "report-money",
+    "reset": { "transactionID": "ACC000", "functionID": "ZW01" },
+    "screens": [
+        { "screenID": "ACC000", "title": "회계 대시보드" },
+        { "screenID": "ACC010", "title": "계정과목" },
+        { "screenID": "ACC020", "title": "전표·승인" },
+        { "screenID": "ACC021", "title": "전표 등록" },
+        { "screenID": "ACC030", "title": "자동 전표" },
+        { "screenID": "ACC040", "title": "월 마감" },
+        { "screenID": "ACC050", "title": "재무제표" },
+        { "screenID": "ACC060", "title": "수금·지급" }
+    ]
+}
