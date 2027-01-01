@@ -1,3 +1,5 @@
+import { randomBytes } from 'node:crypto';
+
 const baseUrl = process.env.HANDSTACK_URL || 'http://localhost:8421';
 
 const toFields = (row) => Object.entries(row || {}).map(([id, value]) => ({ id, value }));
@@ -9,7 +11,7 @@ export async function execute(projectID, transactionID, functionID, options = {}
     const commandType = options.commandType || 'D';
     const screenID = options.screenID || transactionID;
     const now = new Date();
-    const requestID = ('LD' + 'HDS'.padStart(8, '0') + projectID.padStart(3, '0') + transactionID + functionID + 'W' + Math.random().toString(36).slice(2, 8).padEnd(6, '0') + now.toTimeString().slice(0, 8).replaceAll(':', '')).toUpperCase();
+    const requestID = ('LD' + 'HDS'.padStart(8, '0') + projectID.padStart(3, '0') + transactionID + functionID + 'W' + randomBytes(3).toString('hex') + now.toTimeString().slice(0, 8).replaceAll(':', '')).toUpperCase();
 
     const body = {
         accessToken: options.accessToken || '',
