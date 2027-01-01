@@ -1,0 +1,160 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>출고·피킹 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">WMS &gt; 출고</div>
+                                <h2 class="page-title">출고·피킹</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnSync" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-cloud-download" aria-hidden="true"></i>업무 이벤트 가져오기</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-body">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-12 col-md-6 col-xl-3">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="ddlStatus">상태</label>
+                                                <select id="ddlStatus" class="form-select" syn-datafield="StatusFilter" syn-options="{toSynControl: false, belongID: ['LD01']}">
+                                                    <option value="">전체</option>
+                                                    <option value="READY">할당 대기</option>
+                                                    <option value="ALLOCATED">피킹 중</option>
+                                                    <option value="PICKED">인계 대기</option>
+                                                    <option value="SHIPPED">출고 완료</option>
+                                                    <option value="CANCELED">취소</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-12 col-md-6 col-xl-3">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="txtKeyword">검색어</label>
+                                                <input type="text" id="txtKeyword" class="form-control" maxlength="50" placeholder="출고 번호, 원본 문서, 거래처" syn-datafield="Keyword" syn-options="{editType: 'text', belongID: ['LD01']}">
+                                            </div>
+                                        </div>
+                                        <div class="col text-end">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="txtBaseLogID" syn-datafield="BaseLogID" syn-options="{editType: 'text', belongID: ['MD01']}">
+                            <input type="hidden" id="txtEventCount" syn-datafield="EventCount" syn-options="{editType: 'text', belongID: ['MD01']}">
+                            <input type="hidden" id="txtLateCount" syn-datafield="LateCount" syn-options="{editType: 'text', belongID: ['MD01']}">
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">출고 목록 <span id="lblOutboundCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdOutbound" syn-datafield="Outbound" syn-events="['rowClick']" syn-options="{editable: false, height: '240px', columns: [
+                                        ['OutboundNo', '출고 번호', 150, false, 'text', true, 'center'],
+                                        ['SourceDocNo', '원본 문서', 150, false, 'text', true, 'center'],
+                                        ['DueDate', '출고 기한', 113, false, 'text', true, 'center'],
+                                        ['PartnerName', '거래처', 160, false, 'text', true, 'left'],
+                                        ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                        ['PickProgress', '피킹 진행', 113, false, 'text', true, 'center'],
+                                        ['StatusName', '상태', 100, false, 'text', true, 'center']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divOutboundEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">조회된 출고가 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">조건을 바꾸거나 업무 이벤트를 가져오세요.</p>
+                                </div>
+                            </div>
+                            <input type="hidden" id="txtOutboundNo" syn-datafield="OutboundNo" syn-options="{editType: 'text', belongID: ['LD02', 'UW01', 'UD02', 'UD03']}">
+                            <input type="hidden" id="txtPickSeq" syn-datafield="PickSeq" syn-options="{editType: 'text', belongID: ['UD02']}">
+                            <div class="row row-cards mt-0">
+                                <div class="col-12 col-xl-5">
+                                    <div class="card ">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">출고 품목 <span id="lblOutboundNo" class="text-secondary ms-2">출고를 선택하세요</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdLine" syn-datafield="Line" syn-options="{editable: false, height: '200px', columns: [
+                                                ['LineNo', '순번', 74, false, 'text', true, 'center'],
+                                                ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 150, false, 'text', true, 'left'],
+                                                ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                                ['Available', '가용 재고', 113, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnCancel" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-x" aria-hidden="true"></i>출고 취소</button>
+                                                <button type="button" id="btnAllocate" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-list-check" aria-hidden="true"></i>재고 할당</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-7">
+                                    <div class="card ">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">피킹 지시</h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdPick" syn-datafield="Pick" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '200px', columns: [
+                                                ['PickSeq', '순서', 74, false, 'text', true, 'center'],
+                                                ['LocationCode', '로케이션', 113, false, 'text', true, 'center'],
+                                                ['LotNo', '로트 번호', 150, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 150, false, 'text', true, 'left'],
+                                                ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                                ['StatusName', '상태', 74, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div class="card-body">
+                                            <div id="divNextPick" class="mb-2 text-secondary">재고를 할당하면 피킹할 위치를 안내합니다.</div>
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="txtScanLotNo">로트 스캔</label>
+                                                <input type="text" id="txtScanLotNo" class="form-control" maxlength="20" placeholder="바코드를 스캔하거나 로트 번호를 입력하고 Enter" syn-datafield="ScanLotNo" syn-events="['keydown']" syn-options="{editType: 'text', belongID: ['UD02']}">
+                                                <button type="button" id="btnPick" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-check" aria-hidden="true"></i>피킹 확인</button>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnHandover" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-truck-delivery" aria-hidden="true"></i>출고 인계로 이동</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

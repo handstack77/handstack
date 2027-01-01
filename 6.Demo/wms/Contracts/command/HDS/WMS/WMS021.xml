@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS021</transaction>
+        <use>Y</use>
+        <timeout>10</timeout>
+        <maxOutputBytes>262144</maxOutputBytes>
+        <desc>로트 라벨</desc>
+    </header>
+    <commands>
+        <command id="GC01" seq="0" use="Y" timeout="10" desc="Code 128 바코드 라벨을 SVG로 출력">
+            <executable>node</executable>
+            <arguments>label.mjs {#Barcode} {#Title} {#Detail}</arguments>
+            <workingDirectory>../contracts/command/HDS/WMS</workingDirectory>
+            <successExitCodes>0</successExitCodes>
+            <param id="@Barcode" type="String" length="30" value="NULL" required="Y" />
+            <param id="@Title" type="String" length="100" value="" />
+            <param id="@Detail" type="String" length="100" value="" />
+        </command>
+    </commands>
+</mapper>

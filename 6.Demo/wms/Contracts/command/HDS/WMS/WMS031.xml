@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS031</transaction>
+        <use>Y</use>
+        <timeout>10</timeout>
+        <maxOutputBytes>262144</maxOutputBytes>
+        <desc>출고 라벨과 운송 예약</desc>
+    </header>
+    <commands>
+        <command id="GC01" seq="0" use="Y" timeout="10" desc="Code 128 바코드 라벨을 SVG로 출력">
+            <executable>node</executable>
+            <arguments>label.mjs {#Barcode} {#Title} {#Detail}</arguments>
+            <workingDirectory>../contracts/command/HDS/WMS</workingDirectory>
+            <successExitCodes>0</successExitCodes>
+            <param id="@Barcode" type="String" length="30" value="NULL" required="Y" />
+            <param id="@Title" type="String" length="100" value="" />
+            <param id="@Detail" type="String" length="100" value="" />
+        </command>
+    </commands>
+    <requests>
+        <request id="MC01" seq="0" use="Y" timeout="5" desc="운송사 예약 API. 같은 출고 번호로 다시 호출해도 예약은 하나">
+            <method>POST</method>
+            <url>http://localhost:8499/bookings</url>
+            <headers>
+                <header id="Accept">application/json</header>
+                <header id="Idempotency-Key">{@OutboundNo}</header>
+            </headers>
+            <body type="raw" contentType="application/json">{"orderNo":{#OutboundNo},"partnerName":{#PartnerName},"receiverName":{#ReceiverName},"qty":{@TotalQty}}</body>
+            <param id="@OutboundNo" type="String" length="20" value="NULL" required="Y" />
+            <param id="@PartnerName" type="String" length="100" value="" />
+            <param id="@ReceiverName" type="String" length="50" value="" />
+            <param id="@TotalQty" type="Int32" length="-1" value="0" />
+        </request>
+    </requests>
+</mapper>

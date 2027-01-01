@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS000</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>WMS 대시보드와 표본 데이터 초기화</desc>
+    </header>
+    <commands>
+        <statement id="GD00" seq="0" use="Y" timeout="0" desc="WMS 테이블 준비 여부">
+            <![CDATA[
+SELECT CASE WHEN COUNT(*) = 12 THEN 'Y' ELSE 'N' END AS ReadyYN
+FROM sqlite_master
+WHERE type = 'table'
+    AND name IN ('WMS_Location', 'WMS_Lot', 'WMS_Stock', 'WMS_StockMove', 'WMS_Inbound', 'WMS_Outbound', 'WMS_OutboundLine', 'WMS_Pick', 'WMS_Shipment', 'WMS_Replenish', 'WMS_EventLog', 'WMS_JobLog');
+            ]]>
+        </statement>
+
+        <statement id="ZD01" seq="0" use="Y" timeout="0" desc="WMS 테이블, 뷰, 트리거와 표본 데이터 생성">
+            <![CDATA[
+DROP VIEW IF EXISTS WMS_LocationUsage;
+DROP TABLE IF EXISTS WMS_JobLog;
+DROP TABLE IF EXISTS WMS_EventLog;
+DROP TABLE IF EXISTS WMS_Replenish;
+DROP TABLE IF EXISTS WMS_Shipment;
+DROP TABLE IF EXISTS WMS_Pick;
+DROP TABLE IF EXISTS WMS_OutboundLine;
+DROP TABLE IF EXISTS WMS_Outbound;
+DROP TABLE IF EXISTS WMS_Inbound;
+DROP TABLE IF EXISTS WMS_StockMove;
+DROP TABLE IF EXISTS WMS_Stock;
+DROP TABLE IF EXISTS WMS_Lot;
+DROP TABLE IF EXISTS WMS_Location;
+
+DELETE FROM DMO_DocNo WHERE DocType IN ('IB', 'OB', 'LT', 'MV');
+DELETE FROM DMO_Event WHERE SourceModule = 'WMS';
+
+CREATE TABLE WMS_Location (
+    LocationCode TEXT PRIMARY KEY,
+    WarehouseCode TEXT NOT NULL,
+    Zone TEXT NOT NULL,
+    LocationType TEXT NOT NULL CHECK (LocationType IN ('DOCK', 'STORAGE', 'STAGE')),
+    Capacity INTEGER NOT NULL CHECK (Capacity > 0),
+    PickOrder INTEGER NOT NULL,
+    UseYN TEXT NOT NULL DEFAULT 'Y' CHECK (UseYN IN ('Y', 'N'))
+);
+
+CREATE TABLE WMS_Lot (
+    LotNo TEXT PRIMARY KEY,
+    ItemCode TEXT NOT NULL,
+    ReceivedDate TEXT NOT NULL,
+    SourceDocNo TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE WMS_Stock (
+    LocationCode TEXT NOT NULL REFERENCES WMS_Location (LocationCode),
+    LotNo TEXT NOT NULL REFERENCES WMS_Lot (LotNo),
+    ItemCode TEXT NOT NULL,
+    OnHand INTEGER NOT NULL DEFAULT 0 CHECK (OnHand >= 0),
+    Reserved INTEGER NOT NULL DEFAULT 0 CHECK (Reserved BETWEEN 0 AND OnHand),
+    PRIMARY KEY (LocationCode, LotNo)
+);
+
+CREATE TABLE WMS_StockMove (
+    MoveID INTEGER PRIMARY KEY AUTOINCREMENT,
+    MoveType TEXT NOT NULL CHECK (MoveType IN ('OPEN', 'RECV', 'PUT', 'MOVE', 'PICK', 'SHIP', 'RETURN', 'ADJ')),
+    DocNo TEXT NOT NULL DEFAULT '',
+    ItemCode TEXT NOT NULL,
+    LotNo TEXT NOT NULL,
+    FromLocation TEXT NOT NULL DEFAULT '',
+    ToLocation TEXT NOT NULL DEFAULT '',
+    Qty INTEGER NOT NULL CONSTRAINT "수량은 1 이상이어야 합니다" CHECK (Qty > 0),
+    Remark TEXT NOT NULL DEFAULT '',
+    MovedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT "보내는 로케이션과 받는 로케이션이 같습니다" CHECK (FromLocation <> ToLocation)
+);
+
+CREATE TABLE WMS_Inbound (
+    InboundNo TEXT PRIMARY KEY,
+    SourceType TEXT NOT NULL CHECK (SourceType IN ('PURCHASE', 'PRODUCTION')),
+    SourceDocNo TEXT NOT NULL,
+    SourceLineNo INTEGER NOT NULL,
+    PartnerCode TEXT NOT NULL DEFAULT '',
+    ItemCode TEXT NOT NULL,
+    WarehouseCode TEXT NOT NULL,
+    ExpectedDate TEXT NOT NULL,
+    ExpectedQty INTEGER NOT NULL CHECK (ExpectedQty > 0),
+    ReceivedQty INTEGER NOT NULL DEFAULT 0,
+    PutawayQty INTEGER NOT NULL DEFAULT 0,
+    Status TEXT NOT NULL DEFAULT 'EXPECTED' CHECK (Status IN ('EXPECTED', 'RECEIVED', 'STORED')),
+    LotNo TEXT NOT NULL DEFAULT '',
+    InspectRemark TEXT NOT NULL DEFAULT '',
+    ReceivedAt TEXT,
+    PhotoKey TEXT NOT NULL DEFAULT (lower(hex(randomblob(8)))),
+    UNIQUE (SourceDocNo, SourceLineNo),
+    CONSTRAINT "검수 수량은 1 이상, 예정 수량 이하로 입력하세요" CHECK (Status = 'EXPECTED' OR ReceivedQty BETWEEN 1 AND ExpectedQty),
+    CONSTRAINT "검수 수량이 예정 수량과 다르면 사유를 입력하세요" CHECK (Status = 'EXPECTED' OR ReceivedQty = ExpectedQty OR InspectRemark <> ''),
+    CONSTRAINT "적치 수량이 검수 수량을 넘습니다" CHECK (PutawayQty <= ReceivedQty)
+);
+
+CREATE TABLE WMS_Outbound (
+    OutboundNo TEXT PRIMARY KEY,
+    SourceDocNo TEXT NOT NULL UNIQUE,
+    PartnerCode TEXT NOT NULL,
+    DueDate TEXT NOT NULL,
+    Status TEXT NOT NULL DEFAULT 'READY' CHECK (Status IN ('READY', 'ALLOCATED', 'PICKED', 'SHIPPED', 'CANCELED')),
+    CreatedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE WMS_OutboundLine (
+    OutboundNo TEXT NOT NULL REFERENCES WMS_Outbound (OutboundNo),
+    LineNo INTEGER NOT NULL,
+    ItemCode TEXT NOT NULL,
+    Qty INTEGER NOT NULL CHECK (Qty > 0),
+    PRIMARY KEY (OutboundNo, LineNo)
+);
+
+CREATE TABLE WMS_Pick (
+    OutboundNo TEXT NOT NULL REFERENCES WMS_Outbound (OutboundNo),
+    PickSeq INTEGER NOT NULL,
+    LineNo INTEGER NOT NULL,
+    ItemCode TEXT NOT NULL,
+    LotNo TEXT NOT NULL,
+    LocationCode TEXT NOT NULL,
+    StageLocation TEXT NOT NULL,
+    Qty INTEGER NOT NULL CHECK (Qty > 0),
+    Status TEXT NOT NULL DEFAULT 'WAIT' CHECK (Status IN ('WAIT', 'PICKED', 'CANCELED', 'RETURNED')),
+    PickedAt TEXT,
+    PRIMARY KEY (OutboundNo, PickSeq)
+);
+
+CREATE TABLE WMS_Shipment (
+    OutboundNo TEXT PRIMARY KEY REFERENCES WMS_Outbound (OutboundNo),
+    ReceiverName TEXT NOT NULL CONSTRAINT "인수자 이름을 입력하세요" CHECK (ReceiverName <> ''),
+    VehicleNo TEXT NOT NULL DEFAULT '',
+    SignatureImage TEXT NOT NULL,
+    ShippedAt TEXT NOT NULL,
+    CarrierName TEXT NOT NULL DEFAULT '',
+    TrackingNo TEXT NOT NULL DEFAULT '',
+    BookedAt TEXT,
+    CONSTRAINT "인수자 서명이 필요합니다" CHECK (SignatureImage LIKE 'data:image/png;base64,_%'),
+    CONSTRAINT "서명 이미지가 너무 큽니다" CHECK (length(SignatureImage) <= 300000)
+);
+
+CREATE TABLE WMS_Replenish (
+    ItemCode TEXT PRIMARY KEY,
+    AvailableQty INTEGER NOT NULL,
+    SafetyStock INTEGER NOT NULL,
+    UpdatedAt TEXT NOT NULL
+);
+
+CREATE TABLE WMS_EventLog (
+    LogID INTEGER PRIMARY KEY AUTOINCREMENT,
+    EventID INTEGER NOT NULL UNIQUE,
+    EventType TEXT NOT NULL,
+    DocNo TEXT NOT NULL,
+    Result TEXT NOT NULL,
+    ProcessedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE TABLE WMS_JobLog (
+    LogID INTEGER PRIMARY KEY AUTOINCREMENT,
+    JobType TEXT NOT NULL CHECK (JobType IN ('AFTER', 'FALLBACK')),
+    DocNo TEXT NOT NULL,
+    QueryID TEXT NOT NULL,
+    GlobalID TEXT NOT NULL,
+    Message TEXT NOT NULL,
+    CreatedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
+CREATE INDEX IX_WMS_Stock_Item ON WMS_Stock (ItemCode, LotNo);
+CREATE INDEX IX_WMS_StockMove_Lot ON WMS_StockMove (LotNo, MoveID);
+CREATE INDEX IX_WMS_Outbound_Status ON WMS_Outbound (Status, DueDate);
+
+CREATE VIEW WMS_LocationUsage AS
+SELECT L.LocationCode
+    , L.WarehouseCode
+    , L.Zone
+    , L.LocationType
+    , L.Capacity
+    , L.PickOrder
+    , L.UseYN
+    , COALESCE(SUM(S.OnHand), 0) AS OnHand
+    , L.Capacity - COALESCE(SUM(S.OnHand), 0) AS FreeQty
+FROM WMS_Location L
+    LEFT OUTER JOIN WMS_Stock S ON S.LocationCode = L.LocationCode
+GROUP BY L.LocationCode, L.WarehouseCode, L.Zone, L.LocationType, L.Capacity, L.PickOrder, L.UseYN;
+
+CREATE TRIGGER TRG_WMS_StockMove_Check BEFORE INSERT ON WMS_StockMove
+BEGIN
+    SELECT RAISE(ABORT, '보내는 로케이션의 재고가 부족하거나 피킹에 예약되어 있습니다')
+    WHERE NEW.FromLocation <> ''
+        AND NOT EXISTS (
+            SELECT 1
+            FROM WMS_Stock S
+            WHERE S.LocationCode = NEW.FromLocation
+                AND S.LotNo = NEW.LotNo
+                AND NEW.Qty <= CASE NEW.MoveType WHEN 'PICK' THEN S.Reserved ELSE S.OnHand - S.Reserved END);
+
+    SELECT RAISE(ABORT, '받는 로케이션이 없거나 사용이 중지되었습니다')
+    WHERE NEW.ToLocation <> ''
+        AND NOT EXISTS (SELECT 1 FROM WMS_Location L WHERE L.LocationCode = NEW.ToLocation AND L.UseYN = 'Y');
+
+    SELECT RAISE(ABORT, '다른 창고의 로케이션으로는 옮길 수 없습니다')
+    WHERE NEW.FromLocation <> ''
+        AND NEW.ToLocation <> ''
+        AND (SELECT L.WarehouseCode FROM WMS_Location L WHERE L.LocationCode = NEW.FromLocation) <> (SELECT L.WarehouseCode FROM WMS_Location L WHERE L.LocationCode = NEW.ToLocation);
+
+    SELECT RAISE(ABORT, '받는 로케이션의 남은 용량이 부족합니다')
+    WHERE NEW.ToLocation <> ''
+        AND (SELECT U.FreeQty FROM WMS_LocationUsage U WHERE U.LocationCode = NEW.ToLocation) < NEW.Qty;
+END;
+
+CREATE TRIGGER TRG_WMS_StockMove_Apply AFTER INSERT ON WMS_StockMove
+BEGIN
+    UPDATE WMS_Stock
+    SET Reserved = Reserved - CASE NEW.MoveType WHEN 'PICK' THEN NEW.Qty ELSE 0 END
+        , OnHand = OnHand - NEW.Qty
+    WHERE LocationCode = NEW.FromLocation
+        AND LotNo = NEW.LotNo;
+
+    DELETE FROM WMS_Stock
+    WHERE LocationCode = NEW.FromLocation
+        AND LotNo = NEW.LotNo
+        AND OnHand = 0;
+
+    INSERT INTO WMS_Stock (LocationCode, LotNo, ItemCode)
+    SELECT NEW.ToLocation, NEW.LotNo, NEW.ItemCode
+    WHERE NEW.ToLocation <> ''
+        AND NOT EXISTS (SELECT 1 FROM WMS_Stock S WHERE S.LocationCode = NEW.ToLocation AND S.LotNo = NEW.LotNo);
+
+    UPDATE WMS_Stock
+    SET OnHand = OnHand + NEW.Qty
+    WHERE LocationCode = NEW.ToLocation
+        AND LotNo = NEW.LotNo;
+END;
+
+CREATE TRIGGER TRG_WMS_StockMove_Update BEFORE UPDATE ON WMS_StockMove
+BEGIN
+    SELECT RAISE(ABORT, '재고 이동 기록은 수정할 수 없습니다. 실사 조정으로 바로잡으세요');
+END;
+
+CREATE TRIGGER TRG_WMS_StockMove_Delete BEFORE DELETE ON WMS_StockMove
+BEGIN
+    SELECT RAISE(ABORT, '재고 이동 기록은 삭제할 수 없습니다. 실사 조정으로 바로잡으세요');
+END;
+
+CREATE TRIGGER TRG_WMS_Inbound_Status BEFORE UPDATE OF Status ON WMS_Inbound
+WHEN NOT (
+    (OLD.Status = 'EXPECTED' AND NEW.Status = 'RECEIVED')
+    OR (OLD.Status = 'RECEIVED' AND NEW.Status IN ('RECEIVED', 'STORED'))
+)
+BEGIN
+    SELECT RAISE(ABORT, '현재 상태에서는 요청한 처리를 할 수 없습니다. 입고를 다시 조회하세요');
+END;
+
+CREATE TRIGGER TRG_WMS_Inbound_Received BEFORE UPDATE OF ReceivedQty ON WMS_Inbound
+WHEN OLD.Status <> 'EXPECTED'
+BEGIN
+    SELECT RAISE(ABORT, '이미 검수한 입고입니다. 입고를 다시 조회하세요');
+END;
+
+CREATE TRIGGER TRG_WMS_Pick_Reserve AFTER INSERT ON WMS_Pick
+BEGIN
+    SELECT RAISE(ABORT, '다른 출고가 먼저 예약한 재고입니다. 다시 할당하세요')
+    WHERE NOT EXISTS (SELECT 1 FROM WMS_Stock S WHERE S.LocationCode = NEW.LocationCode AND S.LotNo = NEW.LotNo AND S.OnHand - S.Reserved >= NEW.Qty);
+
+    UPDATE WMS_Stock
+    SET Reserved = Reserved + NEW.Qty
+    WHERE LocationCode = NEW.LocationCode
+        AND LotNo = NEW.LotNo;
+END;
+
+CREATE TRIGGER TRG_WMS_Pick_Release AFTER UPDATE OF Status ON WMS_Pick
+WHEN OLD.Status = 'WAIT' AND NEW.Status = 'CANCELED'
+BEGIN
+    UPDATE WMS_Stock
+    SET Reserved = Reserved - NEW.Qty
+    WHERE LocationCode = NEW.LocationCode
+        AND LotNo = NEW.LotNo;
+END;
+
+CREATE TRIGGER TRG_WMS_Outbound_Status BEFORE UPDATE OF Status ON WMS_Outbound
+BEGIN
+    SELECT RAISE(ABORT, '현재 상태에서는 요청한 처리를 할 수 없습니다. 출고를 다시 조회하세요')
+    WHERE NOT (
+        (OLD.Status = 'READY' AND NEW.Status IN ('ALLOCATED', 'CANCELED'))
+        OR (OLD.Status = 'ALLOCATED' AND NEW.Status IN ('PICKED', 'CANCELED'))
+        OR (OLD.Status = 'PICKED' AND NEW.Status IN ('SHIPPED', 'CANCELED')));
+
+    SELECT RAISE(ABORT, '재고가 부족해 할당할 수 없습니다')
+    WHERE NEW.Status = 'ALLOCATED'
+        AND (SELECT SUM(L.Qty) FROM WMS_OutboundLine L WHERE L.OutboundNo = NEW.OutboundNo) <> COALESCE((SELECT SUM(P.Qty) FROM WMS_Pick P WHERE P.OutboundNo = NEW.OutboundNo), 0);
+
+    SELECT RAISE(ABORT, '아직 피킹하지 않은 지시가 있습니다')
+    WHERE NEW.Status IN ('PICKED', 'SHIPPED')
+        AND EXISTS (SELECT 1 FROM WMS_Pick P WHERE P.OutboundNo = NEW.OutboundNo AND P.Status <> 'PICKED');
+END;
+
+CREATE TRIGGER TRG_WMS_Outbound_Cancel AFTER UPDATE OF Status ON WMS_Outbound
+WHEN NEW.Status = 'CANCELED'
+BEGIN
+    INSERT INTO WMS_StockMove (MoveType, DocNo, ItemCode, LotNo, FromLocation, ToLocation, Qty, Remark)
+    SELECT 'RETURN', P.OutboundNo, P.ItemCode, P.LotNo, P.StageLocation, L.WarehouseCode || '-DOCK', P.Qty, '출고 취소'
+    FROM WMS_Pick P
+        INNER JOIN WMS_Location L ON L.LocationCode = P.StageLocation
+    WHERE P.OutboundNo = NEW.OutboundNo
+        AND P.Status = 'PICKED';
+
+    UPDATE WMS_Pick
+    SET Status = CASE Status WHEN 'PICKED' THEN 'RETURNED' ELSE 'CANCELED' END
+    WHERE OutboundNo = NEW.OutboundNo;
+END;
+
+INSERT INTO WMS_Location (LocationCode, WarehouseCode, Zone, LocationType, Capacity, PickOrder) VALUES
+    ('W01-DOCK', 'W01', '입고장', 'DOCK', 100000, 0),
+    ('W01-STAGE', 'W01', '출고장', 'STAGE', 100000, 0),
+    ('A-01-01', 'W01', 'A', 'STORAGE', 100, 10),
+    ('A-01-02', 'W01', 'A', 'STORAGE', 100, 20),
+    ('A-01-03', 'W01', 'A', 'STORAGE', 100, 30),
+    ('A-01-04', 'W01', 'A', 'STORAGE', 100, 40),
+    ('A-02-01', 'W01', 'A', 'STORAGE', 100, 50),
+    ('A-02-02', 'W01', 'A', 'STORAGE', 100, 60),
+    ('A-02-03', 'W01', 'A', 'STORAGE', 100, 70),
+    ('A-02-04', 'W01', 'A', 'STORAGE', 100, 80),
+    ('W02-DOCK', 'W02', '입고장', 'DOCK', 100000, 0),
+    ('W02-STAGE', 'W02', '출고장', 'STAGE', 100000, 0),
+    ('B-01-01', 'W02', 'B', 'STORAGE', 300, 10),
+    ('B-01-02', 'W02', 'B', 'STORAGE', 300, 20),
+    ('B-01-03', 'W02', 'B', 'STORAGE', 300, 30),
+    ('B-02-01', 'W02', 'B', 'STORAGE', 300, 40),
+    ('B-02-02', 'W02', 'B', 'STORAGE', 300, 50),
+    ('B-02-03', 'W02', 'B', 'STORAGE', 300, 60);
+
+INSERT INTO WMS_Lot (LotNo, ItemCode, ReceivedDate, SourceDocNo)
+SELECT 'LT' || strftime('%Y%m%d', 'now', 'localtime', '-' || D.DaysAgo || ' day') || '-' || D.Seq, D.ItemCode, date('now', 'localtime', '-' || D.DaysAgo || ' day'), '기초 재고'
+FROM (
+    SELECT 40 AS DaysAgo, '001' AS Seq, 'FG-100' AS ItemCode
+    UNION ALL SELECT 20, '001', 'FG-100'
+    UNION ALL SELECT 30, '001', 'FG-200'
+    UNION ALL SELECT 10, '001', 'FG-200'
+    UNION ALL SELECT 25, '001', 'FG-300'
+    UNION ALL SELECT 35, '001', 'SF-110'
+    UNION ALL SELECT 35, '002', 'RM-010'
+    UNION ALL SELECT 28, '001', 'RM-020'
+    UNION ALL SELECT 28, '002', 'RM-030'
+    UNION ALL SELECT 28, '003', 'RM-040'
+) D;
+
+INSERT INTO WMS_StockMove (MoveType, DocNo, ItemCode, LotNo, ToLocation, Qty, Remark, MovedAt)
+SELECT 'OPEN', '', T.ItemCode, T.LotNo, D.LocationCode, D.Qty, '기초 재고', T.ReceivedDate || ' 09:00:00'
+FROM (
+    SELECT 'FG-100' AS ItemCode, 40 AS DaysAgo, 'A-01-03' AS LocationCode, 30 AS Qty
+    UNION ALL SELECT 'FG-100', 20, 'A-01-01', 90
+    UNION ALL SELECT 'FG-200', 30, 'A-01-02', 60
+    UNION ALL SELECT 'FG-200', 10, 'A-01-04', 40
+    UNION ALL SELECT 'FG-300', 25, 'A-02-01', 24
+    UNION ALL SELECT 'SF-110', 35, 'B-02-01', 90
+    UNION ALL SELECT 'RM-010', 35, 'B-01-01', 180
+    UNION ALL SELECT 'RM-020', 28, 'B-01-02', 240
+    UNION ALL SELECT 'RM-030', 28, 'B-01-03', 90
+    UNION ALL SELECT 'RM-040', 28, 'B-02-02', 280
+) D
+    INNER JOIN WMS_Lot T ON T.ItemCode = D.ItemCode AND T.ReceivedDate = date('now', 'localtime', '-' || D.DaysAgo || ' day');
+
+INSERT INTO WMS_Inbound (InboundNo, SourceType, SourceDocNo, SourceLineNo, PartnerCode, ItemCode, WarehouseCode, ExpectedDate, ExpectedQty)
+SELECT 'IB' || strftime('%Y%m%d', 'now', 'localtime') || '-' || D.Seq, D.SourceType, D.SourceDocNo, 1, D.PartnerCode, D.ItemCode, D.WarehouseCode, date('now', 'localtime'), D.Qty
+FROM (
+    SELECT '001' AS Seq, 'PURCHASE' AS SourceType, 'SMP-PO-001' AS SourceDocNo, 'V002' AS PartnerCode, 'RM-030' AS ItemCode, 'W02' AS WarehouseCode, 320 AS Qty
+    UNION ALL SELECT '002', 'PRODUCTION', 'SMP-WO-001', '', 'FG-300', 'W01', 30
+    UNION ALL SELECT '003', 'PURCHASE', 'SMP-PO-002', 'V001', 'RM-010', 'W02', 200
+) D;
+
+INSERT INTO WMS_Outbound (OutboundNo, SourceDocNo, PartnerCode, DueDate)
+SELECT 'OB' || strftime('%Y%m%d', 'now', 'localtime') || '-' || D.Seq, D.SourceDocNo, D.PartnerCode, date('now', 'localtime', '+' || D.DueDays || ' day')
+FROM (
+    SELECT '001' AS Seq, 'SMP-SO-001' AS SourceDocNo, 'C001' AS PartnerCode, 0 AS DueDays
+    UNION ALL SELECT '002', 'SMP-SO-002', 'C002', 1
+    UNION ALL SELECT '003', 'SMP-SO-003', 'C003', 2
+) D;
+
+INSERT INTO WMS_OutboundLine (OutboundNo, LineNo, ItemCode, Qty)
+SELECT O.OutboundNo, D.LineNo, D.ItemCode, D.Qty
+FROM (
+    SELECT 'SMP-SO-001' AS SourceDocNo, 1 AS LineNo, 'FG-200' AS ItemCode, 15 AS Qty
+    UNION ALL SELECT 'SMP-SO-002', 1, 'FG-100', 50
+    UNION ALL SELECT 'SMP-SO-002', 2, 'FG-300', 8
+    UNION ALL SELECT 'SMP-SO-003', 1, 'FG-300', 60
+) D
+    INNER JOIN WMS_Outbound O ON O.SourceDocNo = D.SourceDocNo;
+
+INSERT INTO WMS_Pick (OutboundNo, PickSeq, LineNo, ItemCode, LotNo, LocationCode, StageLocation, Qty)
+SELECT O.OutboundNo, 1, 1, S.ItemCode, S.LotNo, S.LocationCode, 'W01-STAGE', 15
+FROM WMS_Outbound O
+    INNER JOIN WMS_Stock S ON S.LocationCode = 'A-01-02'
+WHERE O.SourceDocNo = 'SMP-SO-001';
+
+UPDATE WMS_Outbound SET Status = 'ALLOCATED' WHERE SourceDocNo = 'SMP-SO-001';
+
+INSERT INTO WMS_StockMove (MoveType, DocNo, ItemCode, LotNo, FromLocation, ToLocation, Qty)
+SELECT 'PICK', P.OutboundNo, P.ItemCode, P.LotNo, P.LocationCode, P.StageLocation, P.Qty
+FROM WMS_Pick P;
+
+UPDATE WMS_Pick SET Status = 'PICKED', PickedAt = datetime('now', 'localtime');
+
+UPDATE WMS_Outbound SET Status = 'PICKED' WHERE SourceDocNo = 'SMP-SO-001';
+
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq) VALUES
+    ('IB', strftime('%Y%m%d', 'now', 'localtime'), 3),
+    ('OB', strftime('%Y%m%d', 'now', 'localtime'), 3);
+
+INSERT INTO WMS_Replenish (ItemCode, AvailableQty, SafetyStock, UpdatedAt)
+SELECT I.ItemCode, COALESCE(SUM(S.OnHand - S.Reserved), 0), I.SafetyStock, datetime('now', 'localtime')
+FROM DMO_Item I
+    LEFT OUTER JOIN WMS_Stock S ON S.ItemCode = I.ItemCode AND S.LocationCode IN (SELECT L.LocationCode FROM WMS_Location L WHERE L.LocationType = 'STORAGE')
+WHERE I.UseYN = 'Y'
+GROUP BY I.ItemCode, I.SafetyStock
+HAVING COALESCE(SUM(S.OnHand - S.Reserved), 0) < I.SafetyStock;
+            ]]>
+        </statement>
+
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="작업 건수, 구역별 사용률, 처리할 출고, 보충이 필요한 품목">
+            <![CDATA[
+SELECT (SELECT COUNT(*) FROM WMS_Inbound WHERE Status = 'EXPECTED') AS InspectCount
+    , (SELECT COUNT(*) FROM WMS_Inbound WHERE Status = 'RECEIVED') AS PutawayCount
+    , (SELECT COUNT(*) FROM WMS_Outbound WHERE Status IN ('READY', 'ALLOCATED')) AS PickCount
+    , (SELECT COUNT(*) FROM WMS_Outbound WHERE Status = 'PICKED') AS HandoverCount
+    , (SELECT COUNT(*) FROM DMO_Event E WHERE E.EventType IN ('PURCHASE_RECEIVED', 'PRODUCTION_COMPLETED', 'SALES_CONFIRMED', 'SALES_CANCELED') AND NOT EXISTS (SELECT 1 FROM WMS_EventLog L WHERE L.EventID = E.EventID)) AS EventCount;
+
+SELECT W.WarehouseName
+    , U.Zone
+    , COUNT(*) AS LocationCount
+    , SUM(CASE WHEN U.OnHand = 0 THEN 1 ELSE 0 END) AS EmptyCount
+    , SUM(U.OnHand) AS OnHand
+    , SUM(U.Capacity) AS Capacity
+    , SUM(U.OnHand) * 100 / SUM(U.Capacity) AS UsageRate
+FROM WMS_LocationUsage U
+    INNER JOIN DMO_Warehouse W ON W.WarehouseCode = U.WarehouseCode
+WHERE U.LocationType = 'STORAGE'
+GROUP BY W.WarehouseName, U.Zone
+ORDER BY U.Zone;
+
+SELECT O.OutboundNo
+    , O.DueDate
+    , P.PartnerName
+    , O.Status
+    , CASE O.Status WHEN 'READY' THEN '할당 대기' WHEN 'ALLOCATED' THEN '피킹 중' ELSE '인계 대기' END AS StatusName
+    , SUM(L.Qty) AS Qty
+FROM WMS_Outbound O
+    INNER JOIN WMS_OutboundLine L ON L.OutboundNo = O.OutboundNo
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = O.PartnerCode
+WHERE O.Status IN ('READY', 'ALLOCATED', 'PICKED')
+GROUP BY O.OutboundNo, O.DueDate, P.PartnerName, O.Status
+ORDER BY O.DueDate, O.OutboundNo;
+
+SELECT R.ItemCode
+    , I.ItemName
+    , R.AvailableQty
+    , R.SafetyStock
+    , R.SafetyStock - R.AvailableQty AS ShortageQty
+    , R.UpdatedAt
+FROM WMS_Replenish R
+    INNER JOIN DMO_Item I ON I.ItemCode = R.ItemCode
+ORDER BY ShortageQty DESC;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

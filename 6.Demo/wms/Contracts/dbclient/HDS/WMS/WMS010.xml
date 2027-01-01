@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS010</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>로케이션별 재고, 이동, 실사 조정</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="로케이션과 로트별 재고. 검색 조건이 있을 때만 조건절을 붙임">
+            <![CDATA[
+SELECT U.LocationCode
+    , U.WarehouseCode
+    , W.WarehouseName
+    , U.Zone
+    , COALESCE(S.ItemCode, '') AS ItemCode
+    , COALESCE(I.ItemName, '') AS ItemName
+    , COALESCE(S.LotNo, '') AS LotNo
+    , COALESCE(T.ReceivedDate, '') AS ReceivedDate
+    , COALESCE(S.OnHand, 0) AS OnHand
+    , COALESCE(S.Reserved, 0) AS Reserved
+    , COALESCE(S.OnHand - S.Reserved, 0) AS Available
+    , CASE U.LocationType WHEN 'STORAGE' THEN U.FreeQty END AS FreeQty
+FROM WMS_LocationUsage U
+    INNER JOIN DMO_Warehouse W ON W.WarehouseCode = U.WarehouseCode
+    LEFT OUTER JOIN WMS_Stock S ON S.LocationCode = U.LocationCode
+    LEFT OUTER JOIN WMS_Lot T ON T.LotNo = S.LotNo
+    LEFT OUTER JOIN DMO_Item I ON I.ItemCode = S.ItemCode
+WHERE U.UseYN = 'Y'
+            ]]>
+            <if test="(WarehouseCode != '')">
+                <![CDATA[
+    AND U.WarehouseCode = @WarehouseCode
+                ]]>
+            </if>
+            <if test="(EmptyYN != 'Y')">
+                <![CDATA[
+    AND S.LotNo IS NOT NULL
+                ]]>
+            </if>
+            <if test="(Keyword != '')">
+                <![CDATA[
+    AND (U.LocationCode LIKE '%' || @Keyword || '%' OR S.LotNo LIKE '%' || @Keyword || '%' OR S.ItemCode LIKE '%' || @Keyword || '%' OR I.ItemName LIKE '%' || @Keyword || '%')
+                ]]>
+            </if>
+            <![CDATA[
+ORDER BY U.WarehouseCode, U.PickOrder, U.LocationCode, S.LotNo;
+            ]]>
+            <param id="@WarehouseCode" type="String" length="3" value="" />
+            <param id="@EmptyYN" type="String" length="1" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="로트 이동 이력">
+            <![CDATA[
+SELECT M.MoveID
+    , M.MovedAt
+    , CASE M.MoveType WHEN 'OPEN' THEN '기초' WHEN 'RECV' THEN '입고' WHEN 'PUT' THEN '적치' WHEN 'MOVE' THEN '이동' WHEN 'PICK' THEN '피킹' WHEN 'SHIP' THEN '출고' WHEN 'RETURN' THEN '반환' ELSE '조정' END AS MoveTypeName
+    , M.DocNo
+    , M.FromLocation
+    , M.ToLocation
+    , M.Qty
+    , M.Remark
+FROM WMS_StockMove M
+WHERE M.LotNo = @LotNo
+ORDER BY M.MoveID DESC;
+            ]]>
+            <param id="@LotNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="이동 번호 채번">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+VALUES ('MV', strftime('%Y%m%d', 'now', 'localtime'), 1)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+SELECT 'MV' || N.DocDate || '-' || printf('%03d', N.LastSeq) AS MoveNo
+FROM DMO_DocNo N
+WHERE N.DocType = 'MV'
+    AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime');
+            ]]>
+            <param id="@MoveNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="1" use="Y" timeout="0" desc="채번한 번호로 이동 기록과 이동 이벤트 등록">
+            <![CDATA[
+INSERT INTO WMS_StockMove (MoveType, DocNo, ItemCode, LotNo, FromLocation, ToLocation, Qty, Remark)
+SELECT 'MOVE', @MoveNo, T.ItemCode, T.LotNo, @LocationCode, @ToLocation, @MoveQty, @Remark
+FROM WMS_Lot T
+WHERE T.LotNo = @LotNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, ItemCode, Qty)
+SELECT 'STOCK_MOVED', 'WMS', M.DocNo, 1, date('now', 'localtime'), M.ItemCode, M.Qty
+FROM WMS_StockMove M
+WHERE M.DocNo = @MoveNo;
+
+SELECT M.DocNo AS MoveNo, M.ToLocation, M.Qty
+FROM WMS_StockMove M
+WHERE M.DocNo = @MoveNo;
+            ]]>
+            <param id="@MoveNo" type="String" length="20" value="" />
+            <param id="@LotNo" type="String" length="20" value="" />
+            <param id="@LocationCode" type="String" length="20" value="" />
+            <param id="@ToLocation" type="String" length="20" value="" />
+            <param id="@MoveQty" type="Int64" length="-1" value="0" />
+            <param id="@Remark" type="String" length="200" value="" />
+        </statement>
+
+        <statement id="MD02" seq="0" use="Y" timeout="0" desc="실사 수량과 현재고의 차이만 조정 기록으로 등록">
+            <![CDATA[
+INSERT INTO WMS_StockMove (MoveType, ItemCode, LotNo, FromLocation, ToLocation, Qty, Remark)
+SELECT 'ADJ'
+    , S.ItemCode
+    , S.LotNo
+    , CASE WHEN @CountedQty < S.OnHand THEN S.LocationCode ELSE '' END
+    , CASE WHEN @CountedQty > S.OnHand THEN S.LocationCode ELSE '' END
+    , ABS(@CountedQty - S.OnHand)
+    , @Remark
+FROM WMS_Stock S
+WHERE S.LocationCode = @LocationCode
+    AND S.LotNo = @LotNo
+    AND S.OnHand <> @CountedQty;
+
+SELECT @LocationCode AS LocationCode
+    , COALESCE((SELECT S.OnHand FROM WMS_Stock S WHERE S.LocationCode = @LocationCode AND S.LotNo = @LotNo), 0) AS CountedQty;
+            ]]>
+            <param id="@LocationCode" type="String" length="20" value="" />
+            <param id="@LotNo" type="String" length="20" value="" />
+            <param id="@CountedQty" type="Int64" length="-1" value="0" />
+            <param id="@Remark" type="String" length="200" value="" />
+        </statement>
+    </commands>
+</mapper>

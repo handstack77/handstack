@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>검수·적치 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">WMS &gt; 입고</div>
+                                <h2 class="page-title">검수·적치</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnList" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-list" aria-hidden="true"></i>목록</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards">
+                                <div class="col-12 col-xl-7">
+                                    <div class="card ">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">입고 정보 <span id="lblStatus" class="badge bg-blue-lt ms-2">-</span></h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row mb-2 align-items-center">
+                                                <label class="col-2 col-form-label" for="txtInboundNo">입고 번호</label>
+                                                <div class="col-4"><input type="text" id="txtInboundNo" class="form-control" readonly placeholder="목록에서 입고를 선택하세요"></div>
+                                                <label class="col-2 col-form-label px-2" for="txtPartnerName">공급사</label>
+                                                <div class="col-4"><input type="text" id="txtPartnerName" class="form-control" readonly></div>
+                                            </div>
+                                            <div class="row mb-2 align-items-center">
+                                                <label class="col-2 col-form-label" for="txtItemName">품목</label>
+                                                <div class="col-4"><input type="text" id="txtItemName" class="form-control" readonly></div>
+                                                <label class="col-2 col-form-label px-2" for="txtLotNo">로트 번호</label>
+                                                <div class="col-4"><input type="text" id="txtLotNo" class="form-control" readonly placeholder="검수하면 자동으로 매깁니다"></div>
+                                            </div>
+                                            <div class="row mb-2 align-items-center">
+                                                <label class="col-2 col-form-label" for="txtExpectedQty">예정 수량</label>
+                                                <div class="col-4"><input type="text" id="txtExpectedQty" class="form-control" readonly></div>
+                                                <label class="col-2 col-form-label px-2 required" for="txtReceivedQty">검수 수량</label>
+                                                <div class="col-4"><input type="number" id="txtReceivedQty" class="form-control" min="1" step="1"></div>
+                                            </div>
+                                            <div class="row align-items-center">
+                                                <label class="col-2 col-form-label" for="txtInspectRemark">차이 사유</label>
+                                                <div class="col-10"><input type="text" id="txtInspectRemark" class="form-control" maxlength="200" placeholder="예정 수량과 다르면 입력하세요"></div>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnInspect" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-clipboard-check" aria-hidden="true"></i>검수 완료</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card mt-3">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">검수 사진</h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <syn_filedropzone id="fdzPhoto" syn-events="['uploadSuccess', 'uploadError', 'fileRejected']" syn-options="{repositoryID: 'WMSLM01', height: '160px', placeholder: '사진이나 PDF를 끌어다 놓거나 눌러서 선택하세요', controlText: '검수 사진'}"></syn_filedropzone>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-5">
+                                    <div class="card ">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">적치 <span id="lblRemain" class="text-secondary ms-2">남은 수량 0</span></h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row align-items-center">
+                                                <label class="col-2 col-form-label required" for="txtToLocation">로케이션</label>
+                                                <div class="col-4"><div class="input-group"><input type="text" id="txtToLocation" class="form-control" maxlength="20" placeholder="로케이션 코드"><button type="button" id="btnFindLocation" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>찾기</button></div></div>
+                                                <label class="col-2 col-form-label px-2 required" for="txtPutQty">수량</label>
+                                                <div class="col-4"><input type="number" id="txtPutQty" class="form-control" min="1" step="1"></div>
+                                            </div>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdPutaway" syn-datafield="Putaway" syn-options="{editable: false, height: '160px', columns: [
+                                                ['MovedAt', '적치 일시', 160, false, 'text', true, 'center'],
+                                                ['ToLocation', '로케이션', 120, false, 'text', true, 'center'],
+                                                ['Qty', '수량', 90, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnPutaway" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-stack-push" aria-hidden="true"></i>적치</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card mt-3">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">로트 라벨</h3>        <div class="card-actions">
+                                                <div class="btn-list">
+                                                    <button type="button" id="btnLabel" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-barcode" aria-hidden="true"></i>라벨 만들기</button>
+                                                    <button type="button" id="btnPrint" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-printer" aria-hidden="true"></i>인쇄</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <div id="divLabel" class="text-center hidden">
+                                                <img id="imgLabel" alt="바코드 라벨" class="img-fluid">
+                                            </div>
+                                            <div id="divLabelHint" class="text-secondary">라벨 만들기를 누르면 서버에서 바코드 라벨을 만듭니다.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/wms/js/wms.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>
