@@ -68,8 +68,7 @@ function formatTime(date) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function buildSchedule(operations, equipments, ruleID, now) {
-    const freeTimes = new Map(equipments.map((equipment) => [equipment.EquipmentCode, now]));
+function groupOrders(operations, freeTimes, now) {
     const orders = new Map();
     for (const operation of operations) {
         operation.minutes = operation.SetupMinutes + Math.ceil(operation.InputQty * operation.CycleSeconds / 60);
@@ -86,42 +85,63 @@ function buildSchedule(operations, equipments, ruleID, now) {
         orders.set(operation.WorkOrderNo, order);
     }
 
-    const schedule = [];
-    const summaries = [];
-    for (const order of [...orders.values()].sort((a, b) => RULES[ruleID].compare(a, b) || a.WorkOrderNo.localeCompare(b.WorkOrderNo))) {
-        const assigned = [];
-        let ready = now;
-        let missingProcess = null;
-        for (const operation of order.operations) {
-            if (operation.Status === 'RUN') {
-                ready = operation.end;
-                continue;
-            }
+    return [...orders.values()];
+}
 
-            const candidates = equipments
-                .filter((equipment) => equipment.ProcessCode === operation.ProcessCode && equipment.Status !== 'ALARM')
-                .map((equipment) => {
-                    const previous = assigned.filter((item) => item.EquipmentCode === equipment.EquipmentCode).at(-1);
-                    const free = previous ? previous.end : freeTimes.get(equipment.EquipmentCode);
-                    const start = toWorkTime(new Date(Math.max(ready, free)));
-                    return { EquipmentCode: equipment.EquipmentCode, start, end: addWorkMinutes(start, operation.minutes) };
-                })
-                .sort((a, b) => a.end - b.end || a.EquipmentCode.localeCompare(b.EquipmentCode));
-            if (candidates.length === 0) {
-                missingProcess = operation.ProcessName;
-                break;
-            }
+function findFastest(operation, equipments, freeTimes, ready) {
+    const candidates = equipments
+        .filter((equipment) => equipment.ProcessCode === operation.ProcessCode && equipment.Status !== 'ALARM')
+        .map((equipment) => {
+            const start = toWorkTime(new Date(Math.max(ready, freeTimes.get(equipment.EquipmentCode))));
+            return { EquipmentCode: equipment.EquipmentCode, start, end: addWorkMinutes(start, operation.minutes) };
+        });
+    candidates.sort((a, b) => a.end - b.end || a.EquipmentCode.localeCompare(b.EquipmentCode));
+    return candidates[0];
+}
 
-            assigned.push({ ...candidates[0], operation });
-            ready = candidates[0].end;
-        }
-
-        if (missingProcess !== null) {
-            summaries.push({ WorkOrderNo: order.WorkOrderNo, ItemName: order.ItemName, DueDate: order.DueDate, FinishAt: '', LateYN: 'Y', Message: `${missingProcess} 공정에 사용할 설비가 없습니다` });
+function assignOrder(order, equipments, orderFreeTimes, now) {
+    const assigned = [];
+    let ready = now;
+    for (const operation of order.operations) {
+        if (operation.Status === 'RUN') {
+            ready = operation.end;
             continue;
         }
 
-        for (const item of assigned) {
+        const fastest = findFastest(operation, equipments, orderFreeTimes, ready);
+        if (!fastest) {
+            return { assigned: [], missingProcess: operation.ProcessName };
+        }
+
+        assigned.push({ ...fastest, operation });
+        orderFreeTimes.set(fastest.EquipmentCode, fastest.end);
+        ready = fastest.end;
+    }
+
+    return { assigned, finishAt: formatTime(ready) };
+}
+
+function summarize(order, result) {
+    const summary = { WorkOrderNo: order.WorkOrderNo, ItemName: order.ItemName, DueDate: order.DueDate };
+    if (result.missingProcess) {
+        return { ...summary, FinishAt: '', LateYN: 'Y', Message: `${result.missingProcess} 공정에 사용할 설비가 없습니다` };
+    }
+
+    const isLate = result.finishAt.slice(0, 10) > order.DueDate;
+    return { ...summary, FinishAt: result.finishAt, LateYN: isLate ? 'Y' : 'N', Message: isLate ? '납기 지연 예상' : '납기 이내' };
+}
+
+function buildSchedule(operations, equipments, ruleID, now) {
+    const freeTimes = new Map(equipments.map((equipment) => [equipment.EquipmentCode, now]));
+    const orders = groupOrders(operations, freeTimes, now);
+    orders.sort((a, b) => RULES[ruleID].compare(a, b) || a.WorkOrderNo.localeCompare(b.WorkOrderNo));
+
+    const schedule = [];
+    const summaries = [];
+    for (const order of orders) {
+        const result = assignOrder(order, equipments, new Map(freeTimes), now);
+        summaries.push(summarize(order, result));
+        for (const item of result.assigned) {
             freeTimes.set(item.EquipmentCode, item.end);
             schedule.push({
                 WorkOrderNo: order.WorkOrderNo,
@@ -134,10 +154,6 @@ function buildSchedule(operations, equipments, ruleID, now) {
                 Minutes: item.operation.minutes
             });
         }
-
-        const finishAt = formatTime(ready);
-        const isLate = finishAt.slice(0, 10) > order.DueDate;
-        summaries.push({ WorkOrderNo: order.WorkOrderNo, ItemName: order.ItemName, DueDate: order.DueDate, FinishAt: finishAt, LateYN: isLate ? 'Y' : 'N', Message: isLate ? '납기 지연 예상' : '납기 이내' });
     }
 
     schedule.sort((a, b) => a.EquipmentCode.localeCompare(b.EquipmentCode) || a.PlanStart.localeCompare(b.PlanStart));
