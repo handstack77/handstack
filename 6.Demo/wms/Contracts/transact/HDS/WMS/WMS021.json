@@ -1,0 +1,243 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "WMS",
+    "TransactionID": "WMS021",
+    "Comment": "입고 검수와 적치",
+    "Services": [
+        {
+            "ServiceID": "GD01",
+            "Comment": "입고 기본 정보와 적치 이력 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form",
+                    "ValidateRules": [
+                        "HasProperty([FormData0], 'InboundNo') == true|입고를 찾을 수 없습니다. 목록에서 다시 선택하세요"
+                    ]
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD01",
+            "Comment": "검수 수량으로 로트를 만들고 입고장 재고 등록",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD02",
+            "Comment": "입고장에서 보관 로케이션으로 적치",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form",
+                    "ValidateRules": [
+                        "GetProperty([FormData0], 'LocationYN') == 'Y'|보관 로케이션을 선택하세요"
+                    ]
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD02",
+            "Comment": "라벨에 인쇄할 로트 정보 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GC01",
+            "Comment": "command 모듈로 라벨 프로그램 실행",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "C",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Dynamic"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GW01",
+            "Comment": "서버에서 조회한 값으로 라벨 프로그램을 실행해 바코드 라벨 생성",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "data",
+                    "CommandType": "D",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS021",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "Assertions": [
+                        {
+                            "Assert": "NotEmpty",
+                            "Collection": {
+                                "Source": "Step",
+                                "FieldID": "Barcode"
+                            },
+                            "Message": "검수를 마친 입고만 라벨을 만들 수 있습니다"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "label",
+                    "CommandType": "C",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS021",
+                    "ServiceID": "GC01",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "data",
+                            "SourceFieldID": "Barcode",
+                            "TargetFieldID": "Barcode",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "data",
+                            "SourceFieldID": "Title",
+                            "TargetFieldID": "Title",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "data",
+                            "SourceFieldID": "Detail",
+                            "TargetFieldID": "Detail",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        }
+                    ],
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": 0
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "FormData0.ExitCode"
+                            },
+                            "Message": "라벨을 만들지 못했습니다. ack를 실행한 계정의 PATH에 node가 있는지 확인하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

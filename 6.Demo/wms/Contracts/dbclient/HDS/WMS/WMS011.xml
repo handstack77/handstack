@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS011</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>로케이션 찾기 팝업</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="같은 품목이 있는 곳, 빈 곳, 나머지 순서로 적치 위치 추천">
+            <![CDATA[
+SELECT U.LocationCode
+    , U.Zone
+    , U.Capacity
+    , U.OnHand
+    , U.FreeQty
+    , CASE WHEN EXISTS (SELECT 1 FROM WMS_Stock S WHERE S.LocationCode = U.LocationCode AND S.ItemCode = @ItemCode) THEN '같은 품목' WHEN U.OnHand = 0 THEN '빈 로케이션' ELSE '다른 품목' END AS Reason
+FROM WMS_LocationUsage U
+WHERE U.WarehouseCode = @WarehouseCode
+    AND U.LocationType = 'STORAGE'
+    AND U.UseYN = 'Y'
+    AND U.FreeQty > 0
+ORDER BY CASE WHEN U.FreeQty >= @Qty THEN 0 ELSE 1 END
+    , CASE Reason WHEN '같은 품목' THEN 0 WHEN '빈 로케이션' THEN 1 ELSE 2 END
+    , U.PickOrder;
+            ]]>
+            <param id="@WarehouseCode" type="String" length="3" value="" />
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@Qty" type="Int64" length="-1" value="0" />
+        </statement>
+    </commands>
+</mapper>

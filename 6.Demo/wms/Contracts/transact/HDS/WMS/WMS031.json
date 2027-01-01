@@ -1,0 +1,432 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "WMS",
+    "TransactionID": "WMS031",
+    "Comment": "서명을 받는 출고 인계와 운송 예약",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "인계 대기와 최근 인계한 출고 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD01",
+            "Comment": "인계 정보와 실은 품목 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form",
+                    "ValidateRules": [
+                        "HasProperty([FormData0], 'OutboundNo') == true|출고를 찾을 수 없습니다. 목록에서 다시 선택하세요"
+                    ]
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD01",
+            "Comment": "서명과 출고 기록 저장. 앞뒤 거래는 SQL 계약의 before, after, fallback에 선언",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD02",
+            "Comment": "운송 예약과 라벨에 쓸 인계 정보 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "MC01",
+            "Comment": "command 모듈로 운송사 예약 API 호출",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "C",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Dynamic"
+                }
+            ]
+        },
+        {
+            "ServiceID": "MD01",
+            "Comment": "운송사 응답에서 송장 번호 저장",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "MW01",
+            "Comment": "운송 예약 워크플로: 점검, 운송사 호출, 송장 저장, 결과 확인",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS031",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ShippedYN"
+                            },
+                            "Message": "인계를 마친 출고만 운송을 예약할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": ""
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "TrackingNo"
+                            },
+                            "Message": "이미 운송을 예약했습니다"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "book",
+                    "CommandType": "C",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS031",
+                    "ServiceID": "MC01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "check",
+                            "SourceFieldID": "ReceiverName",
+                            "TargetFieldID": "ReceiverName",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "check",
+                            "SourceFieldID": "PartnerName",
+                            "TargetFieldID": "PartnerName",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "check",
+                            "SourceFieldID": "TotalQty",
+                            "TargetFieldID": "TotalQty",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        }
+                    ],
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": 200
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "FormData0.StatusCode"
+                            },
+                            "Message": "운송사 시스템에 연결하지 못했습니다. 6.Demo/wms/carrier-server.mjs를 실행한 뒤 다시 예약하세요"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "save",
+                    "CommandType": "D",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS031",
+                    "ServiceID": "MD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "book",
+                            "SourceFieldID": "FormData0.ResponseContent",
+                            "TargetFieldID": "ResponseContent",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        }
+                    ]
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS031",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "NotEmpty",
+                            "Collection": {
+                                "Source": "Step",
+                                "FieldID": "TrackingNo"
+                            },
+                            "Message": "송장 번호를 저장하지 못했습니다. 다시 예약하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GC01",
+            "Comment": "command 모듈로 라벨 프로그램 실행",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "C",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Dynamic"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GW01",
+            "Comment": "서버에서 조회한 값으로 라벨 프로그램을 실행해 바코드 라벨 생성",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "data",
+                    "CommandType": "D",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS031",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "Assertions": [
+                        {
+                            "Assert": "NotEmpty",
+                            "Collection": {
+                                "Source": "Step",
+                                "FieldID": "Barcode"
+                            },
+                            "Message": "출고를 찾을 수 없습니다"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "label",
+                    "CommandType": "C",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS031",
+                    "ServiceID": "GC01",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "data",
+                            "SourceFieldID": "Barcode",
+                            "TargetFieldID": "Barcode",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "data",
+                            "SourceFieldID": "Title",
+                            "TargetFieldID": "Title",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        },
+                        {
+                            "SourceStepID": "data",
+                            "SourceFieldID": "Detail",
+                            "TargetFieldID": "Detail",
+                            "TargetInputIndex": 0,
+                            "Required": true
+                        }
+                    ],
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": 0
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "FormData0.ExitCode"
+                            },
+                            "Message": "라벨을 만들지 못했습니다. ack를 실행한 계정의 PATH에 node가 있는지 확인하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

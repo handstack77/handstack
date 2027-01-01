@@ -1,0 +1,17 @@
+{
+    "moduleID": "wms",
+    "projectID": "WMS",
+    "title": "WMS",
+    "description": "입고, 로케이션, 피킹, 출고",
+    "icon": "building-warehouse",
+    "reset": { "transactionID": "WMS000", "functionID": "ZW01" },
+    "screens": [
+        { "screenID": "WMS000", "title": "WMS 대시보드" },
+        { "screenID": "WMS010", "title": "로케이션·재고" },
+        { "screenID": "WMS020", "title": "입고" },
+        { "screenID": "WMS021", "title": "검수·적치" },
+        { "screenID": "WMS030", "title": "출고·피킹" },
+        { "screenID": "WMS031", "title": "출고 인계" },
+        { "screenID": "WMS040", "title": "작업 기록" }
+    ]
+}

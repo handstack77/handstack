@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS031</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>서명을 받는 출고 인계와 운송 예약</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="인계 대기와 최근 인계한 출고">
+            <![CDATA[
+SELECT O.OutboundNo
+    , COALESCE(P.PartnerName, O.PartnerCode) AS PartnerName
+    , O.DueDate
+    , O.Status
+    , CASE O.Status WHEN 'PICKED' THEN '인계 대기' ELSE '출고 완료' END AS StatusName
+    , COALESCE(H.ReceiverName, '') AS ReceiverName
+    , COALESCE(H.ShippedAt, '') AS ShippedAt
+    , COALESCE(H.TrackingNo, '') AS TrackingNo
+FROM WMS_Outbound O
+    LEFT OUTER JOIN WMS_Shipment H ON H.OutboundNo = O.OutboundNo
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = O.PartnerCode
+WHERE O.Status IN ('PICKED', 'SHIPPED')
+ORDER BY CASE O.Status WHEN 'PICKED' THEN 0 ELSE 1 END, O.DueDate, O.OutboundNo
+LIMIT 100;
+            ]]>
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="인계 정보와 실은 품목">
+            <![CDATA[
+SELECT O.OutboundNo
+    , O.Status
+    , COALESCE(P.PartnerName, O.PartnerCode) AS PartnerName
+    , COALESCE(H.ReceiverName, '') AS ReceiverName
+    , COALESCE(H.VehicleNo, '') AS VehicleNo
+    , COALESCE(H.SignatureImage, '') AS SignatureImage
+    , COALESCE(H.CarrierName, '') AS CarrierName
+    , COALESCE(H.TrackingNo, '') AS TrackingNo
+FROM WMS_Outbound O
+    LEFT OUTER JOIN WMS_Shipment H ON H.OutboundNo = O.OutboundNo
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = O.PartnerCode
+WHERE O.OutboundNo = @OutboundNo;
+
+SELECT K.ItemCode
+    , I.ItemName
+    , K.LotNo
+    , K.Qty
+FROM WMS_Pick K
+    INNER JOIN DMO_Item I ON I.ItemCode = K.ItemCode
+WHERE K.OutboundNo = @OutboundNo
+ORDER BY K.PickSeq;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" before="HDS|WMS|WMS040|GD01" after="HDS|WMS|WMS040|MD01" fallback="HDS|WMS|WMS040|MD02" desc="앞 점검을 통과하면 서명, 출고 기록, 상태, 이벤트를 한 트랜잭션으로 저장">
+            <![CDATA[
+INSERT INTO WMS_Shipment (OutboundNo, ReceiverName, VehicleNo, SignatureImage, ShippedAt)
+SELECT O.OutboundNo, @ReceiverName, @VehicleNo, @SignatureImage, datetime('now', 'localtime')
+FROM WMS_Outbound O
+WHERE O.OutboundNo = @OutboundNo;
+
+INSERT INTO WMS_StockMove (MoveType, DocNo, ItemCode, LotNo, FromLocation, Qty)
+SELECT 'SHIP', K.OutboundNo, K.ItemCode, K.LotNo, K.StageLocation, K.Qty
+FROM WMS_Pick K
+WHERE K.OutboundNo = @OutboundNo
+    AND K.Status = 'PICKED'
+ORDER BY K.PickSeq;
+
+UPDATE WMS_Outbound
+SET Status = 'SHIPPED'
+WHERE OutboundNo = @OutboundNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty)
+SELECT 'STOCK_MOVED', 'WMS', O.OutboundNo, L.LineNo, date('now', 'localtime'), O.PartnerCode, L.ItemCode, L.Qty
+FROM WMS_Outbound O
+    INNER JOIN WMS_OutboundLine L ON L.OutboundNo = O.OutboundNo
+WHERE O.OutboundNo = @OutboundNo;
+
+SELECT O.OutboundNo, O.Status
+FROM WMS_Outbound O
+WHERE O.OutboundNo = @OutboundNo;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+            <param id="@ReceiverName" type="String" length="50" value="" />
+            <param id="@VehicleNo" type="String" length="20" value="" />
+            <param id="@SignatureImage" type="String" length="-1" value="" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="운송 예약과 라벨에 쓸 인계 정보. 인계 전이어도 한 행을 반환">
+            <![CDATA[
+SELECT @OutboundNo AS OutboundNo
+    , CASE WHEN H.OutboundNo IS NULL THEN 'N' ELSE 'Y' END AS ShippedYN
+    , COALESCE(H.CarrierName, '') AS CarrierName
+    , COALESCE(H.TrackingNo, '') AS TrackingNo
+    , COALESCE(H.ReceiverName, '') AS ReceiverName
+    , COALESCE(P.PartnerName, '') AS PartnerName
+    , COALESCE((SELECT SUM(L.Qty) FROM WMS_OutboundLine L WHERE L.OutboundNo = O.OutboundNo), 0) AS TotalQty
+    , COALESCE(NULLIF(H.TrackingNo, ''), O.OutboundNo, '') AS Barcode
+    , COALESCE(P.PartnerName, '') || ' 귀중' AS Title
+    , '출고 ' || COALESCE(O.OutboundNo, '') || ' / ' || COALESCE((SELECT SUM(L.Qty) FROM WMS_OutboundLine L WHERE L.OutboundNo = O.OutboundNo), 0) || ' EA' AS Detail
+FROM (SELECT 1) B
+    LEFT OUTER JOIN WMS_Outbound O ON O.OutboundNo = @OutboundNo
+    LEFT OUTER JOIN WMS_Shipment H ON H.OutboundNo = O.OutboundNo
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = O.PartnerCode;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="운송사 응답 JSON에서 송장 번호를 꺼내 저장">
+            <![CDATA[
+UPDATE WMS_Shipment
+SET CarrierName = json_extract(@ResponseContent, '$.carrierName')
+    , TrackingNo = json_extract(@ResponseContent, '$.trackingNo')
+    , BookedAt = datetime('now', 'localtime')
+WHERE OutboundNo = @OutboundNo
+    AND TrackingNo = '';
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+            <param id="@ResponseContent" type="String" length="-1" value="" />
+        </statement>
+    </commands>
+</mapper>

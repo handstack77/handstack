@@ -7,7 +7,7 @@ HandStack 모듈을 실제 업무 흐름으로 보여 주는 예제입니다. �
 | [`demo`](demo) | `DMO` | 시작 화면, 공통 기준정보, 품목 찾기 | 제공 |
 | [`erp`](erp/README.md) | `ERP` | 수주, 출하, 재고, 구매 | 제공 |
 | [`mes`](mes/README.md) | `MES` | 작업지시, 설비, 생산 실적 | 제공 |
-| `wms` | `WMS` | 입고, 로케이션, 피킹, 출고 | 예정 |
+| [`wms`](wms/README.md) | `WMS` | 입고, 로케이션, 피킹, 출고 | 제공 |
 | [`scm`](scm/README.md) | `SCM` | 공급망, 조달, 수요 계획 | 제공 |
 | [`acc`](acc/README.md) | `ACC` | 전표, 승인, 마감, 재무제표 | 제공 |
 | `bia` | `BIA` | 지표, 분석, 보고서 | 예정 |

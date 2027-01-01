@@ -108,6 +108,7 @@
     <Project Path="6.Demo/acc/acc.csproj" />
     <Project Path="6.Demo/mes/mes.csproj" />
     <Project Path="6.Demo/scm/scm.csproj" />
+    <Project Path="6.Demo/wms/wms.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".dockerignore" />
