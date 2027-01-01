@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>로케이션 찾기 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1200!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">공통 &gt; 로케이션 찾기</div>
+                                <h2 class="page-title">로케이션 찾기</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnConfirm" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-check" aria-hidden="true"></i>선택</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1200!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <input type="hidden" id="txtWarehouseCode" syn-datafield="WarehouseCode" syn-options="{editType: 'text', belongID: ['LD01']}">
+                            <input type="hidden" id="txtItemCode" syn-datafield="ItemCode" syn-options="{editType: 'text', belongID: ['LD01']}">
+                            <input type="hidden" id="txtQty" syn-datafield="Qty" syn-options="{editType: 'text', belongID: ['LD01']}">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">적치할 수 있는 로케이션 <span id="lblLocationCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdLocation" syn-datafield="Location" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '330px', columns: [
+                                        ['LocationCode', '로케이션', 120, false, 'text', true, 'center'],
+                                        ['Zone', '구역', 74, false, 'text', true, 'center'],
+                                        ['OnHand', '현재고', 90, false, 'number', true, 'right'],
+                                        ['FreeQty', '남은 용량', 113, false, 'number', true, 'right'],
+                                        ['Reason', '추천 근거', 130, false, 'text', true, 'left']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divLocationEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">남은 로케이션이 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">재고를 옮기거나 출고한 뒤 다시 찾으세요.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

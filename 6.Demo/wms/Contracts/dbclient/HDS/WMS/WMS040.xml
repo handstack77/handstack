@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS040</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>출고 인계의 앞뒤 거래와 작업 기록</desc>
+    </header>
+    <commands>
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="before 대상. 피킹 상태와 아직 반영하지 않은 수주 취소 확인">
+            <![CDATA[
+SELECT O.OutboundNo
+    , O.Status
+    , CASE WHEN EXISTS (
+        SELECT 1
+        FROM DMO_Event E
+        WHERE E.EventType = 'SALES_CANCELED'
+            AND E.DocNo = O.SourceDocNo) THEN 'Y' ELSE 'N' END AS CanceledYN
+FROM WMS_Outbound O
+WHERE O.OutboundNo = @OutboundNo;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="after 대상. 기록을 먼저 쓰고 안전재고 미달 품목을 다시 계산">
+            <![CDATA[
+INSERT INTO WMS_JobLog (JobType, DocNo, QueryID, GlobalID, Message)
+VALUES ('AFTER', @OutboundNo, @QueryID, @GlobalID, '출고 뒤 보충 필요 품목을 다시 계산했습니다');
+
+DELETE FROM WMS_Replenish;
+
+INSERT INTO WMS_Replenish (ItemCode, AvailableQty, SafetyStock, UpdatedAt)
+SELECT I.ItemCode, COALESCE(SUM(S.OnHand - S.Reserved), 0), I.SafetyStock, datetime('now', 'localtime')
+FROM DMO_Item I
+    LEFT OUTER JOIN WMS_Stock S ON S.ItemCode = I.ItemCode AND S.LocationCode IN (SELECT L.LocationCode FROM WMS_Location L WHERE L.LocationType = 'STORAGE')
+WHERE I.UseYN = 'Y'
+GROUP BY I.ItemCode, I.SafetyStock
+HAVING COALESCE(SUM(S.OnHand - S.Reserved), 0) < I.SafetyStock;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+            <param id="@QueryID" type="String" length="100" value="" />
+            <param id="@GlobalID" type="String" length="100" value="" />
+        </statement>
+
+        <statement id="MD02" seq="0" use="Y" timeout="0" desc="fallback 대상. 되돌린 출고의 실패 사실을 별도 트랜잭션으로 기록">
+            <![CDATA[
+INSERT INTO WMS_JobLog (JobType, DocNo, QueryID, GlobalID, Message)
+VALUES ('FALLBACK', @OutboundNo, @QueryID, @GlobalID, '출고 인계를 저장하지 못해 되돌렸습니다. 인수자 ' || CASE @ReceiverName WHEN '' THEN '미입력' ELSE @ReceiverName END);
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+            <param id="@ReceiverName" type="String" length="50" value="" />
+            <param id="@QueryID" type="String" length="100" value="" />
+            <param id="@GlobalID" type="String" length="100" value="" />
+        </statement>
+
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="최근 작업 기록">
+            <![CDATA[
+SELECT J.LogID
+    , J.CreatedAt
+    , J.JobType
+    , CASE J.JobType WHEN 'AFTER' THEN '후속 작업' ELSE '실패 기록' END AS JobTypeName
+    , J.DocNo
+    , J.Message
+    , J.QueryID
+    , J.GlobalID
+FROM WMS_JobLog J
+WHERE (@JobType = '' OR J.JobType = @JobType)
+ORDER BY J.LogID DESC
+LIMIT 200;
+            ]]>
+            <param id="@JobType" type="String" length="10" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="다른 데모에서 받은 이벤트의 처리 결과">
+            <![CDATA[
+SELECT L.LogID
+    , L.ProcessedAt
+    , L.EventType
+    , L.DocNo
+    , L.Result
+FROM WMS_EventLog L
+ORDER BY L.LogID DESC
+LIMIT 200;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

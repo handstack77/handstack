@@ -1548,6 +1548,23 @@ namespace transact.Extensions
             }
         }
 
+        private static string ToResultJson(string? commandType, object? resultJson)
+        {
+            var json = resultJson == null ? "[]" : resultJson.ToString().ToStringSafe();
+            if (commandType != "C")
+            {
+                return json;
+            }
+
+            var commandResults = JArray.Parse(json);
+            var dataMapItems = commandResults.Select((commandResult, index) => new JObject
+            {
+                ["id"] = $"FormData{index}",
+                ["value"] = commandResult
+            });
+            return new JArray(dataMapItems).ToString(Formatting.None);
+        }
+
         public async Task<ApplicationResponse> SequentialRequestDataTransactionAsync(TransactionRequest request, TransactionObject transactionObject, SequentialOption sequentialOption, List<ModelInputContract> inputContracts, List<ModelOutputContract> outputContracts, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(request);
@@ -1763,7 +1780,7 @@ namespace transact.Extensions
                             {
                                 case ExecuteDynamicTypeObject.Json:
                                     responseObject.ResultMeta = response.ResultMeta;
-                                    responseObject.ResultJson = response.ResultJson == null ? "[]" : response.ResultJson.ToString();
+                                    responseObject.ResultJson = ToResultJson(sequentialOption.CommandType, response.ResultJson);
                                     break;
                                 case ExecuteDynamicTypeObject.Scalar:
                                     responseObject.ResultObject = response.ResultObject;
@@ -2081,7 +2098,7 @@ namespace transact.Extensions
                         {
                             case ExecuteDynamicTypeObject.Json:
                                 responseObject.ResultMeta = response.ResultMeta;
-                                responseObject.ResultJson = response.ResultJson == null ? "[]" : response.ResultJson.ToString();
+                                responseObject.ResultJson = ToResultJson(request.Transaction.CommandType, response.ResultJson);
                                 break;
                             case ExecuteDynamicTypeObject.Scalar:
                                 responseObject.ResultObject = response.ResultObject;

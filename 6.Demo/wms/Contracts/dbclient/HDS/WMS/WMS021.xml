@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS021</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>입고 검수와 적치</desc>
+    </header>
+    <commands>
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="입고 기본 정보와 적치 이력">
+            <![CDATA[
+SELECT B.InboundNo
+    , B.PhotoKey
+    , B.Status
+    , B.SourceDocNo
+    , COALESCE(P.PartnerName, '자체 생산') AS PartnerName
+    , B.ItemCode
+    , I.ItemName
+    , B.WarehouseCode
+    , B.ExpectedQty
+    , B.ReceivedQty
+    , B.PutawayQty
+    , B.ReceivedQty - B.PutawayQty AS RemainQty
+    , B.LotNo
+    , B.InspectRemark
+FROM WMS_Inbound B
+    INNER JOIN DMO_Item I ON I.ItemCode = B.ItemCode
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = B.PartnerCode
+WHERE B.InboundNo = @InboundNo;
+
+SELECT M.MovedAt
+    , M.ToLocation
+    , M.Qty
+FROM WMS_StockMove M
+WHERE M.DocNo = @InboundNo
+    AND M.MoveType = 'PUT'
+ORDER BY M.MoveID;
+            ]]>
+            <param id="@InboundNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="로트를 만들고 입고장 재고, 상태, 입고 이벤트 등록">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+VALUES ('LT', strftime('%Y%m%d', 'now', 'localtime'), 1)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+UPDATE WMS_Inbound
+SET ReceivedQty = @ReceivedQty
+    , InspectRemark = @InspectRemark
+    , LotNo = (SELECT 'LT' || N.DocDate || '-' || printf('%03d', N.LastSeq) FROM DMO_DocNo N WHERE N.DocType = 'LT' AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime'))
+    , Status = 'RECEIVED'
+    , ReceivedAt = datetime('now', 'localtime')
+WHERE InboundNo = @InboundNo;
+
+INSERT INTO WMS_Lot (LotNo, ItemCode, ReceivedDate, SourceDocNo)
+SELECT B.LotNo, B.ItemCode, date('now', 'localtime'), B.InboundNo
+FROM WMS_Inbound B
+WHERE B.InboundNo = @InboundNo;
+
+INSERT INTO WMS_StockMove (MoveType, DocNo, ItemCode, LotNo, ToLocation, Qty)
+SELECT 'RECV', B.InboundNo, B.ItemCode, B.LotNo, B.WarehouseCode || '-DOCK', B.ReceivedQty
+FROM WMS_Inbound B
+WHERE B.InboundNo = @InboundNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty)
+SELECT 'STOCK_MOVED', 'WMS', B.InboundNo, 1, date('now', 'localtime'), B.PartnerCode, B.ItemCode, B.ReceivedQty
+FROM WMS_Inbound B
+WHERE B.InboundNo = @InboundNo;
+
+SELECT B.InboundNo, B.LotNo, B.Status
+FROM WMS_Inbound B
+WHERE B.InboundNo = @InboundNo;
+            ]]>
+            <param id="@InboundNo" type="String" length="20" value="" />
+            <param id="@ReceivedQty" type="Int64" length="-1" value="0" />
+            <param id="@InspectRemark" type="String" length="200" value="" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="입고장에서 보관 로케이션으로 적치하고 모두 옮기면 완료">
+            <![CDATA[
+INSERT INTO WMS_StockMove (MoveType, DocNo, ItemCode, LotNo, FromLocation, ToLocation, Qty)
+SELECT 'PUT', B.InboundNo, B.ItemCode, B.LotNo, B.WarehouseCode || '-DOCK', L.LocationCode, @PutQty
+FROM WMS_Inbound B
+    INNER JOIN WMS_Location L ON L.LocationCode = @ToLocation AND L.LocationType = 'STORAGE'
+WHERE B.InboundNo = @InboundNo;
+
+UPDATE WMS_Inbound
+SET PutawayQty = COALESCE((SELECT SUM(M.Qty) FROM WMS_StockMove M WHERE M.DocNo = @InboundNo AND M.MoveType = 'PUT'), 0)
+WHERE InboundNo = @InboundNo;
+
+UPDATE WMS_Inbound
+SET Status = 'STORED'
+WHERE InboundNo = @InboundNo
+    AND Status = 'RECEIVED'
+    AND PutawayQty = ReceivedQty;
+
+SELECT B.InboundNo
+    , B.Status
+    , B.ReceivedQty - B.PutawayQty AS RemainQty
+    , CASE WHEN EXISTS (SELECT 1 FROM WMS_Location L WHERE L.LocationCode = @ToLocation AND L.LocationType = 'STORAGE') THEN 'Y' ELSE 'N' END AS LocationYN
+FROM WMS_Inbound B
+WHERE B.InboundNo = @InboundNo;
+            ]]>
+            <param id="@InboundNo" type="String" length="20" value="" />
+            <param id="@ToLocation" type="String" length="20" value="" />
+            <param id="@PutQty" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="라벨에 인쇄할 로트 정보. 로트가 없어도 한 행을 반환">
+            <![CDATA[
+SELECT COALESCE(T.LotNo, '') AS Barcode
+    , COALESCE(T.ItemCode || ' ' || I.ItemName, '') AS Title
+    , '입고일 ' || COALESCE(T.ReceivedDate, '') || ' / ' || COALESCE(B.ReceivedQty, 0) || ' ' || COALESCE(I.Unit, '') AS Detail
+FROM (SELECT 1) D
+    LEFT OUTER JOIN WMS_Inbound B ON B.InboundNo = @InboundNo
+    LEFT OUTER JOIN WMS_Lot T ON T.LotNo = B.LotNo
+    LEFT OUTER JOIN DMO_Item I ON I.ItemCode = T.ItemCode;
+            ]]>
+            <param id="@InboundNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

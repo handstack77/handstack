@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WMS 대시보드 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">WMS &gt; 대시보드</div>
+                                <h2 class="page-title">WMS 대시보드</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-deck row-cards">
+                                <div class="col-6 col-md-4 col-xl">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">검수 대기</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblInspect" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">건</div>
+                                            </div>
+                                            <div class="text-secondary">도착할 입고</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-xl">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">적치 중</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblPutaway" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">건</div>
+                                            </div>
+                                            <div class="text-secondary">입고장에 있는 입고</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-xl">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">피킹 대기</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblPick" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">건</div>
+                                            </div>
+                                            <div class="text-secondary">할당 전과 피킹 중</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-xl">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">인계 대기</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblHandover" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">건</div>
+                                            </div>
+                                            <div class="text-secondary">출고장에 있는 출고</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-4 col-xl">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">새 업무 이벤트</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblEvent" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">건</div>
+                                            </div>
+                                            <div class="text-secondary">ERP, MES에서 온 이벤트</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-7">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">처리할 출고 <span id="lblOutboundCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdOutbound" syn-datafield="Outbound" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '230px', columns: [
+                                                ['OutboundNo', '출고 번호', 150, false, 'text', true, 'center'],
+                                                ['DueDate', '출고 기한', 113, false, 'text', true, 'center'],
+                                                ['PartnerName', '거래처', 150, false, 'text', true, 'left'],
+                                                ['StatusName', '상태', 100, false, 'text', true, 'center'],
+                                                ['Qty', '수량', 90, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divOutboundEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">처리할 출고가 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">출고·피킹 화면에서 업무 이벤트를 가져오세요.</p>
+                                        </div>
+                                    </div>
+                                    <div class="card mt-3">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">보충이 필요한 품목 <span id="lblReplenishCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdReplenish" syn-datafield="Replenish" syn-options="{editable: false, height: '230px', columns: [
+                                                ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 160, false, 'text', true, 'left'],
+                                                ['AvailableQty', '가용 재고', 113, false, 'number', true, 'right'],
+                                                ['SafetyStock', '안전재고', 113, false, 'number', true, 'right'],
+                                                ['ShortageQty', '부족 수량', 113, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divReplenishEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">보충할 품목이 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">모든 품목이 안전재고 이상입니다.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-5">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">구역별 보관 현황</h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdZone" syn-datafield="Zone" syn-options="{editable: false, height: '230px', columns: [
+                                                ['WarehouseName', '창고', 130, false, 'text', true, 'left'],
+                                                ['Zone', '구역', 74, false, 'text', true, 'center'],
+                                                ['LocationCount', '로케이션', 100, false, 'number', true, 'right'],
+                                                ['EmptyCount', '빈 곳', 80, false, 'number', true, 'right'],
+                                                ['UsageRate', '사용률(%)', 113, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

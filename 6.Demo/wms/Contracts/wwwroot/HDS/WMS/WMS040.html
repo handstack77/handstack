@@ -1,0 +1,103 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>작업 기록 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">WMS &gt; 관리</div>
+                                <h2 class="page-title">작업 기록</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-body">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-12 col-md-6 col-xl-3">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="ddlJobType">구분</label>
+                                                <select id="ddlJobType" class="form-select" syn-datafield="JobType" syn-options="{toSynControl: false, belongID: ['LD01']}">
+                                                    <option value="">전체</option>
+                                                    <option value="AFTER">후속 작업</option>
+                                                    <option value="FALLBACK">실패 기록</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col text-end">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">출고 인계의 후속 작업과 실패 기록 <span id="lblJobCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdJob" syn-datafield="Job" syn-options="{editable: false, height: '260px', columns: [
+                                        ['CreatedAt', '기록 일시', 160, false, 'text', true, 'center'],
+                                        ['JobTypeName', '구분', 100, false, 'text', true, 'center'],
+                                        ['DocNo', '출고 번호', 150, false, 'text', true, 'center'],
+                                        ['Message', '내용', 360, false, 'text', true, 'left'],
+                                        ['QueryID', '호출한 SQL 계약', 230, false, 'text', true, 'left'],
+                                        ['GlobalID', '요청 번호', 330, false, 'text', true, 'left']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divJobEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">작업 기록이 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">출고 인계 화면에서 인계하면 여기에 남습니다.</p>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">받은 업무 이벤트 <span id="lblEventCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdEvent" syn-datafield="Event" syn-options="{editable: false, height: '260px', columns: [
+                                        ['ProcessedAt', '처리 일시', 160, false, 'text', true, 'center'],
+                                        ['EventType', '이벤트', 200, false, 'text', true, 'left'],
+                                        ['DocNo', '원본 문서', 190, false, 'text', true, 'center'],
+                                        ['Result', '처리 결과', 240, false, 'text', true, 'left']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divEventEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">받은 업무 이벤트가 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">입고와 출고 화면에서 업무 이벤트를 가져오세요.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>
