@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>설비 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">MES &gt; 실행</div>
+                                <h2 class="page-title">설비</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">설비 API 서버 <span id="lblServerStatus" class="text-secondary ms-2">확인 중</span></h3>
+                                            <div class="card-actions btn-list">
+                                                <button type="button" id="btnServerStart" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-player-play" aria-hidden="true"></i>서버 시작</button>
+                                                <button type="button" id="btnServerStop" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-player-stop" aria-hidden="true"></i>서버 중지</button>
+                                                <button type="button" id="btnCollect" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-cloud-download" aria-hidden="true"></i>지금 수집</button>
+                                            </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <div id="divServerNotice" class="text-secondary">설비 API 서버는 실제 설비 대신 상태와 센서 값을 만듭니다. 서버가 꺼져 있으면 마지막으로 저장한 상태를 표시합니다.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">설비 상태</h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdEquipment" syn-datafield="Equipment" syn-events="['rowClick']" syn-options="{editable: false, height: '260px', columns: [
+                                                ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
+                                                ['EquipmentName', '설비명', 140, false, 'text', true, 'left'],
+                                                ['ProcessName', '공정', 100, false, 'text', true, 'center'],
+                                                ['StatusName', '상태', 80, false, 'text', true, 'center'],
+                                                ['Temperature', '온도(℃)', 100, false, 'text', true, 'center'],
+                                                ['Vibration', '진동(mm/s)', 126, false, 'text', true, 'center'],
+                                                ['CycleCount', '누적 가동 횟수', 150, false, 'number', true, 'right'],
+                                                ['AlarmMessage', '알람', 160, false, 'text', true, 'left'],
+                                                ['CollectedAt', '수집 시각', 170, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <span id="lblEquipment" class="text-secondary me-auto align-self-center">명령을 보낼 설비를 선택하세요</span>
+                                                <button type="button" id="btnRun" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-player-play" aria-hidden="true"></i>가동</button>
+                                                <button type="button" id="btnIdle" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-player-pause" aria-hidden="true"></i>정지</button>
+                                                <button type="button" id="btnAlarm" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-alert-triangle" aria-hidden="true"></i>알람 발생</button>
+                                                <button type="button" id="btnReset" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-restore" aria-hidden="true"></i>알람 해제</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-6">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">최근 7일 설비 종합효율</h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <syn_echarts id="chtOee" syn-datafield="OeeChart" style="width:100%;height:240px" syn-options="{option: {
+                                                tooltip: {trigger: 'axis'}, legend: {top: 0}, grid: {left: 8, right: 8, top: 36, bottom: 8, containLabel: true}, xAxis: {type: 'category'}, yAxis: {type: 'value', name: '%', max: 100},
+                                                series: [
+                                                    {type: 'bar', name: '종합효율', barMaxWidth: 36, encode: {x: 'EquipmentCode', y: 'OeeRate'}},
+                                                    {type: 'line', name: '가용률', encode: {x: 'EquipmentCode', y: 'AvailabilityRate'}}
+                                                ]
+                                            }}"></syn_echarts>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdOee" syn-datafield="Oee" syn-options="{editable: false, height: '250px', columns: [
+                                                ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
+                                                ['LoadMinutes', '부하(분)', 100, false, 'number', true, 'right'],
+                                                ['DownMinutes', '비가동(분)', 113, false, 'number', true, 'right'],
+                                                ['AvailabilityRate', '가용률(%)', 126, false, 'text', true, 'center'],
+                                                ['PerformanceRate', '성능률(%)', 126, false, 'text', true, 'center'],
+                                                ['QualityRate', '양품률(%)', 126, false, 'text', true, 'center'],
+                                                ['OeeRate', '종합효율(%)', 126, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-6">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">비가동 이력 <span id="lblDowntimeCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdDowntime" syn-datafield="Downtime" syn-options="{editable: false, height: '522px', columns: [
+                                                ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
+                                                ['Reason', '원인', 150, false, 'text', true, 'left'],
+                                                ['StartedAt', '시작', 170, false, 'text', true, 'center'],
+                                                ['EndedAt', '종료', 170, false, 'text', true, 'center'],
+                                                ['DownMinutes', '시간(분)', 100, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divDowntimeEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">비가동 이력이 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">설비 알람이 발생하면 자동으로 기록합니다.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

@@ -27,6 +27,6 @@
         "xmlhttprequest": "1.8.0"
     },
     "overrides": {
-        "tar": "8.1.8"
+        "tar": "8.2.4"
     }
 }

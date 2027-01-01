@@ -1,0 +1,28 @@
+{
+    "Header": {
+        "ApplicationID": "HDS",
+        "ProjectID": "MES",
+        "TransactionID": "MES050",
+        "DataSourceID": "DEMOFN",
+        "LanguageType": "python",
+        "Use": true,
+        "Comment": "통계적 공정 관리"
+    },
+    "Commands": [
+        {
+            "ID": "GF01",
+            "Seq": 0,
+            "Use": true,
+            "Timeout": 10,
+            "Comment": "X-bar R 관리도, 공정 능력 지수, 이상 규칙 계산",
+            "Params": [
+                {
+                    "ID": "CheckItemCode",
+                    "Type": "String",
+                    "Length": 20,
+                    "Value": ""
+                }
+            ]
+        }
+    ]
+}

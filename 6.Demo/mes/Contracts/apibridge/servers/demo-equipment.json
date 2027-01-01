@@ -1,0 +1,24 @@
+{
+    "ServerID": "demo-equipment",
+    "Name": "MES 설비 시뮬레이터",
+    "Use": true,
+    "ManagementMode": "Process",
+    "LaunchType": "Source",
+    "WorkingDirectory": "../modules/mes/Servers/equipment",
+    "SourceFile": "api.cs",
+    "BindAddress": "127.0.0.1",
+    "Port": 5181,
+    "Environment": {
+        "ASPNETCORE_ENVIRONMENT": "Production"
+    },
+    "AdminToken": "change-this-admin-token",
+    "AutoStart": false,
+    "RestartPolicy": "OnFailure",
+    "StartTimeoutSeconds": 120,
+    "StopTimeoutSeconds": 20,
+    "RequestTimeoutSeconds": 10,
+    "RelayPathPrefixes": [
+        "/api/"
+    ],
+    "Comment": "업무 데모(6.Demo/mes) 전용. 실제 설비 대신 상태와 센서 값을 만들어 냅니다."
+}

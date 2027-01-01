@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>MES</project>
+        <transaction>MES010</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>제품 구조와 공정 순서</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="공정이 있는 생산 품목">
+            <![CDATA[
+SELECT I.ItemCode
+    , I.ItemName
+    , CASE I.ItemType WHEN 'FG' THEN '제품' ELSE '반제품' END AS ItemTypeName
+    , (SELECT COUNT(*) FROM MES_Routing R WHERE R.ItemCode = I.ItemCode) AS ProcessCount
+    , (SELECT COUNT(*) FROM MES_Bom B WHERE B.ParentItemCode = I.ItemCode) AS MaterialCount
+FROM DMO_Item I
+WHERE EXISTS (SELECT 1 FROM MES_Routing R WHERE R.ItemCode = I.ItemCode)
+ORDER BY I.ItemType, I.ItemCode;
+            ]]>
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="BOM 전개, 공정 순서, 원자재 소요량">
+            <![CDATA[
+WITH RECURSIVE Tree (NodeID, ParentNodeID, ItemCode, LevelNo, UnitQty, RequiredQty) AS (
+    SELECT @ItemCode, NULL, @ItemCode, 0, 1, @PlanQty
+    UNION ALL
+    SELECT T.NodeID || '/' || B.ChildItemCode, T.NodeID, B.ChildItemCode, T.LevelNo + 1, B.Qty, T.RequiredQty * B.Qty
+    FROM Tree T
+        INNER JOIN MES_Bom B ON B.ParentItemCode = T.ItemCode
+    WHERE T.LevelNo < 10
+)
+SELECT T.NodeID
+    , T.ParentNodeID
+    , T.ItemCode
+    , I.ItemName || ' (' || T.ItemCode || ') × ' || T.RequiredQty AS NodeName
+    , T.LevelNo
+    , T.UnitQty
+    , T.RequiredQty
+    , CASE WHEN EXISTS (SELECT 1 FROM MES_Bom B WHERE B.ParentItemCode = T.ItemCode) THEN 'Y' ELSE 'N' END AS FolderYN
+FROM Tree T
+    INNER JOIN DMO_Item I ON I.ItemCode = T.ItemCode
+ORDER BY T.NodeID;
+
+SELECT R.OpSeq
+    , P.ProcessName
+    , R.SetupMinutes
+    , R.CycleSeconds
+    , ROUND(R.SetupMinutes + R.CycleSeconds * @PlanQty / 60.0, 1) AS TotalMinutes
+    , (SELECT group_concat(E.EquipmentCode, ', ') FROM MES_Equipment E WHERE E.ProcessCode = R.ProcessCode) AS Equipments
+FROM MES_Routing R
+    INNER JOIN MES_Process P ON P.ProcessCode = R.ProcessCode
+WHERE R.ItemCode = @ItemCode
+ORDER BY R.OpSeq;
+
+WITH RECURSIVE Tree (ItemCode, LevelNo, RequiredQty) AS (
+    SELECT @ItemCode, 0, @PlanQty
+    UNION ALL
+    SELECT B.ChildItemCode, T.LevelNo + 1, T.RequiredQty * B.Qty
+    FROM Tree T
+        INNER JOIN MES_Bom B ON B.ParentItemCode = T.ItemCode
+    WHERE T.LevelNo < 10
+)
+SELECT T.ItemCode
+    , I.ItemName
+    , SUM(T.RequiredQty) AS RequiredQty
+    , SUM(T.RequiredQty) * I.StandardCost AS MaterialCost
+FROM Tree T
+    INNER JOIN DMO_Item I ON I.ItemCode = T.ItemCode
+WHERE I.ItemType = 'RM'
+GROUP BY T.ItemCode, I.ItemName, I.StandardCost
+ORDER BY T.ItemCode;
+            ]]>
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@PlanQty" type="Int64" length="-1" value="0" />
+        </statement>
+    </commands>
+</mapper>
