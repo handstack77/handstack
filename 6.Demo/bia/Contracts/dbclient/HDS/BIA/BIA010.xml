@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>BIA</project>
+        <transaction>BIA010</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>업무 이벤트 수집</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="이벤트 유형별 수집 현황과 수집 이력">
+            <![CDATA[
+SELECT T.EventType
+    , T.TypeName
+    , T.SourceModule
+    , (SELECT COUNT(*) FROM DMO_Event E WHERE E.EventType = T.EventType) AS EventCount
+    , (SELECT COUNT(*) FROM BIA_Fact F WHERE F.EventType = T.EventType AND F.SourceType = 'EVENT') AS LoadedCount
+    , (SELECT COUNT(*) FROM BIA_EventPending P WHERE P.EventType = T.EventType) AS PendingCount
+    , (SELECT COUNT(*) FROM BIA_Fact F WHERE F.EventType = T.EventType AND F.SourceType = 'EVENT' AND NOT EXISTS (SELECT 1 FROM DMO_Event E WHERE E.EventID = F.EventID)) AS OrphanCount
+    , (SELECT COUNT(*) FROM BIA_FactLive L WHERE L.EventType = T.EventType AND L.SourceType = 'SAMPLE') AS SampleCount
+    , COALESCE((SELECT MIN(F.FactDate) FROM BIA_Fact F WHERE F.EventType = T.EventType AND F.SourceType = 'EVENT'), '이벤트 없음') AS FirstEventDate
+FROM BIA_EventType T
+ORDER BY T.SortNo;
+
+SELECT LoadID, LoadedAt, LastEventID, InsertedCount, RemovedCount
+FROM BIA_LoadLog
+ORDER BY LoadID DESC
+LIMIT 50;
+            ]]>
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="사라진 이벤트를 빼고 새 이벤트를 추가한 뒤 이력 기록">
+            <pretreatment resultType="Row">
+                <![CDATA[
+SELECT COALESCE((SELECT MAX(EventID) FROM DMO_Event), 0) AS LastEventID
+    , (SELECT COUNT(*) FROM BIA_EventPending) AS InsertedCount
+    , (SELECT COUNT(*) FROM BIA_Fact F WHERE F.SourceType = 'EVENT' AND NOT EXISTS (SELECT 1 FROM DMO_Event E WHERE E.EventID = F.EventID)) AS RemovedCount;
+                ]]>
+            </pretreatment>
+            <![CDATA[
+DELETE FROM BIA_Fact
+WHERE SourceType = 'EVENT'
+    AND NOT EXISTS (SELECT 1 FROM DMO_Event E WHERE E.EventID = BIA_Fact.EventID);
+
+INSERT INTO BIA_Fact (SourceType, EventID, EventType, FactDate, DocNo, PartnerCode, ItemCode, Qty, SupplyAmount, CostAmount)
+SELECT 'EVENT', E.EventID, E.EventType, date(E.EventDate), E.DocNo, E.PartnerCode, E.ItemCode, E.Qty, E.SupplyAmount, E.CostAmount
+FROM DMO_Event E
+    INNER JOIN BIA_EventPending P ON P.EventID = E.EventID
+WHERE E.EventID <= @LastEventID;
+
+INSERT INTO BIA_LoadLog (LoadedAt, LastEventID, InsertedCount, RemovedCount)
+VALUES (datetime('now', 'localtime'), @LastEventID, @InsertedCount, @RemovedCount);
+
+SELECT @InsertedCount AS InsertedCount
+    , @RemovedCount AS RemovedCount
+    , (SELECT COUNT(*) FROM BIA_EventPending) AS PendingCount;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

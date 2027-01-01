@@ -1,0 +1,132 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>월간 보고서 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+    <link rel="stylesheet" href="/bia/css/bia.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">BI &gt; 보고서</div>
+                                <h2 class="page-title">월간 보고서</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards">
+                                <div class="col-12 col-xl-5">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">보고서 목록 <span id="lblReportCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                            <div class="card-actions">
+                                                <div class="btn-list">
+                                                    <select id="ddlReportMonth" aria-label="보고서 월" class="form-select w:120!" syn-options="{toSynControl: false}"></select>
+                                                    <button type="button" id="btnCreate" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-plus" aria-hidden="true"></i>보고서 만들기</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdReport" syn-datafield="Report" syn-events="['rowClick']" syn-options="{editable: false, height: '480px', columns: [
+                                                ['ReportMonth', '월', 90, false, 'text', true, 'center'],
+                                                ['RevisionName', '차수', 90, false, 'text', true, 'center'],
+                                                ['StatusName', '상태', 74, false, 'text', true, 'center'],
+                                                ['ReportNo', '보고서 번호', 150, false, 'text', true, 'center'],
+                                                ['IssuedAt', '발행 시각', 170, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divReportEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">아직 만든 보고서가 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">월을 고르고 보고서 만들기를 누르세요.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-7">
+                                    <div id="divReport" class="hidden">
+                                        <div class="card">
+                                            <div class="card-status-top bg-dark-overlay"></div>
+                                            <div class="card-header">
+                                                <h3 class="card-title"><span id="lblReportTitle">월간 보고서</span> <span id="lblReportStatus" class="badge bg-blue-lt ms-2"></span></h3>
+                                            </div>
+                                            <div class="form-fieldset p-0 mb-0">
+                                                <syn_opengrid id="grdKpi" syn-datafield="Kpi" syn-options="{editable: false, height: '180px', columns: [
+                                                    ['KpiName', '지표', 120, false, 'text', true, 'left'],
+                                                    ['ActualText', '실적', 130, false, 'text', true, 'right'],
+                                                    ['TargetText', '목표', 130, false, 'text', true, 'right'],
+                                                    ['AchieveRate', '목표 대비(%)', 126, false, 'number', true, 'right', null, {format: '#,##0.0'}],
+                                                    ['PrevText', '전월', 130, false, 'text', true, 'right'],
+                                                    ['StatusName', '판정', 80, false, 'text', true, 'center']
+                                                ]}"></syn_opengrid>
+                                            </div>
+                                            <div class="card-body">
+                                                <div id="divDraft" class="row g-2 mb-2 align-items-center">
+                                                    <div class="col">
+                                                        <input type="text" id="txtFocus" class="form-control" maxlength="200" aria-label="강조할 내용" placeholder="AI 초안에서 강조할 내용(선택). 예: 매출 미달">
+                                                    </div>
+                                                    <div class="col-auto">
+                                                        <div class="btn-list">
+                                                            <button type="button" id="btnRuleDraft" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-list-check" aria-hidden="true"></i>규칙 초안</button>
+                                                            <button type="button" id="btnAIDraft" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-sparkles" aria-hidden="true"></i>AI 초안</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div id="divDraftNotice" class="alert alert-info hidden" role="status"></div>
+                                                <label class="form-label" for="txtComment">해설 <span id="lblCommentSource" class="text-secondary"></span></label>
+                                                <textarea id="txtComment" class="form-control" rows="9" maxlength="4000" placeholder="초안을 만들거나 직접 입력하세요"></textarea>
+                                                <div id="divCheck" class="mt-2" role="status"></div>
+                                                <details class="mt-2">
+                                                    <summary>해설의 근거</summary>
+                                                    <pre id="lblFacts" class="mt-2 mb-0"></pre>
+                                                </details>
+                                            </div>
+                                            <div class="card-footer text-end p-2">
+                                                <div class="btn-list justify-content-end">
+                                                    <button type="button" id="btnDelete" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-trash" aria-hidden="true"></i>삭제</button>
+                                                    <button type="button" id="btnPrint" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-printer" aria-hidden="true"></i>미리보기·인쇄</button>
+                                                    <button type="button" id="btnSave" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>해설 저장</button>
+                                                    <button type="button" id="btnIssue" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-send" aria-hidden="true"></i>발행</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div id="divReportSelect" class="empty">
+                                        <div class="empty-icon"><i class="f:24 ti ti-file-analytics" aria-hidden="true"></i></div>
+                                        <p class="empty-title">보고서를 선택하세요</p>
+                                        <p class="empty-subtitle text-secondary">목록에서 고르거나 새로 만들 수 있습니다.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/bia/js/bia.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

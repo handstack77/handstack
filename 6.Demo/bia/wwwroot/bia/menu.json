@@ -1,0 +1,15 @@
+{
+    "moduleID": "bia",
+    "projectID": "BIA",
+    "title": "BI",
+    "description": "지표, 분석, 목표, 월간 보고서",
+    "icon": "chart-histogram",
+    "reset": { "transactionID": "BIA000", "functionID": "ZW01" },
+    "screens": [
+        { "screenID": "BIA000", "title": "경영 대시보드" },
+        { "screenID": "BIA010", "title": "데이터 수집" },
+        { "screenID": "BIA020", "title": "매출 분석" },
+        { "screenID": "BIA030", "title": "지표 목표" },
+        { "screenID": "BIA040", "title": "월간 보고서" }
+    ]
+}
