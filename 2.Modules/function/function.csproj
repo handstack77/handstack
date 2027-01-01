@@ -36,6 +36,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Function.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="Jering.Javascript.NodeJS" Version="7.0.0" />
         <PackageReference Include="Mediator.Abstractions" Version="3.0.2" />
         <PackageReference Include="Microsoft.CodeAnalysis.Compilers" Version="5.13.0" />
