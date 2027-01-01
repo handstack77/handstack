@@ -2,14 +2,18 @@
 let $demo = {
     menus: {},
 
-    async start(moduleID, onReady) {
+    start(moduleID, onReady) {
+        $demo.open(moduleID, onReady).catch((error) => $demo.showError(error.message));
+    },
+
+    async open(moduleID, onReady) {
         syn.$w.serviceClientException = (title, message, stack) => $demo.showError(stack || message);
         await $demo.renderMenu(moduleID);
 
         const projectID = $demo.menus[moduleID] ? $demo.menus[moduleID].projectID : moduleID.toUpperCase();
         const [state] = await $demo.call({ projectID: projectID, transactionID: `${projectID}000`, functionID: 'GD00', outputs: ['Form'] }) || [];
         if (state && state.ReadyYN == 'Y') {
-            onReady();
+            await onReady();
             return;
         }
 
