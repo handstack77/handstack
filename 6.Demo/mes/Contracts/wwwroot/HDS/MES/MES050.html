@@ -1,0 +1,229 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>품질 분석 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">MES &gt; 품질</div>
+                                <h2 class="page-title">품질 분석</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-body">
+                                            <div class="row g-2 align-items-center">
+                                                <div class="col-12 col-md-6 col-xl-4">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="ddlCheckItemCode">검사 항목</label>
+                                                        <select id="ddlCheckItemCode" class="form-select" syn-datafield="CheckItemCode" syn-options="{toSynControl: false, belongID: ['MD01']}"></select>
+                                                    </div>
+                                                </div>
+                                                <div class="col">
+                                                    <span id="lblSpec" class="text-secondary"></span>
+                                                </div>
+                                                <div class="col-auto text-end">
+                                                    <button type="button" id="btnAnalyze" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-chart-line" aria-hidden="true"></i>분석</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="divPythonNotice" class="alert alert-warning mt-3 hidden">
+                                <div>
+                                    <h4 class="alert-heading">Python 함수를 실행하지 못했습니다</h4>
+                                    <div class="text-secondary">function 모듈의 <code>EnablePythonDLL</code>과 <code>PythonDLLFilePath</code>를 설정하고 서버를 다시 시작하세요. 측정값 등록은 Python 없이도 됩니다.</div>
+                                    <div class="text-secondary mt-1">오류 내용: <span id="lblAnalysisError"></span></div>
+                                </div>
+                            </div>
+                            <div id="divAnalysis">
+                                <div class="row row-deck row-cards mt-1">
+                                    <div class="col-12 col-sm-6 col-xl-3">
+                                        <div class="card card-sm">
+                                            <div class="card-body">
+                                                <div class="subheader">공정 능력 Cp</div>
+                                                <div class="d-flex align-items-baseline">
+                                                    <div id="lblCp" class="h1 mb-0 me-2">0</div>
+                                                    <div class="text-secondary"></div>
+                                                </div>
+                                                <div class="text-secondary">산포만 본 능력</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6 col-xl-3">
+                                        <div class="card card-sm">
+                                            <div class="card-body">
+                                                <div class="subheader">공정 능력 Cpk</div>
+                                                <div class="d-flex align-items-baseline">
+                                                    <div id="lblCpk" class="h1 mb-0 me-2">0</div>
+                                                    <div class="text-secondary"></div>
+                                                </div>
+                                                <div class="text-secondary">중심 치우침까지 반영, <span id="lblJudgement">-</span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6 col-xl-3">
+                                        <div class="card card-sm">
+                                            <div class="card-body">
+                                                <div class="subheader">공정 성능 Ppk</div>
+                                                <div class="d-flex align-items-baseline">
+                                                    <div id="lblPpk" class="h1 mb-0 me-2">0</div>
+                                                    <div class="text-secondary"></div>
+                                                </div>
+                                                <div class="text-secondary">전체 산포 기준</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-sm-6 col-xl-3">
+                                        <div class="card card-sm">
+                                            <div class="card-body">
+                                                <div class="subheader">이상 부분군</div>
+                                                <div class="d-flex align-items-baseline">
+                                                    <div id="lblViolation" class="h1 mb-0 me-2">0</div>
+                                                    <div class="text-secondary">개</div>
+                                                </div>
+                                                <div class="text-secondary">관리 한계, 치우침, 추세 규칙</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row row-cards mt-1">
+                                    <div class="col-12 col-xl-7">
+                                        <div class="card">
+                                            <div class="card-status-top bg-dark-overlay"></div>
+                                            <div class="card-header">
+                                                <h3 class="card-title">평균 관리도(X̄)</h3>
+                                            </div>
+                                            <div class="card-body">
+                                                <syn_echarts id="chtMean" syn-datafield="MeanChart" style="width:100%;height:280px" syn-options="{option: {
+                                                    tooltip: {trigger: 'axis'}, legend: {top: 0}, grid: {left: 8, right: 8, top: 36, bottom: 8, containLabel: true}, xAxis: {type: 'category'}, yAxis: {type: 'value', scale: true},
+                                                    series: [
+                                                        {type: 'line', name: '평균', encode: {x: 'GroupNo', y: 'MeanValue'}},
+                                                        {type: 'line', name: '중심선', encode: {x: 'GroupNo', y: 'CenterLine'}, symbol: 'none', lineStyle: {type: 'dashed', width: 1}, color: '#667382'},
+                                                        {type: 'line', name: '관리 상한', encode: {x: 'GroupNo', y: 'UpperLimit'}, symbol: 'none', lineStyle: {type: 'dashed', width: 1}, color: '#d63939'},
+                                                        {type: 'line', name: '관리 하한', encode: {x: 'GroupNo', y: 'LowerLimit'}, symbol: 'none', lineStyle: {type: 'dashed', width: 1}, color: '#d63939'}
+                                                    ]
+                                                }}"></syn_echarts>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-xl-5">
+                                        <div class="card">
+                                            <div class="card-status-top bg-dark-overlay"></div>
+                                            <div class="card-header">
+                                                <h3 class="card-title">범위 관리도(R)</h3>
+                                            </div>
+                                            <div class="card-body">
+                                                <syn_echarts id="chtRange" syn-datafield="RangeChart" style="width:100%;height:280px" syn-options="{option: {
+                                                    tooltip: {trigger: 'axis'}, legend: {top: 0}, grid: {left: 8, right: 8, top: 36, bottom: 8, containLabel: true}, xAxis: {type: 'category'}, yAxis: {type: 'value'},
+                                                    series: [
+                                                        {type: 'line', name: '범위', encode: {x: 'GroupNo', y: 'RangeValue'}},
+                                                        {type: 'line', name: '관리 상한', encode: {x: 'GroupNo', y: 'RangeUpperLimit'}, symbol: 'none', lineStyle: {type: 'dashed', width: 1}, color: '#d63939'}
+                                                    ]
+                                                }}"></syn_echarts>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-7">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">부분군</h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdPoint" syn-datafield="Point" syn-options="{editable: false, height: '280px', columns: [
+                                                ['GroupNo', '번호', 74, false, 'text', true, 'center'],
+                                                ['MeasuredAt', '측정 시각', 170, false, 'text', true, 'center'],
+                                                ['MeanValue', '평균', 100, false, 'text', true, 'center'],
+                                                ['RangeValue', '범위', 100, false, 'text', true, 'center'],
+                                                ['ViolationYN', '이상', 74, false, 'text', true, 'center'],
+                                                ['Message', '판정 내용', 240, false, 'text', true, 'left']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-5">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">측정값 등록</h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="text-secondary">같은 시각에 연속으로 잰 5개를 부분군 하나로 등록합니다.</p>
+                                            <div class="row g-2">
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtValue1">1번</label>
+                                                        <input type="number" id="txtValue1" class="form-control" syn-datafield="Value1" syn-options="{editType: 'text', belongID: ['MD01']}" step="0.001">
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtValue2">2번</label>
+                                                        <input type="number" id="txtValue2" class="form-control" syn-datafield="Value2" syn-options="{editType: 'text', belongID: ['MD01']}" step="0.001">
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtValue3">3번</label>
+                                                        <input type="number" id="txtValue3" class="form-control" syn-datafield="Value3" syn-options="{editType: 'text', belongID: ['MD01']}" step="0.001">
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtValue4">4번</label>
+                                                        <input type="number" id="txtValue4" class="form-control" syn-datafield="Value4" syn-options="{editType: 'text', belongID: ['MD01']}" step="0.001">
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtValue5">5번</label>
+                                                        <input type="number" id="txtValue5" class="form-control" syn-datafield="Value5" syn-options="{editType: 'text', belongID: ['MD01']}" step="0.001">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnSave" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>등록하고 다시 분석</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

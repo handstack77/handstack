@@ -1,0 +1,534 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>MES</project>
+        <transaction>MES000</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>MES 대시보드와 표본 데이터 초기화</desc>
+    </header>
+    <commands>
+        <statement id="GD00" seq="0" use="Y" timeout="0" desc="MES 테이블 준비 여부">
+            <![CDATA[
+SELECT CASE WHEN COUNT(*) = 12 THEN 'Y' ELSE 'N' END AS ReadyYN
+FROM sqlite_master
+WHERE type = 'table'
+    AND name IN ('MES_Process', 'MES_Equipment', 'MES_Bom', 'MES_Routing', 'MES_Demand', 'MES_WorkOrder', 'MES_Operation', 'MES_Result', 'MES_Downtime', 'MES_EquipmentLog', 'MES_CheckItem', 'MES_Measurement');
+            ]]>
+        </statement>
+
+        <statement id="ZD01" seq="0" use="Y" timeout="0" desc="MES 테이블, 뷰, 트리거와 표본 데이터 생성">
+            <![CDATA[
+DROP VIEW IF EXISTS MES_OperationProgress;
+DROP TABLE IF EXISTS MES_Measurement;
+DROP TABLE IF EXISTS MES_CheckItem;
+DROP TABLE IF EXISTS MES_EquipmentLog;
+DROP TABLE IF EXISTS MES_Downtime;
+DROP TABLE IF EXISTS MES_Result;
+DROP TABLE IF EXISTS MES_Operation;
+DROP TABLE IF EXISTS MES_Demand;
+DROP TABLE IF EXISTS MES_WorkOrder;
+DROP TABLE IF EXISTS MES_Routing;
+DROP TABLE IF EXISTS MES_Bom;
+DROP TABLE IF EXISTS MES_Equipment;
+DROP TABLE IF EXISTS MES_Process;
+
+DELETE FROM DMO_DocNo WHERE DocType = 'WO';
+DELETE FROM DMO_Event WHERE SourceModule = 'MES';
+
+CREATE TABLE MES_Process (
+    ProcessCode TEXT PRIMARY KEY,
+    ProcessName TEXT NOT NULL,
+    SortNo INTEGER NOT NULL
+);
+
+CREATE TABLE MES_Equipment (
+    EquipmentCode TEXT PRIMARY KEY,
+    EquipmentName TEXT NOT NULL,
+    ProcessCode TEXT NOT NULL REFERENCES MES_Process (ProcessCode),
+    Status TEXT NOT NULL DEFAULT 'IDLE' CHECK (Status IN ('RUN', 'IDLE', 'ALARM')),
+    Temperature REAL NOT NULL DEFAULT 0,
+    Vibration REAL NOT NULL DEFAULT 0,
+    CycleCount INTEGER NOT NULL DEFAULT 0,
+    AlarmMessage TEXT NOT NULL DEFAULT '',
+    CollectedAt TEXT
+);
+
+CREATE TABLE MES_Bom (
+    ParentItemCode TEXT NOT NULL,
+    ChildItemCode TEXT NOT NULL,
+    Qty INTEGER NOT NULL CHECK (Qty > 0),
+    PRIMARY KEY (ParentItemCode, ChildItemCode),
+    CHECK (ParentItemCode <> ChildItemCode)
+);
+
+CREATE TABLE MES_Routing (
+    ItemCode TEXT NOT NULL,
+    OpSeq INTEGER NOT NULL,
+    ProcessCode TEXT NOT NULL REFERENCES MES_Process (ProcessCode),
+    SetupMinutes INTEGER NOT NULL CHECK (SetupMinutes >= 0),
+    CycleSeconds INTEGER NOT NULL CHECK (CycleSeconds > 0),
+    PRIMARY KEY (ItemCode, OpSeq)
+);
+
+CREATE TABLE MES_WorkOrder (
+    WorkOrderNo TEXT PRIMARY KEY,
+    ItemCode TEXT NOT NULL,
+    PlanQty INTEGER NOT NULL CHECK (PlanQty BETWEEN 1 AND 10000),
+    DueDate TEXT NOT NULL,
+    Priority INTEGER NOT NULL DEFAULT 2 CHECK (Priority BETWEEN 1 AND 3),
+    Status TEXT NOT NULL DEFAULT 'PLANNED' CHECK (Status IN ('PLANNED', 'RELEASED', 'RUNNING', 'COMPLETED', 'CANCELED')),
+    GoodQty INTEGER NOT NULL DEFAULT 0,
+    DefectQty INTEGER NOT NULL DEFAULT 0,
+    Remark TEXT NOT NULL DEFAULT '',
+    CreatedAt TEXT NOT NULL,
+    StartedAt TEXT,
+    CompletedAt TEXT
+);
+
+CREATE TABLE MES_Demand (
+    DemandID INTEGER PRIMARY KEY AUTOINCREMENT,
+    SourceEventID INTEGER UNIQUE,
+    DocNo TEXT NOT NULL,
+    LineNo INTEGER NOT NULL DEFAULT 1,
+    ItemCode TEXT NOT NULL,
+    Qty INTEGER NOT NULL CHECK (Qty > 0),
+    DueDate TEXT NOT NULL,
+    Status TEXT NOT NULL DEFAULT 'OPEN' CHECK (Status IN ('OPEN', 'ORDERED', 'CLOSED')),
+    WorkOrderNo TEXT REFERENCES MES_WorkOrder (WorkOrderNo),
+    UNIQUE (DocNo, LineNo)
+);
+
+CREATE TABLE MES_Operation (
+    WorkOrderNo TEXT NOT NULL REFERENCES MES_WorkOrder (WorkOrderNo),
+    OpSeq INTEGER NOT NULL,
+    ProcessCode TEXT NOT NULL REFERENCES MES_Process (ProcessCode),
+    EquipmentCode TEXT REFERENCES MES_Equipment (EquipmentCode),
+    Status TEXT NOT NULL DEFAULT 'WAIT' CHECK (Status IN ('WAIT', 'RUN', 'DONE')),
+    PlanStart TEXT,
+    PlanEnd TEXT,
+    GoodQty INTEGER NOT NULL DEFAULT 0,
+    DefectQty INTEGER NOT NULL DEFAULT 0,
+    StartedAt TEXT,
+    EndedAt TEXT,
+    PRIMARY KEY (WorkOrderNo, OpSeq),
+    CHECK (PlanEnd IS NULL OR PlanEnd > PlanStart)
+);
+
+CREATE TABLE MES_Result (
+    ResultID INTEGER PRIMARY KEY AUTOINCREMENT,
+    WorkOrderNo TEXT NOT NULL,
+    OpSeq INTEGER NOT NULL,
+    EquipmentCode TEXT NOT NULL,
+    GoodQty INTEGER NOT NULL CHECK (GoodQty >= 0),
+    DefectQty INTEGER NOT NULL CHECK (DefectQty >= 0),
+    DefectCode TEXT NOT NULL DEFAULT '' CHECK (DefectCode IN ('', 'SOLDER', 'ASSEMBLY', 'FUNCTION', 'APPEARANCE')),
+    WorkerName TEXT NOT NULL CHECK (WorkerName <> ''),
+    WorkedAt TEXT NOT NULL,
+    FOREIGN KEY (WorkOrderNo, OpSeq) REFERENCES MES_Operation (WorkOrderNo, OpSeq),
+    CHECK (GoodQty + DefectQty > 0),
+    CHECK ((DefectQty = 0) = (DefectCode = ''))
+);
+
+CREATE TABLE MES_EquipmentLog (
+    LogID INTEGER PRIMARY KEY AUTOINCREMENT,
+    EquipmentCode TEXT NOT NULL REFERENCES MES_Equipment (EquipmentCode),
+    Status TEXT NOT NULL,
+    Temperature REAL NOT NULL,
+    Vibration REAL NOT NULL,
+    CycleCount INTEGER NOT NULL,
+    AlarmMessage TEXT NOT NULL DEFAULT '',
+    CollectedAt TEXT NOT NULL,
+    UNIQUE (EquipmentCode, CollectedAt)
+);
+
+CREATE TABLE MES_Downtime (
+    DowntimeID INTEGER PRIMARY KEY AUTOINCREMENT,
+    EquipmentCode TEXT NOT NULL REFERENCES MES_Equipment (EquipmentCode),
+    Reason TEXT NOT NULL,
+    StartedAt TEXT NOT NULL,
+    EndedAt TEXT
+);
+
+CREATE TABLE MES_CheckItem (
+    CheckItemCode TEXT PRIMARY KEY,
+    CheckItemName TEXT NOT NULL,
+    ProcessCode TEXT NOT NULL REFERENCES MES_Process (ProcessCode),
+    Unit TEXT NOT NULL,
+    LowerSpec REAL NOT NULL,
+    TargetValue REAL NOT NULL,
+    UpperSpec REAL NOT NULL,
+    CHECK (LowerSpec < TargetValue AND TargetValue < UpperSpec)
+);
+
+CREATE TABLE MES_Measurement (
+    CheckItemCode TEXT NOT NULL REFERENCES MES_CheckItem (CheckItemCode),
+    GroupNo INTEGER NOT NULL,
+    SampleNo INTEGER NOT NULL CHECK (SampleNo BETWEEN 1 AND 5),
+    MeasuredValue REAL NOT NULL,
+    MeasuredAt TEXT NOT NULL,
+    PRIMARY KEY (CheckItemCode, GroupNo, SampleNo)
+);
+
+CREATE INDEX IX_MES_WorkOrder_Status ON MES_WorkOrder (Status, DueDate);
+CREATE INDEX IX_MES_Operation_Equipment ON MES_Operation (EquipmentCode, PlanStart);
+CREATE INDEX IX_MES_Result_WorkedAt ON MES_Result (WorkedAt);
+CREATE UNIQUE INDEX UX_MES_Operation_Running ON MES_Operation (EquipmentCode) WHERE Status = 'RUN';
+CREATE UNIQUE INDEX UX_MES_Downtime_Open ON MES_Downtime (EquipmentCode) WHERE EndedAt IS NULL;
+
+CREATE VIEW MES_OperationProgress AS
+SELECT O.WorkOrderNo
+    , O.OpSeq
+    , O.ProcessCode
+    , P.ProcessName
+    , O.EquipmentCode
+    , O.Status
+    , O.PlanStart
+    , O.PlanEnd
+    , O.GoodQty
+    , O.DefectQty
+    , O.StartedAt
+    , O.EndedAt
+    , R.SetupMinutes
+    , R.CycleSeconds
+    , W.ItemCode
+    , COALESCE(B.GoodQty, W.PlanQty) AS InputQty
+    , COALESCE(B.GoodQty, W.PlanQty) - O.GoodQty - O.DefectQty AS RemainQty
+    , COALESCE(B.Status, 'DONE') AS PreviousStatus
+FROM MES_Operation O
+    INNER JOIN MES_WorkOrder W ON W.WorkOrderNo = O.WorkOrderNo
+    INNER JOIN MES_Process P ON P.ProcessCode = O.ProcessCode
+    INNER JOIN MES_Routing R ON R.ItemCode = W.ItemCode AND R.OpSeq = O.OpSeq
+    LEFT OUTER JOIN MES_Operation B ON B.WorkOrderNo = O.WorkOrderNo
+        AND B.OpSeq = (SELECT MAX(X.OpSeq) FROM MES_Operation X WHERE X.WorkOrderNo = O.WorkOrderNo AND X.OpSeq < O.OpSeq);
+
+CREATE TRIGGER TRG_MES_WorkOrder_Operation AFTER INSERT ON MES_WorkOrder
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM MES_Routing R WHERE R.ItemCode = NEW.ItemCode)
+        THEN RAISE(ABORT, '공정 순서가 없는 품목은 작업지시를 만들 수 없습니다') END;
+
+    INSERT INTO MES_Operation (WorkOrderNo, OpSeq, ProcessCode)
+    SELECT NEW.WorkOrderNo, R.OpSeq, R.ProcessCode
+    FROM MES_Routing R
+    WHERE R.ItemCode = NEW.ItemCode;
+END;
+
+INSERT INTO MES_Process (ProcessCode, ProcessName, SortNo) VALUES
+    ('SMT', '표면 실장', 1),
+    ('ASM', '조립', 2),
+    ('TST', '기능 검사', 3),
+    ('PKG', '포장', 4);
+
+INSERT INTO MES_Equipment (EquipmentCode, EquipmentName, ProcessCode, Status, Temperature, Vibration, CycleCount, CollectedAt) VALUES
+    ('SMT-01', '칩 마운터 1호', 'SMT', 'IDLE', 42.0, 1.4, 12840, datetime('now', 'localtime', '-5 minute')),
+    ('SMT-02', '칩 마운터 2호', 'SMT', 'IDLE', 41.2, 1.3, 11920, datetime('now', 'localtime', '-5 minute')),
+    ('ASM-01', '조립 셀 1호', 'ASM', 'RUN', 31.5, 2.1, 9610, datetime('now', 'localtime', '-5 minute')),
+    ('ASM-02', '조립 셀 2호', 'ASM', 'IDLE', 28.4, 0.9, 8730, datetime('now', 'localtime', '-5 minute')),
+    ('TST-01', '기능 검사기', 'TST', 'IDLE', 27.1, 0.4, 20110, datetime('now', 'localtime', '-5 minute')),
+    ('PKG-01', '자동 포장기', 'PKG', 'IDLE', 26.3, 1.1, 17450, datetime('now', 'localtime', '-5 minute'));
+
+INSERT INTO MES_Bom (ParentItemCode, ChildItemCode, Qty) VALUES
+    ('FG-100', 'SF-110', 1), ('FG-100', 'RM-010', 1), ('FG-100', 'RM-030', 1), ('FG-100', 'RM-040', 1),
+    ('FG-200', 'SF-110', 1), ('FG-200', 'RM-010', 2), ('FG-200', 'RM-030', 1), ('FG-200', 'RM-040', 1),
+    ('FG-300', 'SF-110', 3), ('FG-300', 'RM-020', 4), ('FG-300', 'RM-030', 2), ('FG-300', 'RM-040', 4),
+    ('SF-110', 'RM-020', 1), ('SF-110', 'RM-010', 1);
+
+INSERT INTO MES_Routing (ItemCode, OpSeq, ProcessCode, SetupMinutes, CycleSeconds) VALUES
+    ('SF-110', 10, 'SMT', 30, 60), ('SF-110', 20, 'TST', 10, 30),
+    ('FG-100', 10, 'ASM', 20, 120), ('FG-100', 20, 'TST', 10, 45), ('FG-100', 30, 'PKG', 10, 30),
+    ('FG-200', 10, 'ASM', 20, 150), ('FG-200', 20, 'TST', 10, 60), ('FG-200', 30, 'PKG', 10, 30),
+    ('FG-300', 10, 'SMT', 30, 180), ('FG-300', 20, 'ASM', 30, 300), ('FG-300', 30, 'TST', 20, 120), ('FG-300', 40, 'PKG', 10, 60);
+
+WITH RECURSIVE Seq (N) AS (
+    SELECT 1
+    UNION ALL
+    SELECT N + 1 FROM Seq WHERE N < 20
+)
+INSERT INTO MES_WorkOrder (WorkOrderNo, ItemCode, PlanQty, DueDate, Status, Remark, CreatedAt, StartedAt, CompletedAt)
+SELECT 'WO' || strftime('%Y%m%d', 'now', 'localtime', '-' || N || ' day') || '-001'
+    , CASE N % 4 WHEN 0 THEN 'FG-300' WHEN 1 THEN 'FG-100' WHEN 2 THEN 'FG-200' ELSE 'SF-110' END
+    , CASE N % 4 WHEN 0 THEN 12 ELSE 30 + N % 3 * 10 END
+    , date('now', 'localtime', '-' || N || ' day', '+1 day')
+    , 'COMPLETED'
+    , '표본 작업'
+    , datetime('now', 'localtime', '-' || N || ' day', 'start of day', '+8 hour')
+    , datetime('now', 'localtime', '-' || N || ' day', 'start of day', '+9 hour')
+    , datetime('now', 'localtime', '-' || N || ' day', 'start of day', '+17 hour')
+FROM Seq;
+
+WITH Base AS (
+    SELECT O.WorkOrderNo
+        , O.OpSeq
+        , CAST(strftime('%d', W.CreatedAt) AS INTEGER) AS DayNo
+        , W.PlanQty
+        , W.CreatedAt
+        , (SELECT MIN(E.EquipmentCode) FROM MES_Equipment E WHERE E.ProcessCode = O.ProcessCode) AS FirstEquipment
+        , (SELECT MAX(E.EquipmentCode) FROM MES_Equipment E WHERE E.ProcessCode = O.ProcessCode) AS LastEquipment
+        , R.SetupMinutes * 60 + W.PlanQty * R.CycleSeconds AS PlanSeconds
+    FROM MES_Operation O
+        INNER JOIN MES_WorkOrder W ON W.WorkOrderNo = O.WorkOrderNo
+        INNER JOIN MES_Routing R ON R.ItemCode = W.ItemCode AND R.OpSeq = O.OpSeq
+), Quantity AS (
+    SELECT B.*
+        , CASE WHEN (B.DayNo * 3 + B.OpSeq / 10) % 4 = 0 THEN 1 + B.DayNo % 3 ELSE 0 END AS Defect
+    FROM Base B
+)
+UPDATE MES_Operation
+SET Status = 'DONE'
+    , EquipmentCode = (SELECT CASE WHEN Q.DayNo % 2 = 0 THEN Q.FirstEquipment ELSE Q.LastEquipment END FROM Quantity Q WHERE Q.WorkOrderNo = MES_Operation.WorkOrderNo AND Q.OpSeq = MES_Operation.OpSeq)
+    , DefectQty = (SELECT Q.Defect FROM Quantity Q WHERE Q.WorkOrderNo = MES_Operation.WorkOrderNo AND Q.OpSeq = MES_Operation.OpSeq)
+    , GoodQty = (SELECT MAX(Q.PlanQty) - SUM(Q.Defect) FROM Quantity Q WHERE Q.WorkOrderNo = MES_Operation.WorkOrderNo AND Q.OpSeq <= MES_Operation.OpSeq)
+    , PlanStart = (SELECT strftime('%Y-%m-%d %H:%M', Q.CreatedAt, '+' || ((Q.OpSeq / 10 - 1) * 120 + 60) || ' minute') FROM Quantity Q WHERE Q.WorkOrderNo = MES_Operation.WorkOrderNo AND Q.OpSeq = MES_Operation.OpSeq)
+    , PlanEnd = (SELECT strftime('%Y-%m-%d %H:%M', Q.CreatedAt, '+' || ((Q.OpSeq / 10 - 1) * 120 + 60) || ' minute', '+' || Q.PlanSeconds || ' second') FROM Quantity Q WHERE Q.WorkOrderNo = MES_Operation.WorkOrderNo AND Q.OpSeq = MES_Operation.OpSeq)
+    , StartedAt = (SELECT datetime(Q.CreatedAt, '+' || ((Q.OpSeq / 10 - 1) * 120 + 60) || ' minute') FROM Quantity Q WHERE Q.WorkOrderNo = MES_Operation.WorkOrderNo AND Q.OpSeq = MES_Operation.OpSeq)
+    , EndedAt = (SELECT datetime(Q.CreatedAt, '+' || ((Q.OpSeq / 10 - 1) * 120 + 60) || ' minute', '+' || (Q.PlanSeconds * (104 + Q.DayNo % 9) / 100) || ' second') FROM Quantity Q WHERE Q.WorkOrderNo = MES_Operation.WorkOrderNo AND Q.OpSeq = MES_Operation.OpSeq);
+
+INSERT INTO MES_Result (WorkOrderNo, OpSeq, EquipmentCode, GoodQty, DefectQty, DefectCode, WorkerName, WorkedAt)
+SELECT O.WorkOrderNo, O.OpSeq, O.EquipmentCode, O.GoodQty, O.DefectQty
+    , CASE WHEN O.DefectQty = 0 THEN '' WHEN O.ProcessCode = 'SMT' THEN 'SOLDER' WHEN O.ProcessCode = 'ASM' THEN 'ASSEMBLY' WHEN O.ProcessCode = 'TST' THEN 'FUNCTION' ELSE 'APPEARANCE' END
+    , CASE O.ProcessCode WHEN 'SMT' THEN '강민서' WHEN 'ASM' THEN '윤지호' WHEN 'TST' THEN '서하준' ELSE '문채원' END
+    , O.EndedAt
+FROM MES_Operation O
+ORDER BY O.EndedAt;
+
+UPDATE MES_WorkOrder
+SET GoodQty = (SELECT O.GoodQty FROM MES_Operation O WHERE O.WorkOrderNo = MES_WorkOrder.WorkOrderNo ORDER BY O.OpSeq DESC LIMIT 1)
+    , DefectQty = (SELECT SUM(O.DefectQty) FROM MES_Operation O WHERE O.WorkOrderNo = MES_WorkOrder.WorkOrderNo)
+    , CompletedAt = (SELECT MAX(O.EndedAt) FROM MES_Operation O WHERE O.WorkOrderNo = MES_WorkOrder.WorkOrderNo);
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, ItemCode, Qty, CostAmount)
+SELECT 'PRODUCTION_COMPLETED', 'MES', W.WorkOrderNo, 1, date(W.CompletedAt), W.ItemCode, W.GoodQty, W.GoodQty * I.StandardCost
+FROM MES_WorkOrder W
+    INNER JOIN DMO_Item I ON I.ItemCode = W.ItemCode
+ORDER BY W.CompletedAt;
+
+INSERT INTO MES_Downtime (EquipmentCode, Reason, StartedAt, EndedAt)
+SELECT O.EquipmentCode
+    , CASE O.ProcessCode WHEN 'SMT' THEN '부품 공급 지연' ELSE '체결 토크 이상' END
+    , datetime(O.StartedAt, '+20 minute')
+    , datetime(O.StartedAt, '+35 minute')
+FROM MES_Operation O
+WHERE O.OpSeq = 10
+    AND O.StartedAt >= date('now', 'localtime', '-6 day')
+ORDER BY O.StartedAt;
+
+INSERT INTO MES_WorkOrder (WorkOrderNo, ItemCode, PlanQty, DueDate, Priority, Status, Remark, CreatedAt, StartedAt) VALUES
+    ('WO' || strftime('%Y%m%d', 'now', 'localtime') || '-001', 'FG-100', 40, date('now', 'localtime', '+1 day'), 1, 'RUNNING', '진행 중 표본', datetime('now', 'localtime', '-3 hour'), datetime('now', 'localtime', '-1 hour')),
+    ('WO' || strftime('%Y%m%d', 'now', 'localtime') || '-002', 'SF-110', 60, date('now', 'localtime', '+2 day'), 2, 'RELEASED', '일정 확정 표본', datetime('now', 'localtime', '-2 hour'), NULL),
+    ('WO' || strftime('%Y%m%d', 'now', 'localtime') || '-003', 'FG-200', 50, date('now', 'localtime', '+4 day'), 2, 'PLANNED', '일정 미정 표본', datetime('now', 'localtime', '-1 hour'), NULL);
+
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'WO', substr(WorkOrderNo, 3, 8), COUNT(*) FROM MES_WorkOrder GROUP BY substr(WorkOrderNo, 3, 8);
+
+UPDATE MES_Operation
+SET Status = CASE WHEN OpSeq = 10 THEN 'RUN' ELSE 'WAIT' END
+    , EquipmentCode = CASE OpSeq WHEN 10 THEN 'ASM-01' WHEN 20 THEN 'TST-01' ELSE 'PKG-01' END
+    , PlanStart = strftime('%Y-%m-%d %H:%M', 'now', 'localtime', CASE OpSeq WHEN 10 THEN '-60 minute' WHEN 20 THEN '+40 minute' ELSE '+80 minute' END)
+    , PlanEnd = strftime('%Y-%m-%d %H:%M', 'now', 'localtime', CASE OpSeq WHEN 10 THEN '+40 minute' WHEN 20 THEN '+80 minute' ELSE '+110 minute' END)
+    , StartedAt = CASE WHEN OpSeq = 10 THEN datetime('now', 'localtime', '-1 hour') END
+WHERE WorkOrderNo = 'WO' || strftime('%Y%m%d', 'now', 'localtime') || '-001';
+
+UPDATE MES_Operation
+SET EquipmentCode = CASE OpSeq WHEN 10 THEN 'SMT-01' ELSE 'TST-01' END
+    , PlanStart = strftime('%Y-%m-%d %H:%M', 'now', 'localtime', CASE OpSeq WHEN 10 THEN '+10 minute' ELSE '+100 minute' END)
+    , PlanEnd = strftime('%Y-%m-%d %H:%M', 'now', 'localtime', CASE OpSeq WHEN 10 THEN '+100 minute' ELSE '+140 minute' END)
+WHERE WorkOrderNo = 'WO' || strftime('%Y%m%d', 'now', 'localtime') || '-002';
+
+INSERT INTO MES_Demand (DocNo, ItemCode, Qty, DueDate) VALUES
+    ('DM-001', 'FG-100', 60, date('now', 'localtime', '+5 day')),
+    ('DM-002', 'FG-300', 10, date('now', 'localtime', '+7 day')),
+    ('DM-003', 'SF-110', 80, date('now', 'localtime', '+3 day'));
+
+INSERT INTO MES_CheckItem (CheckItemCode, CheckItemName, ProcessCode, Unit, LowerSpec, TargetValue, UpperSpec) VALUES
+    ('REFLOW', '리플로 최고 온도', 'SMT', '℃', 235, 245, 255),
+    ('TORQUE', '케이스 체결 토크', 'ASM', 'N·m', 0.40, 0.50, 0.60),
+    ('OFFSET', '온도 측정 편차', 'TST', '℃', -0.50, 0.00, 0.50);
+
+WITH RECURSIVE Groups (G) AS (
+    SELECT 1
+    UNION ALL
+    SELECT G + 1 FROM Groups WHERE G < 25
+), Samples (S) AS (
+    SELECT 1
+    UNION ALL
+    SELECT S + 1 FROM Samples WHERE S < 5
+)
+INSERT INTO MES_Measurement (CheckItemCode, GroupNo, SampleNo, MeasuredValue, MeasuredAt)
+SELECT C.CheckItemCode, G.G, S.S
+    , ROUND(C.TargetValue + (C.UpperSpec - C.TargetValue) * (
+        CASE C.CheckItemCode
+            WHEN 'REFLOW' THEN ((G.G * 37 + S.S * 53) % 21 - 10) / 32.0
+            WHEN 'TORQUE' THEN ((G.G * 31 + S.S * 47) % 19 - 9) / 36.0 + CASE WHEN G.G >= 19 THEN (G.G - 18) * 0.09 ELSE 0 END
+            ELSE ((G.G * 41 + S.S * 59) % 23 - 11) / 34.0 + CASE WHEN G.G = 14 THEN 0.62 ELSE 0 END
+        END), 3)
+    , datetime('now', 'localtime', '-' || (25 - G.G) || ' hour')
+FROM MES_CheckItem C
+    CROSS JOIN Groups G
+    CROSS JOIN Samples S;
+
+CREATE TRIGGER TRG_MES_WorkOrder_Status BEFORE UPDATE OF Status ON MES_WorkOrder
+WHEN OLD.Status <> NEW.Status AND NOT (
+    (OLD.Status = 'PLANNED' AND NEW.Status IN ('RELEASED', 'CANCELED'))
+    OR (OLD.Status = 'RELEASED' AND NEW.Status IN ('PLANNED', 'RUNNING', 'CANCELED'))
+    OR (OLD.Status = 'RUNNING' AND NEW.Status = 'COMPLETED')
+)
+BEGIN
+    SELECT RAISE(ABORT, '현재 상태에서는 요청한 처리를 할 수 없습니다. 작업지시를 다시 조회하세요');
+END;
+
+CREATE TRIGGER TRG_MES_WorkOrder_Complete BEFORE UPDATE OF Status ON MES_WorkOrder
+WHEN NEW.Status = 'COMPLETED' AND EXISTS (SELECT 1 FROM MES_Operation O WHERE O.WorkOrderNo = NEW.WorkOrderNo AND O.Status <> 'DONE')
+BEGIN
+    SELECT RAISE(ABORT, '끝나지 않은 공정이 있어 작업지시를 완료할 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_MES_Operation_Schedule BEFORE UPDATE OF EquipmentCode, PlanStart, PlanEnd ON MES_Operation
+WHEN NEW.Status = 'WAIT' AND NEW.PlanStart IS NOT NULL
+BEGIN
+    SELECT CASE WHEN NOT EXISTS (SELECT 1 FROM MES_Equipment E WHERE E.EquipmentCode = NEW.EquipmentCode AND E.ProcessCode = NEW.ProcessCode)
+        THEN RAISE(ABORT, '공정에 맞지 않는 설비입니다. 일정을 다시 계산하세요') END;
+    SELECT CASE WHEN EXISTS (
+        SELECT 1
+        FROM MES_Operation O
+        WHERE O.EquipmentCode = NEW.EquipmentCode
+            AND O.Status <> 'DONE'
+            AND NOT (O.WorkOrderNo = NEW.WorkOrderNo AND O.OpSeq = NEW.OpSeq)
+            AND O.PlanStart < NEW.PlanEnd
+            AND O.PlanEnd > NEW.PlanStart)
+        THEN RAISE(ABORT, '같은 설비에 겹치는 작업이 있습니다. 일정을 다시 계산하세요') END;
+END;
+
+CREATE TRIGGER TRG_MES_Operation_Start BEFORE UPDATE OF Status ON MES_Operation
+WHEN NEW.Status = 'RUN'
+BEGIN
+    SELECT CASE WHEN OLD.Status <> 'WAIT' THEN RAISE(ABORT, '대기 중인 공정만 시작할 수 있습니다') END;
+    SELECT CASE WHEN NEW.EquipmentCode IS NULL THEN RAISE(ABORT, '설비가 정해지지 않았습니다. 작업지시 화면에서 일정을 먼저 확정하세요') END;
+    SELECT CASE WHEN (SELECT W.Status FROM MES_WorkOrder W WHERE W.WorkOrderNo = NEW.WorkOrderNo) NOT IN ('RELEASED', 'RUNNING')
+        THEN RAISE(ABORT, '일정을 확정한 작업지시만 시작할 수 있습니다') END;
+    SELECT CASE WHEN EXISTS (SELECT 1 FROM MES_Operation O WHERE O.WorkOrderNo = NEW.WorkOrderNo AND O.OpSeq < NEW.OpSeq AND O.Status <> 'DONE')
+        THEN RAISE(ABORT, '앞 공정이 끝나야 시작할 수 있습니다') END;
+    SELECT CASE WHEN (SELECT E.Status FROM MES_Equipment E WHERE E.EquipmentCode = NEW.EquipmentCode) = 'ALARM'
+        THEN RAISE(ABORT, '설비에 알람이 있습니다. 알람을 해제한 뒤 시작하세요') END;
+    SELECT CASE WHEN EXISTS (SELECT 1 FROM MES_Operation O WHERE O.EquipmentCode = NEW.EquipmentCode AND O.Status = 'RUN')
+        THEN RAISE(ABORT, '설비에서 다른 작업을 진행하고 있습니다') END;
+END;
+
+CREATE TRIGGER TRG_MES_Result_Check BEFORE INSERT ON MES_Result
+BEGIN
+    SELECT CASE WHEN COALESCE((SELECT O.Status FROM MES_Operation O WHERE O.WorkOrderNo = NEW.WorkOrderNo AND O.OpSeq = NEW.OpSeq), '') <> 'RUN'
+        THEN RAISE(ABORT, '진행 중인 공정에만 실적을 등록할 수 있습니다') END;
+    SELECT CASE WHEN NEW.GoodQty + NEW.DefectQty > (SELECT P.RemainQty FROM MES_OperationProgress P WHERE P.WorkOrderNo = NEW.WorkOrderNo AND P.OpSeq = NEW.OpSeq)
+        THEN RAISE(ABORT, '남은 수량보다 많이 등록할 수 없습니다') END;
+END;
+
+CREATE TRIGGER TRG_MES_Result_Apply AFTER INSERT ON MES_Result
+BEGIN
+    UPDATE MES_Operation
+    SET GoodQty = GoodQty + NEW.GoodQty
+        , DefectQty = DefectQty + NEW.DefectQty
+    WHERE WorkOrderNo = NEW.WorkOrderNo
+        AND OpSeq = NEW.OpSeq;
+
+    UPDATE MES_Operation
+    SET Status = 'DONE'
+        , EndedAt = NEW.WorkedAt
+    WHERE WorkOrderNo = NEW.WorkOrderNo
+        AND OpSeq = NEW.OpSeq
+        AND (SELECT P.RemainQty FROM MES_OperationProgress P WHERE P.WorkOrderNo = NEW.WorkOrderNo AND P.OpSeq = NEW.OpSeq) = 0;
+
+    UPDATE MES_Operation
+    SET Status = 'DONE'
+        , EndedAt = NEW.WorkedAt
+    WHERE WorkOrderNo = NEW.WorkOrderNo
+        AND OpSeq > NEW.OpSeq
+        AND EXISTS (SELECT 1 FROM MES_Operation O WHERE O.WorkOrderNo = NEW.WorkOrderNo AND O.OpSeq = NEW.OpSeq AND O.Status = 'DONE' AND O.GoodQty = 0);
+END;
+
+CREATE TRIGGER TRG_MES_Result_Update BEFORE UPDATE ON MES_Result
+BEGIN
+    SELECT RAISE(ABORT, '생산 실적은 수정할 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_MES_Result_Delete BEFORE DELETE ON MES_Result
+BEGIN
+    SELECT RAISE(ABORT, '생산 실적은 삭제할 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_MES_EquipmentLog_Apply AFTER INSERT ON MES_EquipmentLog
+BEGIN
+    UPDATE MES_Equipment
+    SET Status = NEW.Status
+        , Temperature = NEW.Temperature
+        , Vibration = NEW.Vibration
+        , CycleCount = NEW.CycleCount
+        , AlarmMessage = NEW.AlarmMessage
+        , CollectedAt = NEW.CollectedAt
+    WHERE EquipmentCode = NEW.EquipmentCode;
+END;
+
+CREATE TRIGGER TRG_MES_Equipment_AlarmOn AFTER UPDATE OF Status ON MES_Equipment
+WHEN OLD.Status <> 'ALARM' AND NEW.Status = 'ALARM'
+BEGIN
+    INSERT INTO MES_Downtime (EquipmentCode, Reason, StartedAt)
+    VALUES (NEW.EquipmentCode, CASE WHEN NEW.AlarmMessage = '' THEN '원인 미확인' ELSE NEW.AlarmMessage END, NEW.CollectedAt);
+END;
+
+CREATE TRIGGER TRG_MES_Equipment_AlarmOff AFTER UPDATE OF Status ON MES_Equipment
+WHEN OLD.Status = 'ALARM' AND NEW.Status <> 'ALARM'
+BEGIN
+    UPDATE MES_Downtime
+    SET EndedAt = NEW.CollectedAt
+    WHERE EquipmentCode = NEW.EquipmentCode
+        AND EndedAt IS NULL;
+END;
+            ]]>
+        </statement>
+
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="지표, 일별 생산, 설비 상태, 진행 중 작업지시">
+            <![CDATA[
+SELECT COALESCE((SELECT SUM(W.GoodQty) FROM MES_WorkOrder W WHERE W.Status = 'COMPLETED' AND W.CompletedAt >= date('now', 'localtime', '-6 day')), 0) AS WeekGoodQty
+    , COALESCE((SELECT ROUND(SUM(R.DefectQty) * 100.0 / SUM(R.GoodQty + R.DefectQty), 2) FROM MES_Result R WHERE R.WorkedAt >= date('now', 'localtime', '-6 day')), 0) AS WeekDefectRate
+    , (SELECT COUNT(*) FROM MES_WorkOrder W WHERE W.Status IN ('PLANNED', 'RELEASED', 'RUNNING')) AS OpenOrders
+    , (SELECT COUNT(*) FROM MES_WorkOrder W WHERE W.Status IN ('PLANNED', 'RELEASED', 'RUNNING') AND W.DueDate < date('now', 'localtime')) AS LateOrders
+    , (SELECT COUNT(*) FROM MES_Equipment E WHERE E.Status = 'RUN') AS RunningEquipments
+    , (SELECT COUNT(*) FROM MES_Equipment E WHERE E.Status = 'ALARM') AS AlarmEquipments;
+
+WITH RECURSIVE Days (WorkDate) AS (
+    SELECT date('now', 'localtime', '-13 day')
+    UNION ALL
+    SELECT date(WorkDate, '+1 day') FROM Days WHERE WorkDate < date('now', 'localtime')
+)
+SELECT D.WorkDate
+    , substr(D.WorkDate, 6) AS DayName
+    , COALESCE((SELECT SUM(W.GoodQty) FROM MES_WorkOrder W WHERE W.Status = 'COMPLETED' AND date(W.CompletedAt) = D.WorkDate), 0) AS GoodQty
+    , COALESCE((SELECT SUM(R.DefectQty) FROM MES_Result R WHERE date(R.WorkedAt) = D.WorkDate), 0) AS DefectQty
+FROM Days D
+ORDER BY D.WorkDate;
+
+SELECT E.EquipmentCode
+    , E.EquipmentName
+    , P.ProcessName
+    , CASE E.Status WHEN 'RUN' THEN '가동' WHEN 'ALARM' THEN '알람' ELSE '대기' END AS StatusName
+    , COALESCE(O.WorkOrderNo, '-') AS WorkOrderNo
+    , E.CollectedAt
+FROM MES_Equipment E
+    INNER JOIN MES_Process P ON P.ProcessCode = E.ProcessCode
+    LEFT OUTER JOIN MES_Operation O ON O.EquipmentCode = E.EquipmentCode AND O.Status = 'RUN'
+ORDER BY P.SortNo, E.EquipmentCode;
+
+SELECT W.WorkOrderNo
+    , I.ItemName
+    , W.PlanQty
+    , W.DueDate
+    , CASE W.Status WHEN 'PLANNED' THEN '계획' WHEN 'RELEASED' THEN '확정' ELSE '진행' END AS StatusName
+    , COALESCE((SELECT P.ProcessName FROM MES_OperationProgress P WHERE P.WorkOrderNo = W.WorkOrderNo AND P.Status <> 'DONE' ORDER BY P.OpSeq LIMIT 1), '완료 대기') AS CurrentProcess
+    , (SELECT SUM(CASE O.Status WHEN 'DONE' THEN 1 ELSE 0 END) * 100 / COUNT(*) FROM MES_Operation O WHERE O.WorkOrderNo = W.WorkOrderNo) AS ProgressRate
+FROM MES_WorkOrder W
+    INNER JOIN DMO_Item I ON I.ItemCode = W.ItemCode
+WHERE W.Status IN ('PLANNED', 'RELEASED', 'RUNNING')
+ORDER BY W.DueDate, W.WorkOrderNo;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

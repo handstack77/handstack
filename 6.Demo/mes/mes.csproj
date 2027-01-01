@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <Content Include="Servers/**" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+</Project>
