@@ -1,0 +1,310 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "WMS",
+    "TransactionID": "WMS030",
+    "Comment": "출고와 피킹",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "상태와 검색어로 출고 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD02",
+            "Comment": "선택한 출고의 품목과 피킹 지시 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD02",
+            "Comment": "할당 전 상태와 재고 점검",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD01",
+            "Comment": "선입선출로 피킹 지시를 만들고 재고 예약",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "UD02",
+            "Comment": "로트 스캔을 확인하고 피킹 완료",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form",
+                    "ValidateRules": [
+                        "GetProperty([FormData0], 'ScanYN') == 'Y'|스캔한 로트가 지시와 다릅니다. 로케이션과 로트 번호를 다시 확인하세요"
+                    ]
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD03",
+            "Comment": "출고 취소",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "MD01",
+            "Comment": "수주 확정과 취소 이벤트를 출고에 반영",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected",
+                    "IgnoreResult": true
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [
+                        {
+                            "BaseSequence": "0",
+                            "SourceFieldID": "BaseLogID",
+                            "TargetFieldID": "BaseLogID"
+                        }
+                    ],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UW01",
+            "Comment": "할당 워크플로: 점검, 할당, 결과 확인",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS030",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ExistsYN"
+                            },
+                            "Message": "출고를 찾을 수 없습니다. 목록을 다시 조회하세요"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "READY"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "할당 대기 상태의 출고만 할당할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "StockYN"
+                            },
+                            "Message": "가용 재고가 부족한 품목이 있습니다. 입고를 적치하거나 다른 출고를 취소한 뒤 다시 할당하세요"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "allocate",
+                    "CommandType": "D",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS030",
+                    "ServiceID": "UD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "WMS",
+                    "TransactionID": "WMS030",
+                    "ServiceID": "GD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "ALLOCATED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "할당 결과를 확인하지 못했습니다. 목록을 다시 조회하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

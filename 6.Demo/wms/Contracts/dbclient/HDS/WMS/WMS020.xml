@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS020</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>입고 예정</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="상태와 검색어로 입고 조회">
+            <![CDATA[
+SELECT B.InboundNo
+    , B.ExpectedDate
+    , CASE B.SourceType WHEN 'PURCHASE' THEN '구매' ELSE '생산' END AS SourceTypeName
+    , B.SourceDocNo
+    , COALESCE(P.PartnerName, '') AS PartnerName
+    , B.ItemCode
+    , I.ItemName
+    , B.ExpectedQty
+    , B.ReceivedQty
+    , B.PutawayQty
+    , B.Status
+    , CASE B.Status WHEN 'EXPECTED' THEN '검수 대기' WHEN 'RECEIVED' THEN '적치 중' ELSE '적치 완료' END AS StatusName
+FROM WMS_Inbound B
+    INNER JOIN DMO_Item I ON I.ItemCode = B.ItemCode
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = B.PartnerCode
+WHERE (@Status = '' OR B.Status = @Status)
+    AND (@Keyword = '' OR B.InboundNo LIKE '%' || @Keyword || '%' OR B.SourceDocNo LIKE '%' || @Keyword || '%' OR I.ItemName LIKE '%' || @Keyword || '%')
+ORDER BY CASE B.Status WHEN 'EXPECTED' THEN 0 WHEN 'RECEIVED' THEN 1 ELSE 2 END, B.InboundNo;
+            ]]>
+            <param id="@Status" type="String" length="10" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="쓰기 잠금을 먼저 얻고 처리 기록의 마지막 번호를 반환">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+VALUES ('IB', strftime('%Y%m%d', 'now', 'localtime'), 0)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq;
+
+SELECT COALESCE(MAX(L.LogID), 0) AS BaseLogID
+FROM WMS_EventLog L;
+            ]]>
+            <param id="@BaseLogID" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="1" use="Y" timeout="0" desc="구매 입고와 생산 완료 이벤트를 입고 예정으로 등록">
+            <![CDATA[
+INSERT INTO WMS_Inbound (InboundNo, SourceType, SourceDocNo, SourceLineNo, PartnerCode, ItemCode, WarehouseCode, ExpectedDate, ExpectedQty)
+SELECT 'IB' || N.DocDate || '-' || printf('%03d', N.LastSeq + ROW_NUMBER() OVER (ORDER BY E.EventID))
+    , CASE E.EventType WHEN 'PURCHASE_RECEIVED' THEN 'PURCHASE' ELSE 'PRODUCTION' END
+    , E.DocNo
+    , E.LineNo
+    , E.PartnerCode
+    , E.ItemCode
+    , CASE I.ItemType WHEN 'FG' THEN 'W01' ELSE 'W02' END
+    , E.EventDate
+    , E.Qty
+FROM DMO_Event E
+    INNER JOIN DMO_Item I ON I.ItemCode = E.ItemCode
+    INNER JOIN DMO_DocNo N ON N.DocType = 'IB' AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime')
+WHERE E.EventType IN ('PURCHASE_RECEIVED', 'PRODUCTION_COMPLETED')
+    AND E.Qty > 0
+    AND NOT EXISTS (SELECT 1 FROM WMS_EventLog L WHERE L.EventID = E.EventID)
+    AND NOT EXISTS (SELECT 1 FROM WMS_Inbound B WHERE B.SourceDocNo = E.DocNo AND B.SourceLineNo = E.LineNo);
+
+UPDATE DMO_DocNo
+SET LastSeq = MAX(LastSeq, COALESCE((SELECT MAX(CAST(substr(B.InboundNo, 12) AS INTEGER)) FROM WMS_Inbound B WHERE B.InboundNo LIKE 'IB' || DMO_DocNo.DocDate || '-%'), 0))
+WHERE DocType = 'IB'
+    AND DocDate = strftime('%Y%m%d', 'now', 'localtime');
+
+INSERT INTO WMS_EventLog (EventID, EventType, DocNo, Result)
+SELECT E.EventID
+    , E.EventType
+    , E.DocNo
+    , CASE WHEN EXISTS (SELECT 1 FROM WMS_Inbound B WHERE B.SourceDocNo = E.DocNo AND B.SourceLineNo = E.LineNo) THEN '입고 예정' ELSE '대상 아님' END
+FROM DMO_Event E
+WHERE E.EventType IN ('PURCHASE_RECEIVED', 'PRODUCTION_COMPLETED')
+    AND NOT EXISTS (SELECT 1 FROM WMS_EventLog L WHERE L.EventID = E.EventID)
+ORDER BY E.EventID;
+
+SELECT COUNT(*) AS EventCount
+FROM WMS_EventLog L
+WHERE L.LogID > CAST(@BaseLogID AS INTEGER);
+            ]]>
+            <param id="@BaseLogID" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

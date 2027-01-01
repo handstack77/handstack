@@ -1,0 +1,9 @@
+{
+    "ModuleID": "wms",
+    "Name": "wms",
+    "IsBundledWithHost": false,
+    "Version": "1.0.0",
+    "ModuleConfig": {
+        "SystemID": "HANDSTACK"
+    }
+}

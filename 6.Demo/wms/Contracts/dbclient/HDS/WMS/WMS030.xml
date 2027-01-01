@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>WMS</project>
+        <transaction>WMS030</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>출고와 피킹</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="상태와 검색어로 출고 조회">
+            <![CDATA[
+SELECT O.OutboundNo
+    , O.SourceDocNo
+    , O.DueDate
+    , COALESCE(P.PartnerName, O.PartnerCode) AS PartnerName
+    , O.Status
+    , CASE O.Status WHEN 'READY' THEN '할당 대기' WHEN 'ALLOCATED' THEN '피킹 중' WHEN 'PICKED' THEN '인계 대기' WHEN 'SHIPPED' THEN '출고 완료' ELSE '취소' END AS StatusName
+    , (SELECT SUM(L.Qty) FROM WMS_OutboundLine L WHERE L.OutboundNo = O.OutboundNo) AS Qty
+    , (SELECT COUNT(*) FROM WMS_Pick K WHERE K.OutboundNo = O.OutboundNo AND K.Status = 'PICKED') || ' / ' || (SELECT COUNT(*) FROM WMS_Pick K WHERE K.OutboundNo = O.OutboundNo) AS PickProgress
+FROM WMS_Outbound O
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = O.PartnerCode
+WHERE (@StatusFilter = '' OR O.Status = @StatusFilter)
+    AND (@Keyword = '' OR O.OutboundNo LIKE '%' || @Keyword || '%' OR O.SourceDocNo LIKE '%' || @Keyword || '%' OR P.PartnerName LIKE '%' || @Keyword || '%')
+ORDER BY CASE O.Status WHEN 'ALLOCATED' THEN 0 WHEN 'READY' THEN 1 WHEN 'PICKED' THEN 2 ELSE 3 END, O.DueDate, O.OutboundNo;
+            ]]>
+            <param id="@StatusFilter" type="String" length="10" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="출고 품목의 가용 재고와 피킹 지시">
+            <![CDATA[
+SELECT L.LineNo
+    , L.ItemCode
+    , I.ItemName
+    , L.Qty
+    , COALESCE((
+        SELECT SUM(S.OnHand - S.Reserved)
+        FROM WMS_Stock S
+            INNER JOIN WMS_Location C ON C.LocationCode = S.LocationCode
+        WHERE S.ItemCode = L.ItemCode
+            AND C.LocationType = 'STORAGE'), 0) AS Available
+FROM WMS_OutboundLine L
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+WHERE L.OutboundNo = @OutboundNo
+ORDER BY L.LineNo;
+
+SELECT K.PickSeq
+    , K.LocationCode
+    , K.LotNo
+    , K.ItemCode
+    , I.ItemName
+    , K.Qty
+    , K.Status
+    , CASE K.Status WHEN 'WAIT' THEN '대기' WHEN 'PICKED' THEN '완료' WHEN 'RETURNED' THEN '반환' ELSE '취소' END AS StatusName
+FROM WMS_Pick K
+    INNER JOIN DMO_Item I ON I.ItemCode = K.ItemCode
+WHERE K.OutboundNo = @OutboundNo
+ORDER BY K.PickSeq;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="할당 전 점검. 출고가 없어도 한 행을 반환">
+            <![CDATA[
+SELECT @OutboundNo AS OutboundNo
+    , CASE WHEN O.OutboundNo IS NULL THEN 'N' ELSE 'Y' END AS ExistsYN
+    , COALESCE(O.Status, '') AS Status
+    , CASE WHEN EXISTS (
+        SELECT 1
+        FROM WMS_OutboundLine L
+        WHERE L.OutboundNo = O.OutboundNo
+        GROUP BY L.ItemCode
+        HAVING SUM(L.Qty) > COALESCE((
+            SELECT SUM(S.OnHand - S.Reserved)
+            FROM WMS_Stock S
+                INNER JOIN WMS_Location C ON C.LocationCode = S.LocationCode
+            WHERE S.ItemCode = L.ItemCode
+                AND C.LocationType = 'STORAGE'
+                AND C.UseYN = 'Y'), 0)) THEN 'N' ELSE 'Y' END AS StockYN
+    , (SELECT COUNT(*) FROM WMS_Pick K WHERE K.OutboundNo = O.OutboundNo) AS PickCount
+FROM (SELECT 1) B
+    LEFT OUTER JOIN WMS_Outbound O ON O.OutboundNo = @OutboundNo;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="수요와 공급의 누적 구간을 겹쳐 선입선출로 피킹 지시 생성">
+            <![CDATA[
+WITH Demand AS (
+    SELECT L.LineNo
+        , L.ItemCode
+        , SUM(L.Qty) OVER W - L.Qty AS StartQty
+        , SUM(L.Qty) OVER W AS EndQty
+    FROM WMS_OutboundLine L
+        INNER JOIN WMS_Outbound O ON O.OutboundNo = L.OutboundNo
+    WHERE L.OutboundNo = @OutboundNo
+        AND O.Status = 'READY'
+    WINDOW W AS (PARTITION BY L.ItemCode ORDER BY L.LineNo)
+), Supply AS (
+    SELECT S.ItemCode
+        , S.LotNo
+        , S.LocationCode
+        , C.WarehouseCode
+        , C.PickOrder
+        , SUM(S.OnHand - S.Reserved) OVER W - (S.OnHand - S.Reserved) AS StartQty
+        , SUM(S.OnHand - S.Reserved) OVER W AS EndQty
+    FROM WMS_Stock S
+        INNER JOIN WMS_Lot T ON T.LotNo = S.LotNo
+        INNER JOIN WMS_Location C ON C.LocationCode = S.LocationCode
+    WHERE C.LocationType = 'STORAGE'
+        AND C.UseYN = 'Y'
+        AND S.OnHand > S.Reserved
+    WINDOW W AS (PARTITION BY S.ItemCode ORDER BY T.ReceivedDate, S.LotNo, C.PickOrder, S.LocationCode)
+)
+INSERT INTO WMS_Pick (OutboundNo, PickSeq, LineNo, ItemCode, LotNo, LocationCode, StageLocation, Qty)
+SELECT @OutboundNo
+    , ROW_NUMBER() OVER (ORDER BY S.WarehouseCode, S.PickOrder, S.LocationCode, D.LineNo, S.LotNo)
+    , D.LineNo
+    , D.ItemCode
+    , S.LotNo
+    , S.LocationCode
+    , S.WarehouseCode || '-STAGE'
+    , MIN(D.EndQty, S.EndQty) - MAX(D.StartQty, S.StartQty)
+FROM Demand D
+    INNER JOIN Supply S ON S.ItemCode = D.ItemCode AND S.StartQty < D.EndQty AND D.StartQty < S.EndQty;
+
+UPDATE WMS_Outbound
+SET Status = 'ALLOCATED'
+WHERE OutboundNo = @OutboundNo;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="스캔한 로트가 지시와 같을 때만 출고장으로 옮기고 피킹 완료">
+            <![CDATA[
+INSERT INTO WMS_StockMove (MoveType, DocNo, ItemCode, LotNo, FromLocation, ToLocation, Qty)
+SELECT 'PICK', K.OutboundNo, K.ItemCode, K.LotNo, K.LocationCode, K.StageLocation, K.Qty
+FROM WMS_Pick K
+WHERE K.OutboundNo = @OutboundNo
+    AND K.PickSeq = @PickSeq
+    AND K.LotNo = @ScanLotNo
+    AND K.Status = 'WAIT';
+
+UPDATE WMS_Pick
+SET Status = 'PICKED'
+    , PickedAt = datetime('now', 'localtime')
+WHERE OutboundNo = @OutboundNo
+    AND PickSeq = @PickSeq
+    AND LotNo = @ScanLotNo
+    AND Status = 'WAIT';
+
+UPDATE WMS_Outbound
+SET Status = 'PICKED'
+WHERE OutboundNo = @OutboundNo
+    AND Status = 'ALLOCATED'
+    AND NOT EXISTS (SELECT 1 FROM WMS_Pick K WHERE K.OutboundNo = @OutboundNo AND K.Status = 'WAIT');
+
+SELECT O.OutboundNo
+    , O.Status
+    , CASE WHEN K.LotNo = @ScanLotNo THEN 'Y' ELSE 'N' END AS ScanYN
+FROM WMS_Pick K
+    INNER JOIN WMS_Outbound O ON O.OutboundNo = K.OutboundNo
+WHERE K.OutboundNo = @OutboundNo
+    AND K.PickSeq = @PickSeq;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+            <param id="@PickSeq" type="Int64" length="-1" value="0" />
+            <param id="@ScanLotNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD03" seq="0" use="Y" timeout="0" desc="출고 취소. 예약 해제와 피킹 재고 반환은 트리거가 처리">
+            <![CDATA[
+UPDATE WMS_Outbound
+SET Status = 'CANCELED'
+WHERE OutboundNo = @OutboundNo;
+            ]]>
+            <param id="@OutboundNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="쓰기 잠금을 먼저 얻고 처리 기록의 마지막 번호를 반환">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+VALUES ('OB', strftime('%Y%m%d', 'now', 'localtime'), 0)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq;
+
+SELECT COALESCE(MAX(L.LogID), 0) AS BaseLogID
+FROM WMS_EventLog L;
+            ]]>
+            <param id="@BaseLogID" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="1" use="Y" timeout="0" desc="수주 확정과 취소 이벤트를 출고에 반영">
+            <![CDATA[
+INSERT INTO WMS_Outbound (OutboundNo, SourceDocNo, PartnerCode, DueDate)
+SELECT 'OB' || N.DocDate || '-' || printf('%03d', N.LastSeq + ROW_NUMBER() OVER (ORDER BY E.FirstEventID))
+    , E.DocNo
+    , E.PartnerCode
+    , E.DueDate
+FROM (
+    SELECT V.DocNo, MIN(V.EventID) AS FirstEventID, MAX(V.PartnerCode) AS PartnerCode, MAX(V.EventDate) AS DueDate
+    FROM DMO_Event V
+    WHERE V.EventType = 'SALES_CONFIRMED'
+        AND NOT EXISTS (SELECT 1 FROM WMS_EventLog L WHERE L.EventID = V.EventID)
+        AND NOT EXISTS (SELECT 1 FROM WMS_Outbound O WHERE O.SourceDocNo = V.DocNo)
+    GROUP BY V.DocNo
+) E
+    INNER JOIN DMO_DocNo N ON N.DocType = 'OB' AND N.DocDate = strftime('%Y%m%d', 'now', 'localtime');
+
+UPDATE DMO_DocNo
+SET LastSeq = MAX(LastSeq, COALESCE((SELECT MAX(CAST(substr(O.OutboundNo, 12) AS INTEGER)) FROM WMS_Outbound O WHERE O.OutboundNo LIKE 'OB' || DMO_DocNo.DocDate || '-%'), 0))
+WHERE DocType = 'OB'
+    AND DocDate = strftime('%Y%m%d', 'now', 'localtime');
+
+INSERT INTO WMS_OutboundLine (OutboundNo, LineNo, ItemCode, Qty)
+SELECT O.OutboundNo, E.LineNo, E.ItemCode, E.Qty
+FROM DMO_Event E
+    INNER JOIN WMS_Outbound O ON O.SourceDocNo = E.DocNo
+WHERE E.EventType = 'SALES_CONFIRMED'
+    AND O.Status = 'READY'
+    AND NOT EXISTS (SELECT 1 FROM WMS_EventLog L WHERE L.EventID = E.EventID)
+    AND NOT EXISTS (SELECT 1 FROM WMS_OutboundLine B WHERE B.OutboundNo = O.OutboundNo AND B.LineNo = E.LineNo);
+
+UPDATE WMS_Outbound
+SET Status = 'CANCELED'
+WHERE Status IN ('READY', 'ALLOCATED', 'PICKED')
+    AND SourceDocNo IN (
+        SELECT E.DocNo
+        FROM DMO_Event E
+        WHERE E.EventType = 'SALES_CANCELED'
+            AND NOT EXISTS (SELECT 1 FROM WMS_EventLog L WHERE L.EventID = E.EventID));
+
+INSERT INTO WMS_EventLog (EventID, EventType, DocNo, Result)
+SELECT E.EventID
+    , E.EventType
+    , E.DocNo
+    , CASE
+        WHEN O.OutboundNo IS NULL THEN '대상 아님'
+        WHEN E.EventType = 'SALES_CONFIRMED' THEN '출고 등록'
+        WHEN O.Status = 'SHIPPED' THEN '이미 출고해 취소하지 못함'
+        ELSE '출고 취소'
+    END
+FROM DMO_Event E
+    LEFT OUTER JOIN WMS_Outbound O ON O.SourceDocNo = E.DocNo
+WHERE E.EventType IN ('SALES_CONFIRMED', 'SALES_CANCELED')
+    AND NOT EXISTS (SELECT 1 FROM WMS_EventLog L WHERE L.EventID = E.EventID)
+ORDER BY E.EventID;
+
+SELECT COUNT(*) AS EventCount
+    , COALESCE(SUM(CASE WHEN L.Result LIKE '이미%' THEN 1 ELSE 0 END), 0) AS LateCount
+FROM WMS_EventLog L
+WHERE L.LogID > CAST(@BaseLogID AS INTEGER);
+            ]]>
+            <param id="@BaseLogID" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>
