@@ -460,7 +460,7 @@ namespace dbclient.Extensions
                 var childNodes = children.DocumentNode.ChildNodes;
                 foreach (var childNode in childNodes)
                 {
-                    pretreatmentSQL += ConvertChildren(childNode, parameters, filters);
+                    pretreatmentSQL += ConvertChildren(childNode, parameters, filters, databaseProvider);
                 }
             }
 
@@ -491,7 +491,7 @@ namespace dbclient.Extensions
             var childNodes = children.DocumentNode.ChildNodes;
             foreach (var childNode in childNodes)
             {
-                result += ConvertChildren(childNode, parameters, filters);
+                result += ConvertChildren(childNode, parameters, filters, databaseProvider);
             }
 
             if (string.IsNullOrWhiteSpace(result))
@@ -587,26 +587,26 @@ namespace dbclient.Extensions
 
         public static string ConvertChildren(HtmlNode htmlNode, JObject parameters)
         {
-            return ConvertChildren(htmlNode, parameters, null);
+            return ConvertChildren(htmlNode, parameters, null, DataProviders.SqlServer);
         }
 
-        private static string ConvertChildren(HtmlNode htmlNode, JObject parameters, SqlFilterBuilder? filters)
+        private static string ConvertChildren(HtmlNode htmlNode, JObject parameters, SqlFilterBuilder? filters, DataProviders databaseProvider)
         {
             var result = "";
             ArgumentNullException.ThrowIfNull(htmlNode);
             var nodeType = htmlNode.NodeType.ToString();
             if (nodeType == "Text")
             {
-                result = ConvertParameter(htmlNode, parameters);
+                result = ConvertParameter(htmlNode, parameters, databaseProvider);
             }
             else if (nodeType == "Element")
             {
                 switch (htmlNode.Name.ToString().ToLower())
                 {
                     case "if":
-                        return ConvertIf(htmlNode, parameters, filters);
+                        return ConvertIf(htmlNode, parameters, filters, databaseProvider);
                     case "foreach":
-                        return ConvertForeach(htmlNode, parameters, filters);
+                        return ConvertForeach(htmlNode, parameters, filters, databaseProvider);
                     case "filters":
                         return (filters ?? throw new InvalidOperationException("filters: DatabaseMapper.Find에 DB 매개변수 객체를 전달해야 합니다.")).Build(htmlNode, parameters);
                     case "bind":
@@ -626,10 +626,10 @@ namespace dbclient.Extensions
 
         public static string ConvertForeach(HtmlNode htmlNode, JObject parameters)
         {
-            return ConvertForeach(htmlNode, parameters, null);
+            return ConvertForeach(htmlNode, parameters, null, DataProviders.SqlServer);
         }
 
-        private static string ConvertForeach(HtmlNode htmlNode, JObject parameters, SqlFilterBuilder? filters)
+        private static string ConvertForeach(HtmlNode htmlNode, JObject parameters, SqlFilterBuilder? filters, DataProviders databaseProvider)
         {
             var result = "";
             ArgumentNullException.ThrowIfNull(htmlNode);
@@ -660,7 +660,7 @@ namespace dbclient.Extensions
                         var foreachText = "";
                         foreach (var childNode in htmlNode.ChildNodes)
                         {
-                            var childrenText = ConvertChildren(childNode, foreachParam, filters);
+                            var childrenText = ConvertChildren(childNode, foreachParam, filters, databaseProvider);
                             childrenText = MyRegex1().Replace(childrenText, "");
 
                             if (!string.IsNullOrWhiteSpace(childrenText))
@@ -693,10 +693,10 @@ namespace dbclient.Extensions
 
         public static string ConvertIf(HtmlNode htmlNode, JObject parameters)
         {
-            return ConvertIf(htmlNode, parameters, null);
+            return ConvertIf(htmlNode, parameters, null, DataProviders.SqlServer);
         }
 
-        private static string ConvertIf(HtmlNode htmlNode, JObject parameters, SqlFilterBuilder? filters)
+        private static string ConvertIf(HtmlNode htmlNode, JObject parameters, SqlFilterBuilder? filters, DataProviders databaseProvider)
         {
             var evalString = GetAttributeValue(htmlNode, "test");
             evalString = ReplaceEvalString(evalString, parameters);
@@ -715,7 +715,7 @@ namespace dbclient.Extensions
 
                 foreach (var childNode in htmlNode.ChildNodes)
                 {
-                    convertString += ConvertChildren(childNode, parameters, filters);
+                    convertString += ConvertChildren(childNode, parameters, filters, databaseProvider);
                 }
             }
 
@@ -746,22 +746,17 @@ namespace dbclient.Extensions
 
         public static string ConvertParameter(HtmlNode htmlNode, JObject parameters)
         {
+            return ConvertParameter(htmlNode, parameters, DataProviders.SqlServer);
+        }
+
+        private static string ConvertParameter(HtmlNode htmlNode, JObject parameters, DataProviders databaseProvider)
+        {
             ArgumentNullException.ThrowIfNull(htmlNode);
 
-            var convertString = htmlNode.InnerText;
+            var convertString = DecodeXmlEntities(htmlNode.InnerText);
             if (parameters != null && parameters.Count > 0)
             {
-                var keyString = "";
-                convertString = RecursiveParameters(convertString, parameters, keyString);
-            }
-
-            try
-            {
-                convertString = DecodeXmlEntities(convertString);
-            }
-            catch (Exception exception)
-            {
-                Log.Error("[{LogCategory}] " + exception.ToMessage(), "DatabaseMapper/ConvertParameter");
+                convertString = RecursiveParameters(convertString, parameters, "", databaseProvider);
             }
 
             return convertString;
@@ -769,35 +764,58 @@ namespace dbclient.Extensions
 
         public static string RecursiveParameters(string convertString, JObject? parameters, string keyString)
         {
-            if (parameters != null)
+            return RecursiveParameters(convertString, parameters, keyString, DataProviders.SqlServer);
+        }
+
+        public static string RecursiveParameters(string convertString, JObject? parameters, string keyString, DataProviders databaseProvider)
+        {
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            CollectParameterValues(parameters, values, databaseProvider);
+            if (values.Count == 0)
             {
-                foreach (var parameter in parameters)
-                {
-                    if (parameter.Value != null)
-                    {
-                        if (parameter.Value.Type.ToString() == "Object")
-                        {
-                            var nextKeyString = keyString + parameter.Key + "\\.";
-                            convertString = RecursiveParameters(convertString, parameter.Value?.ToObject<JObject>(), nextKeyString);
-                        }
-                        else
-                        {
-                            var name = parameter.Key;
-                            var value = parameter.Value.ToStringSafe();
-
-                            if (name.StartsWith('$') == false)
-                            {
-                                value = value.Replace("\"", "\\\"").Replace("'", "''");
-                            }
-
-                            convertString = (convertString ?? throw new ArgumentNullException(nameof(convertString))).Replace("#{" + name + "}", "'" + value + "'");
-                            convertString = convertString.Replace("${" + name + "}", value);
-                        }
-                    }
-                }
+                return convertString;
             }
 
-            return convertString;
+            return PlaceholderRegex().Replace(convertString, match =>
+            {
+                if (values.TryGetValue(match.Groups[2].Value, out var value) == false)
+                {
+                    return match.Value;
+                }
+
+                return match.Groups[1].Value == "#" ? "'" + value + "'" : value;
+            });
+        }
+
+        private static void CollectParameterValues(JObject? parameters, Dictionary<string, string> values, DataProviders databaseProvider)
+        {
+            if (parameters == null)
+            {
+                return;
+            }
+
+            foreach (var parameter in parameters)
+            {
+                if (parameter.Value is JObject children)
+                {
+                    CollectParameterValues(children, values, databaseProvider);
+                }
+                else if (parameter.Value != null)
+                {
+                    var value = parameter.Value.ToStringSafe();
+                    values.TryAdd(parameter.Key, parameter.Key.StartsWith('$') == true ? value : EscapeSqlText(value, databaseProvider));
+                }
+            }
+        }
+
+        private static string EscapeSqlText(string value, DataProviders databaseProvider)
+        {
+            if (databaseProvider == DataProviders.MySQL)
+            {
+                value = value.Replace("\\", "\\\\");
+            }
+
+            return value.Replace("\"", "\\\"").Replace("'", "''");
         }
 
         public static string ReplaceEvalString(string evalString, JObject parameters)
@@ -1140,6 +1158,8 @@ namespace dbclient.Extensions
         private static partial Regex MyRegex();
         [GeneratedRegex("^\\s*$")]
         private static partial Regex MyRegex1();
+        [GeneratedRegex("([#$])\\{([^{}]*)\\}")]
+        private static partial Regex PlaceholderRegex();
     }
 }
 
