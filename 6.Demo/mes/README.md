@@ -6,10 +6,16 @@
 
 ## 실행
 
-설치와 빌드는 [업무 데모 안내](../README.md#실행)를 따릅니다. 실행은 저장소 루트에서 다음 명령을 씁니다.
+설치와 빌드는 [업무 데모 안내](../README.md#실행)를 따릅니다. 실행은 `HANDSTACK_HOME`에 빌드한 `ack`를 씁니다.
 
 ```powershell
-dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,apibridge,demo,erp,mes
+& "$env:HANDSTACK_HOME\app\ack.exe" --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,apibridge,demo,erp,mes
+```
+
+명령 프롬프트(`cmd`)에서는 다음과 같이 실행합니다.
+
+```bat
+"%HANDSTACK_HOME%\app\ack.exe" --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,apibridge,demo,erp,mes
 ```
 
 `apibridge`는 설비 상태에 사용합니다. `erp`는 없어도 됩니다. 있으면 ERP에서 확정한 수주를 생산 요청으로 가져올 수 있습니다.

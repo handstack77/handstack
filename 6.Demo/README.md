@@ -27,8 +27,16 @@ HandStack 모듈을 실제 업무 흐름으로 보여 주는 예제입니다. �
 3. 데모 모듈을 포함해 `ack`를 실행합니다. `--modules`는 기본 목록을 대체하므로 필요한 모듈을 모두 적습니다.
 
    ```powershell
-   dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,demo,erp
+   & "$env:HANDSTACK_HOME\app\ack.exe" --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,demo,erp
    ```
+
+   명령 프롬프트(`cmd`)에서는 다음과 같이 실행합니다.
+
+   ```bat
+   "%HANDSTACK_HOME%\app\ack.exe" --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,demo,erp
+   ```
+
+   Linux, macOS에서는 `dotnet "$HANDSTACK_HOME/app/ack.dll"` 뒤에 같은 옵션을 붙입니다. `HANDSTACK_HOME`은 저장소 루트의 `env.*`가 설정합니다. 소스 폴더에서 `dotnet run`으로 실행하면 `HANDSTACK_HOME/modules`의 데모를 찾지 못합니다.
 
 4. `http://localhost:8421/view/DMO/DMO000.html`에서 `표본 데이터 초기화`를 누르고 `열기`를 누릅니다.
 
