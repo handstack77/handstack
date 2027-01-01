@@ -1,0 +1,286 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "MES",
+    "TransactionID": "MES040",
+    "Comment": "설비 상태 수집과 종합효율",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "저장한 설비 상태와 비가동 이력 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD02",
+            "Comment": "최근 7일 설비 종합효율 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LA01",
+            "Comment": "설비 API 서버에서 현재 상태 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GA01",
+            "Comment": "설비 API 서버 상태 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UA01",
+            "Comment": "설비 명령 전달",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UA02",
+            "Comment": "설비 API 서버 시작",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UA03",
+            "Comment": "설비 API 서버 중지",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "A",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "MD01",
+            "Comment": "수집한 설비 상태 저장",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "MW01",
+            "Comment": "설비 수집 워크플로: API 서버 조회, 데이터베이스 저장",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "collect",
+                    "CommandType": "A",
+                    "TransactionProjectID": "MES",
+                    "TransactionID": "MES040",
+                    "ServiceID": "LA01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "Assertions": [
+                        {
+                            "Assert": "NotEmpty",
+                            "Collection": {
+                                "Source": "Step",
+                                "FieldID": "GridData0"
+                            },
+                            "Message": "설비 API 서버에서 상태를 받지 못했습니다. 서버가 실행 중인지 확인하세요"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "save",
+                    "CommandType": "D",
+                    "TransactionProjectID": "MES",
+                    "TransactionID": "MES040",
+                    "ServiceID": "MD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "InputMappings": [
+                        {
+                            "SourceStepID": "collect",
+                            "SourceFieldID": "GridData0",
+                            "TargetFieldID": "TelemetryJson",
+                            "Required": true
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

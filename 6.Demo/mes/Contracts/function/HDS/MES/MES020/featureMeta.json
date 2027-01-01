@@ -1,0 +1,28 @@
+{
+    "Header": {
+        "ApplicationID": "HDS",
+        "ProjectID": "MES",
+        "TransactionID": "MES020",
+        "DataSourceID": "DEMOFN",
+        "LanguageType": "javascript",
+        "Use": true,
+        "Comment": "설비 능력을 고려한 생산 일정 계산"
+    },
+    "Commands": [
+        {
+            "ID": "GF01",
+            "Seq": 0,
+            "Use": true,
+            "Timeout": 10,
+            "Comment": "대기 공정을 설비와 근무 시간에 맞춰 배정. 데이터베이스는 바꾸지 않음",
+            "Params": [
+                {
+                    "ID": "Rule",
+                    "Type": "String",
+                    "Length": 10,
+                    "Value": "DUE"
+                }
+            ]
+        }
+    ]
+}

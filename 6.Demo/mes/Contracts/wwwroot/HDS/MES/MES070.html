@@ -1,0 +1,128 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>거래 로그 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">MES &gt; 추적</div>
+                                <h2 class="page-title">거래 로그</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-body">
+                                            <div class="row g-2 align-items-center">
+                                                <div class="col-12 col-md-6 col-xl-3">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="dtpLogDate">날짜</label>
+                                                        <syn_datepicker id="dtpLogDate" syn-options="{value: 'now'}"></syn_datepicker>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6 col-xl-3">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="ddlTransactionID">화면</label>
+                                                        <select id="ddlTransactionID" class="form-select"></select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6 col-xl-3">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtServiceID">기능 ID</label>
+                                                        <input type="text" id="txtServiceID" class="form-control" maxlength="10" placeholder="예: UW01">
+                                                    </div>
+                                                </div>
+                                                <div class="col text-end">
+                                                    <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="divLogNotice" class="alert alert-warning mt-3 hidden"></div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">거래 <span id="lblLogCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdLog" syn-datafield="Log" syn-events="['rowClick']" syn-options="{editable: false, height: '330px', columns: [
+                                                ['CreatedAt', '시각', 170, false, 'text', true, 'center'],
+                                                ['TransactionID', '화면', 100, false, 'text', true, 'center'],
+                                                ['ServiceID', '기능 ID', 100, false, 'text', true, 'center'],
+                                                ['ResultName', '결과', 80, false, 'text', true, 'center'],
+                                                ['StepCount', '로그 수', 100, false, 'number', true, 'right'],
+                                                ['UserID', '사용자', 100, false, 'text', true, 'center'],
+                                                ['GlobalID', '거래 추적 번호', 360, false, 'text', true, 'left']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divLogEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">조회된 거래가 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">다른 화면에서 거래를 실행하거나 조건을 바꿔 보세요.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-5">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">처리 단계 <span id="lblGlobalID" class="text-secondary ms-2">거래를 선택하세요</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdStep" syn-datafield="Step" syn-events="['rowClick']" syn-options="{editable: false, height: '360px', columns: [
+                                                ['CreatedAt', '시각', 170, false, 'text', true, 'center'],
+                                                ['ProgramName', '모듈', 113, false, 'text', true, 'center'],
+                                                ['FlowName', '구분', 80, false, 'text', true, 'center'],
+                                                ['ResultName', '결과', 80, false, 'text', true, 'center'],
+                                                ['TargetName', '거래', 150, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-7">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">로그 내용</h3>
+                                        </div>
+                                        <pre id="preMessage" class="m-0 p-3 overflow-auto" style="height: 360px; white-space: pre-wrap; word-break: break-all;">처리 단계를 선택하세요</pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

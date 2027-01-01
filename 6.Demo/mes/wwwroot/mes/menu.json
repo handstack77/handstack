@@ -1,0 +1,18 @@
+{
+    "moduleID": "mes",
+    "projectID": "MES",
+    "title": "MES",
+    "description": "작업지시, 생산 실적, 설비, 품질",
+    "icon": "building-factory-2",
+    "reset": { "transactionID": "MES000", "functionID": "ZW01" },
+    "screens": [
+        { "screenID": "MES000", "title": "MES 대시보드" },
+        { "screenID": "MES010", "title": "BOM·공정" },
+        { "screenID": "MES020", "title": "작업지시" },
+        { "screenID": "MES030", "title": "생산 현장" },
+        { "screenID": "MES040", "title": "설비" },
+        { "screenID": "MES050", "title": "품질 분석" },
+        { "screenID": "MES060", "title": "생산 이력" },
+        { "screenID": "MES070", "title": "거래 로그" }
+    ]
+}
