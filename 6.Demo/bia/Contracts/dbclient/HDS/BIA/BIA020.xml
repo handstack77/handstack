@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>BIA</project>
+        <transaction>BIA020</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>매출 분석</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="기간과 상위 항목을 먼저 조회한 뒤 비교 분석">
+            <pretreatment resultType="Row,List">
+                <![CDATA[
+SELECT P.StartDate
+    , P.EndDate
+    , date(P.StartDate, '-' || P.ShiftMonths || ' month') AS PrevStartDate
+    , date(P.EndDate, '-' || P.ShiftMonths || ' month') AS PrevEndDate
+FROM (
+    SELECT CASE @PeriodType
+            WHEN 'Y' THEN substr(@BaseMonth, 1, 4) || '-01-01'
+            WHEN 'Q' THEN substr(@BaseMonth, 1, 4) || printf('-%02d-01', (CAST(substr(@BaseMonth, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)
+            ELSE @BaseMonth || '-01' END AS StartDate
+        , date(@BaseMonth || '-01', '+1 month') AS EndDate
+        , CASE WHEN @CompareType = 'YOY' OR @PeriodType = 'Y' THEN 12 WHEN @PeriodType = 'Q' THEN 3 ELSE 1 END AS ShiftMonths
+) P;
+
+SELECT TopKeys
+FROM (
+    SELECT TopKeys, SUM(SupplyAmount) AS SalesAmount
+    FROM (
+        SELECT F.SupplyAmount,
+                ]]>
+                <if test="(Dimension == 'PARTNER')">
+                    <![CDATA[
+    F.PartnerCode AS TopKeys
+                    ]]>
+                </if>
+                <if test="(Dimension == 'GRADE')">
+                    <![CDATA[
+    COALESCE(P.Grade, '-') AS TopKeys
+                    ]]>
+                </if>
+                <if test="(Dimension != 'PARTNER' and Dimension != 'GRADE')">
+                    <![CDATA[
+    F.ItemCode AS TopKeys
+                    ]]>
+                </if>
+                <![CDATA[
+        FROM BIA_FactLive F
+            LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = F.PartnerCode
+        WHERE F.EventType = 'SALES_SHIPPED'
+            AND F.FactDate < date(@BaseMonth || '-01', '+1 month')
+            AND F.FactDate >= CASE @PeriodType
+                WHEN 'Y' THEN substr(@BaseMonth, 1, 4) || '-01-01'
+                WHEN 'Q' THEN substr(@BaseMonth, 1, 4) || printf('-%02d-01', (CAST(substr(@BaseMonth, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)
+                ELSE @BaseMonth || '-01' END
+                ]]>
+                <filters parameter="Filters" groupLogic="AND">
+                    <field groupID="item" column="F.ItemCode" type="String" operators="eq,neq" />
+                    <field groupID="partner" column="F.PartnerCode" type="String" operators="eq,neq" />
+                    <field groupID="grade" column="P.Grade" type="String" operators="eq,neq" />
+                </filters>
+                <![CDATA[
+    )
+    GROUP BY TopKeys
+    ORDER BY SalesAmount DESC, TopKeys
+    LIMIT @TopCount
+)
+UNION ALL
+SELECT '';
+                ]]>
+            </pretreatment>
+            <![CDATA[
+SELECT @StartDate AS StartDate
+    , date(@EndDate, '-1 day') AS EndDate
+    , @PrevStartDate AS PrevStartDate
+    , date(@PrevEndDate, '-1 day') AS PrevEndDate;
+
+WITH Base AS (
+    SELECT F.FactDate, F.Qty, F.SupplyAmount, F.CostAmount,
+            ]]>
+            <if test="(Dimension == 'PARTNER')">
+                <![CDATA[
+    F.PartnerCode AS DimKey, COALESCE(P.PartnerName, F.PartnerCode) AS DimName
+                ]]>
+            </if>
+            <if test="(Dimension == 'GRADE')">
+                <![CDATA[
+    COALESCE(P.Grade, '-') AS DimKey, COALESCE(P.Grade, '-') || '등급' AS DimName
+                ]]>
+            </if>
+            <if test="(Dimension != 'PARTNER' and Dimension != 'GRADE')">
+                <![CDATA[
+    F.ItemCode AS DimKey, COALESCE(I.ItemName, F.ItemCode) AS DimName
+                ]]>
+            </if>
+            <![CDATA[
+    FROM BIA_FactLive F
+        LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = F.PartnerCode
+        LEFT OUTER JOIN DMO_Item I ON I.ItemCode = F.ItemCode
+    WHERE F.EventType = 'SALES_SHIPPED'
+        AND ((F.FactDate >= @StartDate AND F.FactDate < @EndDate) OR (F.FactDate >= @PrevStartDate AND F.FactDate < @PrevEndDate))
+            ]]>
+            <filters parameter="Filters" groupLogic="AND">
+                <field groupID="item" column="F.ItemCode" type="String" operators="eq,neq" />
+                <field groupID="partner" column="F.PartnerCode" type="String" operators="eq,neq" />
+                <field groupID="grade" column="P.Grade" type="String" operators="eq,neq" />
+            </filters>
+            <![CDATA[
+), Grouped AS (
+    SELECT CASE WHEN DimKey IN @TopKeys THEN DimKey ELSE '' END AS DimKey
+        , CASE WHEN DimKey IN @TopKeys THEN DimName ELSE '기타' END AS DimName
+        , SUM(CASE WHEN FactDate >= @StartDate AND FactDate < @EndDate THEN Qty ELSE 0 END) AS Qty
+        , SUM(CASE WHEN FactDate >= @StartDate AND FactDate < @EndDate THEN SupplyAmount ELSE 0 END) AS SalesAmount
+        , SUM(CASE WHEN FactDate >= @StartDate AND FactDate < @EndDate THEN SupplyAmount - CostAmount ELSE 0 END) AS MarginAmount
+        , SUM(CASE WHEN FactDate >= @PrevStartDate AND FactDate < @PrevEndDate THEN SupplyAmount ELSE 0 END) AS PrevAmount
+    FROM Base
+    GROUP BY 1, 2
+)
+SELECT DimKey
+    , DimName
+    , Qty
+    , SalesAmount
+    , MarginAmount
+    , ROUND(100.0 * MarginAmount / NULLIF(SalesAmount, 0), 1) AS MarginRate
+    , ROUND(100.0 * SalesAmount / NULLIF(SUM(SalesAmount) OVER (), 0), 1) AS ShareRate
+    , PrevAmount
+    , SalesAmount - PrevAmount AS DiffAmount
+    , ROUND(100.0 * (SalesAmount - PrevAmount) / NULLIF(PrevAmount, 0), 1) AS GrowthRate
+FROM Grouped
+ORDER BY CASE WHEN DimKey = '' THEN 1 ELSE 0 END, SalesAmount DESC, DimKey;
+
+SELECT F.FactMonth
+    , SUM(F.SupplyAmount) AS SalesAmount
+    , SUM(F.SupplyAmount - F.CostAmount) AS MarginAmount
+FROM BIA_FactLive F
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = F.PartnerCode
+WHERE F.EventType = 'SALES_SHIPPED'
+    AND F.FactDate >= date(@EndDate, '-12 month')
+    AND F.FactDate < @EndDate
+            ]]>
+            <filters parameter="Filters" groupLogic="AND">
+                <field groupID="item" column="F.ItemCode" type="String" operators="eq,neq" />
+                <field groupID="partner" column="F.PartnerCode" type="String" operators="eq,neq" />
+                <field groupID="grade" column="P.Grade" type="String" operators="eq,neq" />
+            </filters>
+            <![CDATA[
+GROUP BY F.FactMonth
+ORDER BY F.FactMonth;
+            ]]>
+            <param id="@BaseMonth" type="String" length="7" value="" />
+            <param id="@PeriodType" type="String" length="1" value="M" />
+            <param id="@CompareType" type="String" length="4" value="YOY" />
+            <param id="@Dimension" type="String" length="10" value="ITEM" />
+            <param id="@TopCount" type="Int64" length="-1" value="5" />
+            <param id="@Filters" type="String" length="-1" value="NULL" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="선택한 조건의 출하 내역">
+            <pretreatment resultType="Row">
+                <![CDATA[
+SELECT P.StartDate
+    , P.EndDate
+    , date(P.StartDate, '-' || P.ShiftMonths || ' month') AS PrevStartDate
+    , date(P.EndDate, '-' || P.ShiftMonths || ' month') AS PrevEndDate
+FROM (
+    SELECT CASE @PeriodType
+            WHEN 'Y' THEN substr(@BaseMonth, 1, 4) || '-01-01'
+            WHEN 'Q' THEN substr(@BaseMonth, 1, 4) || printf('-%02d-01', (CAST(substr(@BaseMonth, 6, 2) AS INTEGER) - 1) / 3 * 3 + 1)
+            ELSE @BaseMonth || '-01' END AS StartDate
+        , date(@BaseMonth || '-01', '+1 month') AS EndDate
+        , CASE WHEN @CompareType = 'YOY' OR @PeriodType = 'Y' THEN 12 WHEN @PeriodType = 'Q' THEN 3 ELSE 1 END AS ShiftMonths
+) P;
+                ]]>
+            </pretreatment>
+            <![CDATA[
+SELECT F.FactDate
+    , F.DocNo
+    , COALESCE(P.PartnerName, F.PartnerCode) AS PartnerName
+    , COALESCE(I.ItemName, F.ItemCode) AS ItemName
+    , F.Qty
+    , F.SupplyAmount
+    , F.SupplyAmount - F.CostAmount AS MarginAmount
+    , CASE F.SourceType WHEN 'EVENT' THEN '업무 이벤트' ELSE '표본' END AS SourceName
+FROM BIA_FactLive F
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = F.PartnerCode
+    LEFT OUTER JOIN DMO_Item I ON I.ItemCode = F.ItemCode
+WHERE F.EventType = 'SALES_SHIPPED'
+    AND F.FactDate >= @StartDate
+    AND F.FactDate < @EndDate
+            ]]>
+            <filters parameter="Filters" groupLogic="AND">
+                <field groupID="item" column="F.ItemCode" type="String" operators="eq,neq" />
+                <field groupID="partner" column="F.PartnerCode" type="String" operators="eq,neq" />
+                <field groupID="grade" column="P.Grade" type="String" operators="eq,neq" />
+            </filters>
+            <![CDATA[
+ORDER BY F.FactDate DESC, F.DocNo, F.ItemCode
+LIMIT 500;
+            ]]>
+            <param id="@BaseMonth" type="String" length="7" value="" />
+            <param id="@PeriodType" type="String" length="1" value="M" />
+            <param id="@CompareType" type="String" length="4" value="YOY" />
+            <param id="@Dimension" type="String" length="10" value="ITEM" />
+            <param id="@TopCount" type="Int64" length="-1" value="5" />
+            <param id="@Filters" type="String" length="-1" value="NULL" />
+        </statement>
+    </commands>
+</mapper>
