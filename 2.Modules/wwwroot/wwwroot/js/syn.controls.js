@@ -20687,7 +20687,7 @@
         return item && item.ItemID ? item : null;
     };
 
-    // 업로드 정책(저장소 설정) 중 서버가 강제하지 않는 확장자를 클라이언트에서 검사한다.
+    // 업로드 정책(저장소 설정)의 확장자를 전송 전에 클라이언트에서도 검사한다.
     const policyExtensions = policy => {
         const text = String(policy.UploadExtensions || '').trim();
         if (text === '' || text === '*/*' || text === '*') {
@@ -31422,7 +31422,8 @@
                 var def = {
                     field: col.field,
                     header: $object.isNullOrUndefined(col.headerText) == true ? col.field : col.headerText,
-                    editable: col.editable !== false
+                    editable: col.editable !== false,
+                    hidden: col.isHidden === true
                 };
 
                 if (col.width) {
@@ -31572,7 +31573,14 @@
                             var eventHandler = mod.event ? mod.event['{0}_{1}'.format(elID, hook)] : null;
                             var adapter = hookAdapters[hook];
                             if (eventHandler && adapter) {
+                                var lastEvent = null;
                                 gridSetup[adapter.option] = function (payload) {
+                                    // open-grid는 rowClick 한 번에 같은 이벤트 객체로 onRowClick을 두 번 호출한다.
+                                    if (hook == 'rowClick' && payload === lastEvent) {
+                                        return;
+                                    }
+
+                                    lastEvent = payload;
                                     return eventHandler.apply(syn.$l.get(elID), adapter.adapt(payload));
                                 };
                             }
@@ -31623,6 +31631,7 @@
         },
 
         getControl(elID) {
+            elID = (elID || '').replace('_hidden', '');
             var result = null;
             var length = $opengrid.gridControls.length;
             for (var i = 0; i < length; i++) {
@@ -31871,12 +31880,17 @@
             var addedList = changes.added || [];
             var editedList = changes.edited || [];
             var rows = grid.getData();
+            var includesRow = function (list, row) {
+                return list.some(function (item) {
+                    return item === row || ($object.isNullOrUndefined(row._ogRowId) == false && item._ogRowId === row._ogRowId);
+                });
+            };
             for (var i = 0; i < rows.length; i++) {
                 var row = rows[i];
-                if (addedList.indexOf(row) > -1) {
+                if (includesRow(addedList, row) == true) {
                     row.Flag = 'C';
                 }
-                else if (editedList.indexOf(row) > -1) {
+                else if (includesRow(editedList, row) == true) {
                     row.Flag = 'U';
                 }
                 else if ($object.isNullOrUndefined(row.Flag) == true) {
@@ -31886,8 +31900,8 @@
 
             // getData()가 필터로 added/edited 행을 가리는 경우까지 대비해, 참조로 못 찾은 변경분은
             // 별도로 합쳐 준다(중복 방지를 위해 rows에 이미 포함된 참조는 제외).
-            var extraAdded = addedList.filter(function (row) { return rows.indexOf(row) == -1; });
-            var extraEdited = editedList.filter(function (row) { return rows.indexOf(row) == -1; });
+            var extraAdded = addedList.filter(function (row) { return includesRow(rows, row) == false; });
+            var extraEdited = editedList.filter(function (row) { return includesRow(rows, row) == false && includesRow(addedList, row) == false; });
             extraAdded.forEach(function (row) { row.Flag = 'C'; });
             extraEdited.forEach(function (row) { row.Flag = 'U'; });
 
@@ -32293,19 +32307,14 @@
             var show = $string.toBoolean(isShow);
             for (var i = 0; i < columns.length; i++) {
                 var dataField = $opengrid._getColumnField(elID, columns[i]);
-                if (show) {
-                    grid.showColumn(dataField);
-                }
-                else {
-                    grid.hideColumn(dataField);
-                }
-
                 var columnInfo = $opengrid.getColumnInfo(elID, dataField);
                 if (columnInfo) {
                     columnInfo.hidden = !show;
                     columnInfo.isHidden = !show;
                 }
             }
+
+            grid.applyColumns($opengrid.toColumnDefs($opengrid.getColumnInfoList(elID)));
         },
 
         isColumnHidden(elID, dataField) {

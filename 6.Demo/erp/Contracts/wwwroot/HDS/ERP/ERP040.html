@@ -1,0 +1,117 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>구매 발주와 입고 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">ERP &gt; 구매</div>
+                                <h2 class="page-title">구매 발주와 입고</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">발주 제안 <span id="lblSuggestionCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <input type="hidden" id="txtBatchNo" syn-datafield="BatchNo" syn-options="{editType: 'text', belongID: ['MD01']}">
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdSuggestion" syn-datafield="Suggestion" syn-options="{editable: true, height: '240px', columns: [
+                                        ['SelectYN', '선택', 74, false, 'checkbox', false, 'center', ['MD01']],
+                                        ['BatchNo', '묶음 번호', 10, true, 'text', true, 'left', ['MD01']],
+                                        ['ItemCode', '품목 코드', 113, false, 'text', true, 'center', ['MD01']],
+                                        ['ItemName', '품목명', 180, false, 'text', true, 'left'],
+                                        ['VendorName', '공급사', 140, false, 'text', true, 'left'],
+                                        ['Available', '가용 재고', 113, false, 'number', true, 'right'],
+                                        ['OnOrder', '입고 예정', 113, false, 'number', true, 'right'],
+                                        ['SafetyStock', '안전재고', 100, false, 'number', true, 'right'],
+                                        ['Qty', '발주 수량', 113, false, 'number', false, 'right', ['MD01']],
+                                        ['UnitCost', '표준 원가', 113, false, 'number', true, 'right'],
+                                        ['LeadTimeDays', '조달 일수', 113, false, 'number', true, 'right']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divSuggestionEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">발주할 품목이 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">가용 재고와 입고 예정이 모두 안전재고 이상입니다.</p>
+                                </div>
+                                <div class="card-footer text-end p-2">
+                                    <div class="btn-list justify-content-end">
+                                        <button type="button" id="btnOrder" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-shopping-cart" aria-hidden="true"></i>선택 품목 발주</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="row g-0">
+                                    <div class="col-12 col-xl-7 border-end">
+                                        <div class="card-header"><h3 class="card-title">발주 목록 <span id="lblPurchaseCount" class="badge bg-blue-lt ms-2">0건</span></h3></div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdPurchase" syn-datafield="Purchase" syn-events="['rowClick']" syn-options="{editable: false, height: '260px', columns: [
+                                                ['PurchaseNo', '발주 번호', 180, false, 'text', true, 'center'],
+                                                ['PurchaseDate', '발주일', 110, false, 'text', true, 'center'],
+                                                ['DueDate', '입고 예정일', 126, false, 'text', true, 'center'],
+                                                ['PartnerName', '공급사', 130, false, 'text', true, 'left'],
+                                                ['StatusName', '상태', 74, false, 'text', true, 'center'],
+                                                ['SupplyAmount', '공급가액', 120, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divPurchaseEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-shopping-cart" aria-hidden="true"></i></div>
+                                            <p class="empty-title">등록한 발주가 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">위 제안에서 품목을 선택해 발주하세요.</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-12 col-xl">
+                                        <div class="card-header"><h3 class="card-title">발주 품목 <span id="lblPurchaseNo" class="text-secondary ms-2">발주를 선택하세요</span></h3></div>
+                                        <input type="hidden" id="txtPurchaseNo" syn-datafield="PurchaseNo" syn-options="{editType: 'text', belongID: ['LD03', 'UD01']}">
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdPurchaseLine" syn-datafield="PurchaseLine" syn-options="{editable: false, height: '260px', columns: [
+                                                ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 150, false, 'text', true, 'left'],
+                                                ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                                ['UnitCost', '단가', 90, false, 'number', true, 'right'],
+                                                ['SupplyAmount', '공급가액', 120, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <button type="button" id="btnReceive" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-package-import" aria-hidden="true"></i>입고 처리</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

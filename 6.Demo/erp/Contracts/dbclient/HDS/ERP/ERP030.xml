@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ERP</project>
+        <transaction>ERP030</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>수주 관리</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="기간, 거래처, 상태로 수주 조회">
+            <![CDATA[
+SELECT O.OrderNo
+    , O.OrderDate
+    , O.DueDate
+    , P.PartnerName
+    , O.Status
+    , CASE O.Status WHEN 'DRAFT' THEN '작성' WHEN 'CONFIRMED' THEN '확정' WHEN 'SHIPPED' THEN '출하' ELSE '취소' END AS StatusName
+    , O.SupplyAmount
+    , O.VatAmount
+    , O.TotalAmount
+    , O.Remark
+FROM ERP_SalesOrder O
+    INNER JOIN DMO_Partner P ON P.PartnerCode = O.PartnerCode
+WHERE O.OrderDate BETWEEN @StartDate AND @EndDate
+    AND (@Keyword = '' OR O.OrderNo LIKE '%' || @Keyword || '%' OR P.PartnerName LIKE '%' || @Keyword || '%')
+    AND (@Status = '' OR O.Status = @Status)
+ORDER BY O.OrderDate DESC, O.OrderNo DESC;
+            ]]>
+            <param id="@StartDate" type="String" length="10" value="" />
+            <param id="@EndDate" type="String" length="10" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+            <param id="@Status" type="String" length="10" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="수주 품목과 재고 충족 여부">
+            <![CDATA[
+SELECT L.LineNo
+    , L.ItemCode
+    , I.ItemName
+    , L.Qty
+    , L.UnitPrice
+    , L.DiscountRate
+    , L.SupplyAmount
+    , L.VatAmount
+    , A.OnHand
+    , CASE WHEN O.Status IN ('SHIPPED', 'CANCELED') THEN '-' WHEN A.OnHand >= L.Qty THEN '가능' ELSE '부족' END AS StockStatus
+FROM ERP_SalesOrderLine L
+    INNER JOIN ERP_SalesOrder O ON O.OrderNo = L.OrderNo
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+    INNER JOIN ERP_ItemAvailability A ON A.ItemCode = L.ItemCode
+WHERE L.OrderNo = @OrderNo
+ORDER BY L.LineNo;
+            ]]>
+            <param id="@OrderNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="GD02" seq="0" use="Y" timeout="0" desc="상태, 여신, 재고 점검 결과. 수주가 없어도 한 행을 반환">
+            <![CDATA[
+SELECT @OrderNo AS OrderNo
+    , CASE WHEN O.OrderNo IS NULL THEN 'N' ELSE 'Y' END AS ExistsYN
+    , COALESCE(O.Status, '') AS Status
+    , COALESCE(O.TotalAmount, 0) AS TotalAmount
+    , COALESCE(C.CreditLimit - C.Outstanding, 0) AS CreditRemain
+    , CASE WHEN EXISTS (SELECT 1 FROM ERP_SalesOrderLine L WHERE L.OrderNo = O.OrderNo) THEN 'Y' ELSE 'N' END AS LineYN
+    , CASE WHEN O.TotalAmount <= C.CreditLimit - C.Outstanding THEN 'Y' ELSE 'N' END AS CreditYN
+    , CASE WHEN EXISTS (
+        SELECT 1
+        FROM ERP_SalesOrderLine L
+            LEFT OUTER JOIN ERP_Stock S ON S.ItemCode = L.ItemCode
+        WHERE L.OrderNo = O.OrderNo
+        GROUP BY L.ItemCode, S.OnHand
+        HAVING SUM(L.Qty) > COALESCE(S.OnHand, 0)) THEN 'N' ELSE 'Y' END AS StockYN
+FROM (SELECT 1) B
+    LEFT OUTER JOIN ERP_SalesOrder O ON O.OrderNo = @OrderNo
+    LEFT OUTER JOIN ERP_PartnerCredit C ON C.PartnerCode = O.PartnerCode;
+            ]]>
+            <param id="@OrderNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="수주 확정과 확정 이벤트 등록">
+            <![CDATA[
+UPDATE ERP_SalesOrder
+SET Status = 'CONFIRMED'
+    , ConfirmedAt = datetime('now', 'localtime')
+WHERE OrderNo = @OrderNo
+    AND Status = 'DRAFT'
+    AND EXISTS (SELECT 1 FROM ERP_SalesOrderLine L WHERE L.OrderNo = @OrderNo)
+    AND TotalAmount <= (SELECT C.CreditLimit - C.Outstanding FROM ERP_PartnerCredit C WHERE C.PartnerCode = ERP_SalesOrder.PartnerCode);
+
+INSERT OR IGNORE INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty, SupplyAmount, VatAmount, CostAmount)
+SELECT 'SALES_CONFIRMED', 'ERP', O.OrderNo, L.LineNo, O.DueDate, O.PartnerCode, L.ItemCode, L.Qty, L.SupplyAmount, L.VatAmount, 0
+FROM ERP_SalesOrder O
+    INNER JOIN ERP_SalesOrderLine L ON L.OrderNo = O.OrderNo
+WHERE O.OrderNo = @OrderNo
+    AND O.Status = 'CONFIRMED';
+            ]]>
+            <param id="@OrderNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="출하 원장, 상태, 출하 이벤트 등록">
+            <![CDATA[
+INSERT INTO ERP_StockLedger (MoveDate, MoveType, DocNo, ItemCode, Qty)
+SELECT date('now', 'localtime'), 'SHIP', O.OrderNo, L.ItemCode, -L.Qty
+FROM ERP_SalesOrder O
+    INNER JOIN ERP_SalesOrderLine L ON L.OrderNo = O.OrderNo
+WHERE O.OrderNo = @OrderNo
+    AND O.Status = 'CONFIRMED';
+
+UPDATE ERP_SalesOrder
+SET Status = 'SHIPPED'
+    , ShippedAt = datetime('now', 'localtime')
+WHERE OrderNo = @OrderNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty, SupplyAmount, VatAmount, CostAmount)
+SELECT 'SALES_SHIPPED', 'ERP', O.OrderNo, L.LineNo, date('now', 'localtime'), O.PartnerCode, L.ItemCode, L.Qty, L.SupplyAmount, L.VatAmount, L.Qty * I.StandardCost
+FROM ERP_SalesOrder O
+    INNER JOIN ERP_SalesOrderLine L ON L.OrderNo = O.OrderNo
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+WHERE O.OrderNo = @OrderNo;
+            ]]>
+            <param id="@OrderNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD03" seq="0" use="Y" timeout="0" desc="수주 취소. 확정했던 수주는 취소 이벤트를 남김">
+            <![CDATA[
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty)
+SELECT 'SALES_CANCELED', 'ERP', O.OrderNo, L.LineNo, date('now', 'localtime'), O.PartnerCode, L.ItemCode, L.Qty
+FROM ERP_SalesOrder O
+    INNER JOIN ERP_SalesOrderLine L ON L.OrderNo = O.OrderNo
+WHERE O.OrderNo = @OrderNo
+    AND O.Status = 'CONFIRMED';
+
+UPDATE ERP_SalesOrder
+SET Status = 'CANCELED'
+WHERE OrderNo = @OrderNo;
+            ]]>
+            <param id="@OrderNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

@@ -1,0 +1,9 @@
+{
+    "ModuleID": "erp",
+    "Name": "erp",
+    "IsBundledWithHost": false,
+    "Version": "1.0.0",
+    "ModuleConfig": {
+        "SystemID": "HANDSTACK"
+    }
+}

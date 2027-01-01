@@ -1,0 +1,33 @@
+<Project>
+    <PropertyGroup>
+        <DemoAssemblyPath>$(MSBuildThisFileDirectory)../3.Infrastructure/Assemblies/$(Configuration)</DemoAssemblyPath>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <Reference Include="HandStack.Core" HintPath="$(DemoAssemblyPath)/HandStack.Core.dll" Private="false" />
+        <Reference Include="HandStack.Web" HintPath="$(DemoAssemblyPath)/HandStack.Web.dll" Private="false" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="$(MSBuildThisFileDirectory)Shared/ModuleInitializer.cs" Link="ModuleInitializer.cs" />
+        <None Include="README.md;scenario.mjs" />
+        <Content Include="module.json;Contracts/**;wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <Target Name="DemoPreBuild" BeforeTargets="PreBuildEvent">
+        <RemoveDir Directories="$(TargetDir)" Condition="Exists('$(TargetDir)')" />
+    </Target>
+
+    <Target Name="DemoPostBuild" AfterTargets="Build" Condition="'$(HANDSTACK_HOME)' != ''">
+        <PropertyGroup>
+            <DemoModuleDir>$(HANDSTACK_HOME)/modules/$(MSBuildProjectName)</DemoModuleDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <DemoOutputFiles Include="$(TargetDir)**/*" />
+        </ItemGroup>
+        <RemoveDir Directories="$(DemoModuleDir)" Condition="Exists('$(DemoModuleDir)')" />
+        <Copy SourceFiles="@(DemoOutputFiles)" DestinationFiles="@(DemoOutputFiles->'$(DemoModuleDir)/%(RecursiveDir)%(Filename)%(Extension)')" />
+        <Message Importance="high" Text="데모 모듈 복사: $(DemoModuleDir)" />
+    </Target>
+</Project>

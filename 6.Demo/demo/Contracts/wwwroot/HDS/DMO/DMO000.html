@@ -1,0 +1,65 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>업무 데모 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">HandStack &gt; 업무 데모</div>
+                                <h2 class="page-title">업무 데모</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div id="divModules" class="row row-cards"></div>
+                            <div class="card mt-3">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">데모 사이의 업무 이벤트 <span id="lblEventCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdEvent" syn-datafield="Event" syn-options="{editable: false, height: '320px', columns: [
+                                        ['CreatedAt', '발생 일시', 160, false, 'text', true, 'center'],
+                                        ['SourceModule', '발생 모듈', 113, false, 'text', true, 'center'],
+                                        ['EventType', '이벤트', 180, false, 'text', true, 'left'],
+                                        ['DocNo', '문서 번호', 150, false, 'text', true, 'center'],
+                                        ['PartnerName', '거래처', 140, false, 'text', true, 'left'],
+                                        ['ItemName', '품목', 160, false, 'text', true, 'left'],
+                                        ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                        ['SupplyAmount', '공급가액', 120, false, 'number', true, 'right']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divEventEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">아직 발생한 이벤트가 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">ERP에서 수주를 확정하거나 출하하면 여기에 표시됩니다.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

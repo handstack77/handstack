@@ -77,6 +77,8 @@ curl "http://localhost:8421/stop?hostAccessID=<HOST_ACCESS_ID_HASH>"
 
 서버 환경 프리셋은 대응하는 `.localhost.json`과 동일한 파일 집합과 설정을 사용하되, HTTP/HTTPS 루프백 주소의 `localhost`, `127.0.0.1`, `0.0.0.0` 호스트를 다음 기본 URL로 바꿉니다.
 
+업무 데모용 데이터 원본 `DEMODB`, `DEMOFN`은 학습용이므로 localhost 프리셋에만 있고 서버 환경 프리셋에는 넣지 않습니다.
+
 | 파일 접미어 | 기본 URL | `AppSettings:RunningEnvironment` |
 |---|---|---|
 | `.development.json` | `http://dev.example-domain.com` | `D` |

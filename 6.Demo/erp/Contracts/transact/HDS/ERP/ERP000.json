@@ -1,0 +1,178 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "ERP",
+    "TransactionID": "ERP000",
+    "Comment": "ERP 대시보드와 표본 데이터 초기화",
+    "Services": [
+        {
+            "ServiceID": "GD00",
+            "Comment": "ERP 테이블 준비 여부. 모든 ERP 화면이 처음에 호출",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "AccessScreenID": [
+                "ERP000",
+                "ERP010",
+                "ERP020",
+                "ERP030",
+                "ERP031",
+                "ERP040",
+                "DMO000"
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "ZD01",
+            "Comment": "ERP 테이블을 지우고 표본 데이터로 다시 생성",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "ZW01",
+            "Comment": "공통 기준정보 준비, ERP 초기화, 결과 확인을 순서대로 실행하는 워크플로",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "AccessScreenID": [
+                "ERP000",
+                "DMO000"
+            ],
+            "WorkflowSteps": [
+                {
+                    "StepID": "common",
+                    "CommandType": "D",
+                    "TransactionProjectID": "DMO",
+                    "TransactionID": "DMO000",
+                    "ServiceID": "ZD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "reset",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ERP",
+                    "TransactionID": "ERP000",
+                    "ServiceID": "ZD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "ERP",
+                    "TransactionID": "ERP000",
+                    "ServiceID": "GD00",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ReadyYN"
+                            },
+                            "Message": "ERP 테이블을 만들지 못했습니다. dbclient 로그와 DEMODB 데이터 원본을 확인하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD01",
+            "Comment": "핵심 지표, 월별 매출, 진행 중 수주, 안전재고 미달 품목을 한 번에 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

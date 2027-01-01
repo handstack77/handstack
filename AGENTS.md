@@ -37,6 +37,7 @@
 - `2.Modules/repository`, `logger`: 파일 저장소와 공통 로그 수집 기능을 제공한다.
 - `2.Modules/forwarder`: 화이트리스트 기반 HTTP 포워드 프록시다.
 - `2.Modules/apibridge`: .NET 파일 기반 앱 API 서버를 등록·시작·중지·상태 감시하고, 거래(`A`)와 직접 중개(`/apibridge/api/relay/{serverID}/...`)로 요청·응답을 전달한다.
+- `6.Demo`: 업무 데모 모듈(`demo`, `erp`)이다. 각 폴더가 `ack`에 동적으로 로드되는 모듈이며 `ack` 기본 목록, `rdy`, 루트 `build.*`/`publish.*`에는 넣지 않는다. 빌드는 `./6.Demo/build.ps1`, 거래 점검은 `node 6.Demo/run-scenario.mjs <모듈>`이다. 구조, 이벤트 계약, 기능 배분은 `6.Demo/README.md`를 따른다.
 - `3.Infrastructure/HandStack.Core|Data|Web`: 공통 확장, 데이터 접근, `GlobalConfiguration`과 모듈 계약을 제공한다. 소비 프로젝트는 기본적으로 `3.Infrastructure/Assemblies/{Debug|Release}`의 DLL을 참조한다.
 - `4.Tool/CLI`: `handstack`, `handsonapp`, `bundling`, `edgeproxy`, `dbplatform`, `dotnet-installer`, `ports`, `updater`, `publish-package` 등 개발·운영·배포 도구를 포함한다.
 - `5.Test`: 보안 경계 회귀를 지키는 호스트 3개(ack, agent, deploy)·모듈 6개(apibridge, dbclient, forwarder, graphclient, logger, transact)의 xUnit 테스트 프로젝트. 전체 실행은 `./5.Test/Test.ps1`, 범위와 환경 의존성은 `5.Test/README.md`에서 확인한다.

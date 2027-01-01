@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ERP</project>
+        <transaction>ERP010</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>거래처 관리</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="거래처와 여신 현황">
+            <![CDATA[
+SELECT P.PartnerCode
+    , P.PartnerName
+    , P.PartnerType
+    , P.BizNo
+    , P.Grade
+    , P.CreditLimit
+    , C.Outstanding
+    , P.CreditLimit - C.Outstanding AS CreditRemain
+    , P.ContactName
+    , P.Phone
+    , P.Email
+    , P.UseYN
+FROM DMO_Partner P
+    INNER JOIN ERP_PartnerCredit C ON C.PartnerCode = P.PartnerCode
+WHERE (@PartnerType = '' OR P.PartnerType = @PartnerType)
+    AND (@UseYN = '' OR P.UseYN = @UseYN)
+    AND (@Keyword = '' OR P.PartnerCode LIKE '%' || @Keyword || '%' OR P.PartnerName LIKE '%' || @Keyword || '%')
+ORDER BY P.PartnerType, P.PartnerCode;
+            ]]>
+            <param id="@PartnerType" type="String" length="1" value="" />
+            <param id="@UseYN" type="String" length="1" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="Flag에 따라 등록, 수정, 사용 중지 또는 삭제">
+            <![CDATA[
+INSERT INTO DMO_Partner (PartnerCode, PartnerName, PartnerType, BizNo, Grade, CreditLimit, ContactName, Phone, Email, UseYN, UpdatedAt)
+SELECT @PartnerCode, TRIM(@PartnerName), @PartnerType, @BizNo, @Grade, @CreditLimit, @ContactName, @Phone, @Email, @UseYN, datetime('now', 'localtime')
+WHERE @Flag = 'C';
+
+UPDATE DMO_Partner
+SET PartnerName = TRIM(@PartnerName)
+    , PartnerType = @PartnerType
+    , BizNo = @BizNo
+    , Grade = @Grade
+    , CreditLimit = @CreditLimit
+    , ContactName = @ContactName
+    , Phone = @Phone
+    , Email = @Email
+    , UseYN = @UseYN
+    , UpdatedAt = datetime('now', 'localtime')
+WHERE @Flag = 'U'
+    AND PartnerCode = @PartnerCode;
+
+UPDATE DMO_Partner
+SET UseYN = 'N'
+    , UpdatedAt = datetime('now', 'localtime')
+WHERE @Flag = 'D'
+    AND PartnerCode = @PartnerCode;
+
+DELETE FROM DMO_Partner
+WHERE @Flag = 'D'
+    AND PartnerCode = @PartnerCode
+    AND NOT EXISTS (SELECT 1 FROM ERP_SalesOrder O WHERE O.PartnerCode = @PartnerCode)
+    AND NOT EXISTS (SELECT 1 FROM ERP_PurchaseOrder O WHERE O.PartnerCode = @PartnerCode)
+    AND NOT EXISTS (SELECT 1 FROM DMO_Item I WHERE I.VendorCode = @PartnerCode)
+    AND NOT EXISTS (SELECT 1 FROM DMO_Event E WHERE E.PartnerCode = @PartnerCode);
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@PartnerCode" type="String" length="20" value="" />
+            <param id="@PartnerName" type="String" length="100" value="" />
+            <param id="@PartnerType" type="String" length="1" value="C" />
+            <param id="@BizNo" type="String" length="20" value="" />
+            <param id="@Grade" type="String" length="1" value="C" />
+            <param id="@CreditLimit" type="Int64" length="-1" value="0" />
+            <param id="@ContactName" type="String" length="50" value="" />
+            <param id="@Phone" type="String" length="30" value="" />
+            <param id="@Email" type="String" length="100" value="" />
+            <param id="@UseYN" type="String" length="1" value="Y" />
+        </statement>
+    </commands>
+</mapper>
