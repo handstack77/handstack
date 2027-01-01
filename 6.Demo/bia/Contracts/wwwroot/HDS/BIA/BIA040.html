@@ -43,7 +43,7 @@
                                             <h3 class="card-title">보고서 목록 <span id="lblReportCount" class="badge bg-blue-lt ms-2">0건</span></h3>
                                             <div class="card-actions">
                                                 <div class="btn-list">
-                                                    <select id="ddlReportMonth" class="form-select w:120!" syn-options="{toSynControl: false}"></select>
+                                                    <select id="ddlReportMonth" aria-label="보고서 월" class="form-select w:120!" syn-options="{toSynControl: false}"></select>
                                                     <button type="button" id="btnCreate" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-plus" aria-hidden="true"></i>보고서 만들기</button>
                                                 </div>
                                             </div>
@@ -69,7 +69,7 @@
                                         <div class="card">
                                             <div class="card-status-top bg-dark-overlay"></div>
                                             <div class="card-header">
-                                                <h3 class="card-title"><span id="lblReportTitle"></span> <span id="lblReportStatus" class="badge bg-blue-lt ms-2"></span></h3>
+                                                <h3 class="card-title"><span id="lblReportTitle">월간 보고서</span> <span id="lblReportStatus" class="badge bg-blue-lt ms-2"></span></h3>
                                             </div>
                                             <div class="form-fieldset p-0 mb-0">
                                                 <syn_opengrid id="grdKpi" syn-datafield="Kpi" syn-options="{editable: false, height: '180px', columns: [
