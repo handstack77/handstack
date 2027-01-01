@@ -1,0 +1,119 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">ERP &gt; 영업</div>
+                                <h2 class="page-title">수주 등록</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnList" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-list" aria-hidden="true"></i>목록</button>
+                                    <button type="button" id="btnNew" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-file-plus" aria-hidden="true"></i>새로 작성</button>
+                                    <button type="button" id="btnSave" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>저장</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">기본 정보 <span id="lblStatus" class="badge bg-blue-lt ms-2">신규</span></h3>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-2 align-items-center">
+                                        <label class="col-2 col-form-label" for="txtOrderNo">수주 번호</label>
+                                        <div class="col-4"><input type="text" id="txtOrderNo" class="form-control" readonly placeholder="저장하면 자동으로 매깁니다" syn-datafield="OrderNo" syn-options="{editType: 'text', belongID: ['GD01', 'MD01']}"></div>
+                                        <label class="col-2 col-form-label px-2 required" for="ddlPartnerCode">거래처</label>
+                                        <div class="col-4"><select id="ddlPartnerCode" class="form-select" syn-datafield="PartnerCode" syn-options="{toSynControl: false, belongID: ['MD01']}"></select></div>
+                                    </div>
+                                    <div class="row mb-2 align-items-center">
+                                        <label class="col-2 col-form-label required" for="dtpOrderDate">수주일</label>
+                                        <div class="col-4"><div class="input-group"><syn_datepicker id="dtpOrderDate" syn-datafield="OrderDate" syn-options="{value: 'now', belongID: ['MD01']}"></syn_datepicker></div></div>
+                                        <label class="col-2 col-form-label px-2 required" for="dtpDueDate">납기</label>
+                                        <div class="col-4"><div class="input-group"><syn_datepicker id="dtpDueDate" syn-datafield="DueDate" syn-options="{value: 'day:7', belongID: ['MD01']}"></syn_datepicker></div></div>
+                                    </div>
+                                    <div class="row align-items-center">
+                                        <label class="col-2 col-form-label" for="txtRemark">비고</label>
+                                        <div class="col-10"><input type="text" id="txtRemark" class="form-control" maxlength="200" syn-datafield="Remark" syn-options="{editType: 'text', belongID: ['MD01']}"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">품목 <span id="lblLineCount" class="badge bg-blue-lt ms-2">0건</span></h3>        <div class="card-actions">
+                                        <div class="btn-list">
+                                            <button type="button" id="btnAddItem" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-plus" aria-hidden="true"></i>품목 추가</button>
+                                            <button type="button" id="btnRemoveItem" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-minus" aria-hidden="true"></i>품목 삭제</button>
+                                            <button type="button" id="btnQuote" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-calculator" aria-hidden="true"></i>견적 계산</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdOrderLine" syn-datafield="OrderLine" syn-events="['cellEditEnd']" syn-options="{editable: true, height: '260px', columns: [
+                                        ['OrderNo', '수주 번호', 10, true, 'text', true, 'left', ['MD01']],
+                                        ['LineNo', '순번', 74, false, 'number', true, 'center', ['MD01']],
+                                        ['ItemCode', '품목 코드', 113, false, 'text', true, 'center', ['MD01']],
+                                        ['ItemName', '품목명', 200, false, 'text', true, 'left'],
+                                        ['Qty', '수량', 90, false, 'number', false, 'right', ['MD01']],
+                                        ['UnitPrice', '단가', 120, false, 'number', false, 'right', ['MD01']],
+                                        ['DiscountRate', '할인율(%)', 126, false, 'number', false, 'right', ['MD01']],
+                                        ['SupplyAmount', '공급가액', 140, false, 'number', true, 'right'],
+                                        ['VatAmount', '부가세', 120, false, 'number', true, 'right'],
+                                        ['Message', '출하 가능 여부', 170, false, 'text', true, 'left']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div class="card-footer text-end p-2">
+                                    <div class="btn-list justify-content-end">
+                                        <div class="me-3">공급가액 <strong id="lblSupplyAmount">0</strong></div>
+                                        <div class="me-3">부가세 <strong id="lblVatAmount">0</strong></div>
+                                        <div class="me-3">합계 <strong id="lblTotalAmount">0</strong></div>
+                                        <div id="lblCredit" class="text-secondary"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">첨부 파일</h3>        <div class="card-actions">
+                                        <div class="btn-list">
+                                            <button type="button" id="btnAttach" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-paperclip" aria-hidden="true"></i>파일 첨부</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <syn_fileclient id="sfcAttach" syn-options="{repositoryID: 'ERPLM01'}"></syn_fileclient>
+                                    <div id="divFiles" class="text-secondary">수주를 저장하면 발주서와 도면을 첨부할 수 있습니다.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

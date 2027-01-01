@@ -1,0 +1,16 @@
+{
+    "moduleID": "erp",
+    "projectID": "ERP",
+    "title": "ERP",
+    "description": "수주, 출하, 재고, 구매",
+    "icon": "building-store",
+    "reset": { "transactionID": "ERP000", "functionID": "ZW01" },
+    "screens": [
+        { "screenID": "ERP000", "title": "ERP 대시보드" },
+        { "screenID": "ERP010", "title": "거래처" },
+        { "screenID": "ERP020", "title": "품목·재고" },
+        { "screenID": "ERP030", "title": "수주" },
+        { "screenID": "ERP031", "title": "수주 등록" },
+        { "screenID": "ERP040", "title": "구매" }
+    ]
+}

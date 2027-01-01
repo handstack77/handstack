@@ -1,0 +1,162 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">ERP &gt; 대시보드</div>
+                                <h2 class="page-title">ERP 대시보드</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnRefresh" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-refresh" aria-hidden="true"></i>새로 고침</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-deck row-cards">
+                                <div class="col-12 col-sm-6 col-xl-3">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">이번 달 출하 매출</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblMonthSales" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">원</div>
+                                            </div>
+                                            <div class="text-secondary">공급가액, 출하일 기준</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xl-3">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">진행 중 수주</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblOpenOrders" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">건</div>
+                                            </div>
+                                            <div class="text-secondary">작성과 확정 상태</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xl-3">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">미수금</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblOutstanding" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">원</div>
+                                            </div>
+                                            <div class="text-secondary">확정과 출하, 부가세 포함</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-sm-6 col-xl-3">
+                                    <div class="card card-sm">
+                                        <div class="card-body">
+                                            <div class="subheader">안전재고 미달</div>
+                                            <div class="d-flex align-items-baseline">
+                                                <div id="lblShortageItems" class="h1 mb-0 me-2">0</div>
+                                                <div class="text-secondary">품목</div>
+                                            </div>
+                                            <div class="text-secondary">가용 재고와 입고 예정 기준</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-5">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">최근 6개월 출하 매출</h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <syn_echarts id="chtSales" syn-datafield="MonthlySalesChart" style="width:100%;height:260px" syn-options="{option: {
+                                                tooltip: {trigger: 'axis'}, grid: {left: 8, right: 8, top: 32, bottom: 8, containLabel: true}, xAxis: {type: 'category'}, yAxis: {type: 'value', name: '백만원'},
+                                                series: [{type: 'bar', name: '공급가액(백만원)', barMaxWidth: 36, encode: {x: 'SalesMonth', y: 'SalesMillion'}}]
+                                            }}"></syn_echarts>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdMonthlySales" syn-datafield="MonthlySales" syn-options="{editable: false, height: '250px', columns: [
+                                                ['SalesMonth', '월', 100, false, 'text', true, 'center'],
+                                                ['SupplyAmount', '공급가액', 160, false, 'number', true, 'right'],
+                                                ['OrderCount', '수주 건수', 113, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-7">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">진행 중 수주 <span id="lblOpenOrderCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdOpenOrder" syn-datafield="OpenOrder" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '230px', columns: [
+                                                ['OrderNo', '수주 번호', 150, false, 'text', true, 'center'],
+                                                ['DueDate', '납기', 110, false, 'text', true, 'center'],
+                                                ['PartnerName', '거래처', 150, false, 'text', true, 'left'],
+                                                ['StatusName', '상태', 80, false, 'text', true, 'center'],
+                                                ['TotalAmount', '합계 금액', 140, false, 'number', true, 'right']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divOpenOrderEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">진행 중인 수주가 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">수주 등록 화면에서 새 수주를 입력하세요.</p>
+                                        </div>
+                                    </div>
+                                    <div class="card mt-3">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">안전재고 미달 품목 <span id="lblShortageCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdShortage" syn-datafield="Shortage" syn-options="{editable: false, height: '230px', columns: [
+                                                ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 160, false, 'text', true, 'left'],
+                                                ['SafetyStock', '안전재고', 100, false, 'number', true, 'right'],
+                                                ['Available', '가용 재고', 113, false, 'number', true, 'right'],
+                                                ['OnOrder', '입고 예정', 113, false, 'number', true, 'right'],
+                                                ['ShortageQty', '부족 수량', 113, false, 'number', true, 'right'],
+                                                ['SupplyType', '조달', 74, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divShortageEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">부족한 품목이 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">모든 품목이 안전재고 이상입니다.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

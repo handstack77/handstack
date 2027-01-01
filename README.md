@@ -94,6 +94,7 @@ handstack/
 ├── 3.Infrastructure/  # HandStack.Core · Data · Web 공통 라이브러리
 ├── 4.Tool/            # 개발·운영·배포 CLI와 도구
 ├── 5.Test/            # 1.WebHost·2.Modules로 분류한 보안 경계 xUnit 테스트
+├── 6.Demo/            # ERP 등 업무 데모 모듈과 실행 안내
 ├── handstack.slnx     # .NET 솔루션
 └── env.* · install.* · build.* · publish.*
 ```
@@ -108,6 +109,8 @@ handstack/
 | 함수·명령·AI 실행 | [function](2.Modules/function/README.md) · [command](2.Modules/command/README.md) · [prompter](https://handstack.kr/docs/reference/api/modules/prompter) |
 | 파일·로그 | [repository](2.Modules/repository/README.md) · [logger](2.Modules/logger/README.md) |
 | HTTP 포워드 프록시 | [forwarder](2.Modules/forwarder/README.md) |
+
+실제 업무 흐름으로 모듈을 함께 써 보려면 [업무 데모](6.Demo/README.md)를 실행하세요.
 
 운영 도구는 [handstack CLI](4.Tool/CLI/handstack/README.md), 호스트별 역할은 [ack](1.WebHost/ack/README.md) · [agent](1.WebHost/agent/README.md) · [deploy](1.WebHost/deploy/README.md) · [forbes](1.WebHost/forbes/README.md)에 정리되어 있습니다.
 

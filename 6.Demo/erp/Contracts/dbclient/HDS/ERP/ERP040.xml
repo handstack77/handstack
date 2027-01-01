@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ERP</project>
+        <transaction>ERP040</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>구매 발주와 입고</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="안전재고의 두 배까지 채우는 발주 제안">
+            <![CDATA[
+SELECT 0 AS SelectYN
+    , I.ItemCode
+    , I.ItemName
+    , I.VendorCode
+    , P.PartnerName AS VendorName
+    , A.Available
+    , A.OnOrder
+    , I.SafetyStock
+    , I.SafetyStock * 2 - A.Available - A.OnOrder AS Qty
+    , I.StandardCost AS UnitCost
+    , I.LeadTimeDays
+FROM ERP_ItemAvailability A
+    INNER JOIN DMO_Item I ON I.ItemCode = A.ItemCode
+    INNER JOIN DMO_Partner P ON P.PartnerCode = I.VendorCode
+WHERE I.UseYN = 'Y'
+    AND A.Available + A.OnOrder < I.SafetyStock
+ORDER BY I.VendorCode, I.ItemCode;
+            ]]>
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="발주 목록">
+            <![CDATA[
+SELECT O.PurchaseNo
+    , O.PurchaseDate
+    , O.DueDate
+    , P.PartnerName
+    , O.Status
+    , CASE O.Status WHEN 'ORDERED' THEN '발주' ELSE '입고' END AS StatusName
+    , O.SupplyAmount
+FROM ERP_PurchaseOrder O
+    INNER JOIN DMO_Partner P ON P.PartnerCode = O.PartnerCode
+ORDER BY O.PurchaseNo DESC;
+            ]]>
+        </statement>
+
+        <statement id="LD03" seq="0" use="Y" timeout="0" desc="발주 품목">
+            <![CDATA[
+SELECT L.ItemCode
+    , I.ItemName
+    , L.Qty
+    , L.UnitCost
+    , L.SupplyAmount
+FROM ERP_PurchaseOrderLine L
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+WHERE L.PurchaseNo = @PurchaseNo
+ORDER BY L.ItemCode;
+            ]]>
+            <param id="@PurchaseNo" type="String" length="30" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="발주 묶음 번호 채번">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+VALUES ('PO', strftime('%Y%m%d', 'now', 'localtime'), 1)
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+SELECT 'PO' || DocDate || '-' || printf('%03d', LastSeq) AS BatchNo
+FROM DMO_DocNo
+WHERE DocType = 'PO'
+    AND DocDate = strftime('%Y%m%d', 'now', 'localtime');
+            ]]>
+            <param id="@BatchNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="1" use="Y" timeout="0" desc="공급사별 발주 머리글과 품목 등록">
+            <![CDATA[
+INSERT OR IGNORE INTO ERP_PurchaseOrder (PurchaseNo, PurchaseDate, DueDate, PartnerCode, CreatedAt)
+SELECT @BatchNo || '-' || I.VendorCode
+    , date('now', 'localtime')
+    , date('now', 'localtime', '+' || (SELECT MAX(V.LeadTimeDays) FROM DMO_Item V WHERE V.VendorCode = I.VendorCode) || ' day')
+    , I.VendorCode
+    , datetime('now', 'localtime')
+FROM DMO_Item I
+WHERE I.ItemCode = @ItemCode
+    AND I.VendorCode IS NOT NULL
+    AND LOWER(@SelectYN) IN ('1', 'true');
+
+INSERT INTO ERP_PurchaseOrderLine (PurchaseNo, ItemCode, Qty, UnitCost, SupplyAmount)
+SELECT @BatchNo || '-' || I.VendorCode, I.ItemCode, @Qty, I.StandardCost, @Qty * I.StandardCost
+FROM DMO_Item I
+WHERE I.ItemCode = @ItemCode
+    AND I.VendorCode IS NOT NULL
+    AND LOWER(@SelectYN) IN ('1', 'true');
+            ]]>
+            <param id="@SelectYN" type="String" length="5" value="" />
+            <param id="@BatchNo" type="String" length="20" value="" />
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@Qty" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="MD01" seq="2" use="Y" timeout="0" desc="발주 합계 계산">
+            <![CDATA[
+UPDATE ERP_PurchaseOrder
+SET SupplyAmount = (SELECT SUM(L.SupplyAmount) FROM ERP_PurchaseOrderLine L WHERE L.PurchaseNo = ERP_PurchaseOrder.PurchaseNo)
+WHERE PurchaseNo LIKE @BatchNo || '-%';
+
+SELECT @BatchNo AS BatchNo
+    , COUNT(*) AS PurchaseCount
+    , COALESCE(SUM(O.SupplyAmount), 0) AS SupplyAmount
+FROM ERP_PurchaseOrder O
+WHERE O.PurchaseNo LIKE @BatchNo || '-%';
+            ]]>
+            <param id="@BatchNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="입고 원장, 상태, 입고 이벤트 등록">
+            <![CDATA[
+INSERT INTO ERP_StockLedger (MoveDate, MoveType, DocNo, ItemCode, Qty)
+SELECT date('now', 'localtime'), 'RECV', O.PurchaseNo, L.ItemCode, L.Qty
+FROM ERP_PurchaseOrder O
+    INNER JOIN ERP_PurchaseOrderLine L ON L.PurchaseNo = O.PurchaseNo
+WHERE O.PurchaseNo = @PurchaseNo
+    AND O.Status = 'ORDERED';
+
+UPDATE ERP_PurchaseOrder
+SET Status = 'RECEIVED'
+    , ReceivedAt = datetime('now', 'localtime')
+WHERE PurchaseNo = @PurchaseNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty, SupplyAmount, VatAmount, CostAmount)
+SELECT 'PURCHASE_RECEIVED', 'ERP', O.PurchaseNo, ROW_NUMBER() OVER (ORDER BY L.ItemCode), date('now', 'localtime'), O.PartnerCode, L.ItemCode, L.Qty, L.SupplyAmount, L.SupplyAmount / 10, L.SupplyAmount
+FROM ERP_PurchaseOrder O
+    INNER JOIN ERP_PurchaseOrderLine L ON L.PurchaseNo = O.PurchaseNo
+WHERE O.PurchaseNo = @PurchaseNo;
+
+SELECT O.PurchaseNo, O.Status
+FROM ERP_PurchaseOrder O
+WHERE O.PurchaseNo = @PurchaseNo;
+            ]]>
+            <param id="@PurchaseNo" type="String" length="30" value="" />
+        </statement>
+    </commands>
+</mapper>

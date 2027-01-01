@@ -67,6 +67,15 @@
                 "ConnectionString": "Host=localhost;Port=5432;Database=postgres;User ID=postgres;Password=Strong@Passw0rd;",
                 "IsEncryption": "N",
                 "Comment": "PostgreSQL 기본 데이터베이스"
+            },
+            {
+                "ApplicationID": "HDS",
+                "ProjectID": "DMO,ERP,MES,WMS,SCM,ACC,BIA",
+                "DataSourceID": "DEMODB",
+                "DataProvider": "SQLite",
+                "ConnectionString": "URI=file:../sqlite/HDS/dbclient/DEMO.db;Journal Mode=Wal;Synchronous=Normal;Foreign Keys=True;BinaryGUID=False;DateTimeFormat=Ticks;Version=3;",
+                "IsEncryption": "N",
+                "Comment": "업무 데모(6.Demo) 전용 SQLite 데이터베이스"
             }
         ]
     }

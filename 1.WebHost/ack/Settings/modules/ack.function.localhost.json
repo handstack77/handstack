@@ -91,6 +91,16 @@
                 "IsEncryption": "N",
                 "WorkingDirectoryPath": "../tmp/HDS/function/HDS_FN05",
                 "Comment": "PostgreSQL 기본 거래"
+            },
+            {
+                "ApplicationID": "HDS",
+                "ProjectID": "DMO,ERP,MES,WMS,SCM,ACC,BIA",
+                "DataSourceID": "DEMOFN",
+                "DataProvider": "SQLite",
+                "ConnectionString": "URI=file:../sqlite/HDS/dbclient/DEMO.db;Journal Mode=Wal;Synchronous=Normal;Foreign Keys=True;BinaryGUID=False;DateTimeFormat=Ticks;Version=3;",
+                "IsEncryption": "N",
+                "WorkingDirectoryPath": "../tmp/HDS/function/HDS_DEMOFN",
+                "Comment": "업무 데모(6.Demo) 전용 SQLite 데이터베이스"
             }
         ]
     }

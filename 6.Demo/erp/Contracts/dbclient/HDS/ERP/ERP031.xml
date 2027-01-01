@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ERP</project>
+        <transaction>ERP031</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>수주 등록</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="사용 중인 고객 목록">
+            <![CDATA[
+SELECT P.PartnerCode, P.PartnerName, P.Grade
+FROM DMO_Partner P
+WHERE P.PartnerType = 'C'
+    AND P.UseYN = 'Y'
+ORDER BY P.PartnerCode;
+            ]]>
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="수주 기본 정보와 품목">
+            <![CDATA[
+SELECT O.OrderNo
+    , O.OrderDate
+    , O.DueDate
+    , O.PartnerCode
+    , O.Status
+    , O.Remark
+    , O.SupplyAmount
+    , O.VatAmount
+    , O.TotalAmount
+FROM ERP_SalesOrder O
+WHERE O.OrderNo = @OrderNo;
+
+SELECT L.LineNo
+    , L.ItemCode
+    , I.ItemName
+    , L.Qty
+    , L.UnitPrice
+    , L.DiscountRate
+    , L.SupplyAmount
+    , L.VatAmount
+    , '' AS Message
+FROM ERP_SalesOrderLine L
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+WHERE L.OrderNo = @OrderNo
+ORDER BY L.LineNo;
+            ]]>
+            <param id="@OrderNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="신규이면 번호를 채번하고 기본 정보 저장">
+            <![CDATA[
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'SO', strftime('%Y%m%d', @OrderDate), 1
+WHERE @OrderNo = ''
+ON CONFLICT (DocType, DocDate) DO UPDATE SET LastSeq = LastSeq + 1;
+
+INSERT INTO ERP_SalesOrder (OrderNo, OrderDate, DueDate, PartnerCode, Remark, CreatedAt)
+SELECT 'SO' || N.DocDate || '-' || printf('%03d', N.LastSeq), @OrderDate, @DueDate, @PartnerCode, @Remark, datetime('now', 'localtime')
+FROM DMO_DocNo N
+WHERE @OrderNo = ''
+    AND N.DocType = 'SO'
+    AND N.DocDate = strftime('%Y%m%d', @OrderDate);
+
+UPDATE ERP_SalesOrder
+SET OrderDate = @OrderDate
+    , DueDate = @DueDate
+    , PartnerCode = @PartnerCode
+    , Remark = @Remark
+WHERE OrderNo = @OrderNo;
+
+SELECT CASE WHEN @OrderNo <> '' THEN @OrderNo ELSE 'SO' || N.DocDate || '-' || printf('%03d', N.LastSeq) END AS OrderNo
+FROM (SELECT 1) B
+    LEFT OUTER JOIN DMO_DocNo N ON N.DocType = 'SO' AND N.DocDate = strftime('%Y%m%d', @OrderDate);
+            ]]>
+            <param id="@OrderNo" type="String" length="20" value="" />
+            <param id="@OrderDate" type="String" length="10" value="" />
+            <param id="@DueDate" type="String" length="10" value="" />
+            <param id="@PartnerCode" type="String" length="20" value="" />
+            <param id="@Remark" type="String" length="200" value="" />
+        </statement>
+
+        <statement id="MD01" seq="1" use="Y" timeout="0" desc="Flag에 따라 품목을 등록, 수정, 삭제하고 금액 계산">
+            <![CDATA[
+DELETE FROM ERP_SalesOrderLine
+WHERE OrderNo = @OrderNo
+    AND LineNo = @LineNo
+    AND @Flag = 'D';
+
+INSERT INTO ERP_SalesOrderLine (OrderNo, LineNo, ItemCode, Qty, UnitPrice, DiscountRate, SupplyAmount, VatAmount)
+SELECT @OrderNo, @LineNo, @ItemCode, @Qty, @UnitPrice, @DiscountRate, @Qty * @UnitPrice * (100 - @DiscountRate) / 100, @Qty * @UnitPrice * (100 - @DiscountRate) / 100 / 10
+WHERE @Flag <> 'D'
+ON CONFLICT (OrderNo, LineNo) DO UPDATE
+SET ItemCode = excluded.ItemCode
+    , Qty = excluded.Qty
+    , UnitPrice = excluded.UnitPrice
+    , DiscountRate = excluded.DiscountRate
+    , SupplyAmount = excluded.SupplyAmount
+    , VatAmount = excluded.VatAmount;
+            ]]>
+            <param id="@Flag" type="String" length="1" value="" />
+            <param id="@OrderNo" type="String" length="20" value="" />
+            <param id="@LineNo" type="Int64" length="-1" value="0" />
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@Qty" type="Int64" length="-1" value="0" />
+            <param id="@UnitPrice" type="Int64" length="-1" value="0" />
+            <param id="@DiscountRate" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="MD01" seq="2" use="Y" timeout="0" desc="저장된 품목으로 합계 계산">
+            <![CDATA[
+UPDATE ERP_SalesOrder
+SET SupplyAmount = COALESCE((SELECT SUM(L.SupplyAmount) FROM ERP_SalesOrderLine L WHERE L.OrderNo = @OrderNo), 0)
+    , VatAmount = COALESCE((SELECT SUM(L.VatAmount) FROM ERP_SalesOrderLine L WHERE L.OrderNo = @OrderNo), 0)
+    , TotalAmount = COALESCE((SELECT SUM(L.SupplyAmount + L.VatAmount) FROM ERP_SalesOrderLine L WHERE L.OrderNo = @OrderNo), 0)
+WHERE OrderNo = @OrderNo;
+
+SELECT O.OrderNo, O.Status, O.SupplyAmount, O.VatAmount, O.TotalAmount
+FROM ERP_SalesOrder O
+WHERE O.OrderNo = @OrderNo;
+            ]]>
+            <param id="@OrderNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

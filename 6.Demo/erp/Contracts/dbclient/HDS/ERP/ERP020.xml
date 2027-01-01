@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ERP</project>
+        <transaction>ERP020</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>품목과 재고</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="품목별 재고 현황. 검색 조건이 있을 때만 조건절을 붙임">
+            <![CDATA[
+SELECT I.ItemCode
+    , I.ItemName
+    , I.ItemType
+    , CASE I.ItemType WHEN 'FG' THEN '제품' WHEN 'SF' THEN '반제품' ELSE '원자재' END AS ItemTypeName
+    , I.Unit
+    , A.OnHand
+    , A.Reserved
+    , A.Available
+    , A.OnOrder
+    , I.SafetyStock
+    , CASE WHEN A.Available + A.OnOrder < I.SafetyStock THEN '부족' ELSE '정상' END AS StockStatus
+    , A.OnHand * I.StandardCost AS StockAmount
+FROM DMO_Item I
+    INNER JOIN ERP_ItemAvailability A ON A.ItemCode = I.ItemCode
+WHERE I.UseYN = 'Y'
+            ]]>
+            <if test="(ItemType != '')">
+                <![CDATA[
+    AND I.ItemType = @ItemType
+                ]]>
+            </if>
+            <if test="(Keyword != '')">
+                <![CDATA[
+    AND (I.ItemCode LIKE '%' || @Keyword || '%' OR I.ItemName LIKE '%' || @Keyword || '%')
+                ]]>
+            </if>
+            <if test="(ShortageYN == 'Y')">
+                <![CDATA[
+    AND A.Available + A.OnOrder < I.SafetyStock
+                ]]>
+            </if>
+            <![CDATA[
+ORDER BY I.ItemCode;
+            ]]>
+            <param id="@ItemType" type="String" length="2" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+            <param id="@ShortageYN" type="String" length="1" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="품목별 재고 원장과 누적 잔량">
+            <![CDATA[
+SELECT L.LedgerID
+    , L.MoveDate
+    , CASE L.MoveType WHEN 'OPEN' THEN '기초' WHEN 'SHIP' THEN '출하' WHEN 'RECV' THEN '입고' ELSE '조정' END AS MoveTypeName
+    , L.DocNo
+    , L.Qty
+    , SUM(L.Qty) OVER (ORDER BY L.LedgerID) AS BalanceQty
+    , L.Remark
+FROM ERP_StockLedger L
+WHERE L.ItemCode = @ItemCode
+ORDER BY L.LedgerID DESC;
+            ]]>
+            <param id="@ItemCode" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="실사 수량과 현재고의 차이를 원장에 등록">
+            <![CDATA[
+INSERT INTO ERP_StockLedger (MoveDate, MoveType, ItemCode, Qty, Remark)
+SELECT date('now', 'localtime'), 'ADJ', S.ItemCode, @CountedQty - S.OnHand, @Remark
+FROM ERP_Stock S
+WHERE S.ItemCode = @ItemCode
+    AND S.OnHand <> @CountedQty;
+
+SELECT S.ItemCode, S.OnHand
+FROM ERP_Stock S
+WHERE S.ItemCode = @ItemCode;
+            ]]>
+            <param id="@ItemCode" type="String" length="20" value="" />
+            <param id="@CountedQty" type="Int64" length="-1" value="-1" />
+            <param id="@Remark" type="String" length="100" value="" />
+        </statement>
+    </commands>
+</mapper>

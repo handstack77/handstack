@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>ERP</project>
+        <transaction>ERP000</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>ERP 대시보드와 표본 데이터 초기화</desc>
+    </header>
+    <commands>
+        <statement id="GD00" seq="0" use="Y" timeout="0" desc="ERP 테이블 준비 여부">
+            <![CDATA[
+SELECT CASE WHEN COUNT(*) = 6 THEN 'Y' ELSE 'N' END AS ReadyYN
+FROM sqlite_master
+WHERE type = 'table'
+    AND name IN ('ERP_SalesOrder', 'ERP_SalesOrderLine', 'ERP_PurchaseOrder', 'ERP_PurchaseOrderLine', 'ERP_Stock', 'ERP_StockLedger');
+            ]]>
+        </statement>
+
+        <statement id="ZD01" seq="0" use="Y" timeout="0" desc="ERP 테이블, 뷰, 트리거와 표본 데이터 생성">
+            <![CDATA[
+DROP VIEW IF EXISTS ERP_PartnerCredit;
+DROP VIEW IF EXISTS ERP_ItemAvailability;
+DROP TABLE IF EXISTS ERP_StockLedger;
+DROP TABLE IF EXISTS ERP_Stock;
+DROP TABLE IF EXISTS ERP_PurchaseOrderLine;
+DROP TABLE IF EXISTS ERP_PurchaseOrder;
+DROP TABLE IF EXISTS ERP_SalesOrderLine;
+DROP TABLE IF EXISTS ERP_SalesOrder;
+
+DELETE FROM DMO_DocNo WHERE DocType IN ('SO', 'PO');
+DELETE FROM DMO_Event WHERE SourceModule = 'ERP';
+
+CREATE TABLE ERP_SalesOrder (
+    OrderNo TEXT PRIMARY KEY,
+    OrderDate TEXT NOT NULL,
+    DueDate TEXT NOT NULL,
+    PartnerCode TEXT NOT NULL,
+    Status TEXT NOT NULL DEFAULT 'DRAFT' CHECK (Status IN ('DRAFT', 'CONFIRMED', 'SHIPPED', 'CANCELED')),
+    SupplyAmount INTEGER NOT NULL DEFAULT 0,
+    VatAmount INTEGER NOT NULL DEFAULT 0,
+    TotalAmount INTEGER NOT NULL DEFAULT 0,
+    CollectedYN TEXT NOT NULL DEFAULT 'N' CHECK (CollectedYN IN ('Y', 'N')),
+    Remark TEXT NOT NULL DEFAULT '',
+    CreatedAt TEXT NOT NULL,
+    ConfirmedAt TEXT,
+    ShippedAt TEXT,
+    CHECK (DueDate >= OrderDate)
+);
+
+CREATE TABLE ERP_SalesOrderLine (
+    OrderNo TEXT NOT NULL REFERENCES ERP_SalesOrder (OrderNo),
+    LineNo INTEGER NOT NULL,
+    ItemCode TEXT NOT NULL CHECK (ItemCode <> ''),
+    Qty INTEGER NOT NULL CHECK (Qty > 0),
+    UnitPrice INTEGER NOT NULL CHECK (UnitPrice >= 0),
+    DiscountRate INTEGER NOT NULL DEFAULT 0 CHECK (DiscountRate BETWEEN 0 AND 30),
+    SupplyAmount INTEGER NOT NULL,
+    VatAmount INTEGER NOT NULL,
+    PRIMARY KEY (OrderNo, LineNo)
+);
+
+CREATE TABLE ERP_PurchaseOrder (
+    PurchaseNo TEXT PRIMARY KEY,
+    PurchaseDate TEXT NOT NULL,
+    DueDate TEXT NOT NULL,
+    PartnerCode TEXT NOT NULL,
+    Status TEXT NOT NULL DEFAULT 'ORDERED' CHECK (Status IN ('ORDERED', 'RECEIVED')),
+    SupplyAmount INTEGER NOT NULL DEFAULT 0,
+    CreatedAt TEXT NOT NULL,
+    ReceivedAt TEXT
+);
+
+CREATE TABLE ERP_PurchaseOrderLine (
+    PurchaseNo TEXT NOT NULL REFERENCES ERP_PurchaseOrder (PurchaseNo),
+    ItemCode TEXT NOT NULL,
+    Qty INTEGER NOT NULL CHECK (Qty > 0),
+    UnitCost INTEGER NOT NULL CHECK (UnitCost >= 0),
+    SupplyAmount INTEGER NOT NULL,
+    PRIMARY KEY (PurchaseNo, ItemCode)
+);
+
+CREATE TABLE ERP_Stock (
+    ItemCode TEXT PRIMARY KEY,
+    OnHand INTEGER NOT NULL DEFAULT 0 CHECK (OnHand >= 0),
+    UpdatedAt TEXT NOT NULL
+);
+
+CREATE TABLE ERP_StockLedger (
+    LedgerID INTEGER PRIMARY KEY AUTOINCREMENT,
+    MoveDate TEXT NOT NULL,
+    MoveType TEXT NOT NULL CHECK (MoveType IN ('OPEN', 'SHIP', 'RECV', 'ADJ')),
+    DocNo TEXT NOT NULL DEFAULT '',
+    ItemCode TEXT NOT NULL,
+    Qty INTEGER NOT NULL CHECK (Qty <> 0),
+    Remark TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IX_ERP_SalesOrder_Date ON ERP_SalesOrder (OrderDate, Status);
+CREATE INDEX IX_ERP_StockLedger_Item ON ERP_StockLedger (ItemCode, LedgerID);
+
+CREATE TRIGGER TRG_ERP_Stock_Shortage BEFORE UPDATE OF OnHand ON ERP_Stock
+WHEN NEW.OnHand < 0
+BEGIN
+    SELECT RAISE(ABORT, '재고가 부족해 처리할 수 없습니다');
+END;
+
+CREATE TRIGGER TRG_ERP_StockLedger_Apply AFTER INSERT ON ERP_StockLedger
+BEGIN
+    INSERT INTO ERP_Stock (ItemCode, OnHand, UpdatedAt)
+    SELECT NEW.ItemCode, 0, datetime('now', 'localtime')
+    WHERE NOT EXISTS (SELECT 1 FROM ERP_Stock WHERE ItemCode = NEW.ItemCode);
+
+    UPDATE ERP_Stock
+    SET OnHand = OnHand + NEW.Qty
+        , UpdatedAt = datetime('now', 'localtime')
+    WHERE ItemCode = NEW.ItemCode;
+END;
+
+CREATE VIEW ERP_PartnerCredit AS
+SELECT P.PartnerCode
+    , P.CreditLimit
+    , COALESCE(SUM(CASE WHEN O.Status IN ('CONFIRMED', 'SHIPPED') AND O.CollectedYN = 'N' THEN O.TotalAmount END), 0) AS Outstanding
+FROM DMO_Partner P
+    LEFT OUTER JOIN ERP_SalesOrder O ON O.PartnerCode = P.PartnerCode
+GROUP BY P.PartnerCode, P.CreditLimit;
+
+CREATE VIEW ERP_ItemAvailability AS
+SELECT B.ItemCode
+    , B.OnHand
+    , B.Reserved
+    , B.OnOrder
+    , B.OnHand - B.Reserved AS Available
+FROM (
+    SELECT I.ItemCode
+        , COALESCE((SELECT S.OnHand FROM ERP_Stock S WHERE S.ItemCode = I.ItemCode), 0) AS OnHand
+        , COALESCE((
+            SELECT SUM(L.Qty)
+            FROM ERP_SalesOrderLine L
+                INNER JOIN ERP_SalesOrder O ON O.OrderNo = L.OrderNo
+            WHERE L.ItemCode = I.ItemCode
+                AND O.Status = 'CONFIRMED'), 0) AS Reserved
+        , COALESCE((
+            SELECT SUM(L.Qty)
+            FROM ERP_PurchaseOrderLine L
+                INNER JOIN ERP_PurchaseOrder O ON O.PurchaseNo = L.PurchaseNo
+            WHERE L.ItemCode = I.ItemCode
+                AND O.Status = 'ORDERED'), 0) AS OnOrder
+    FROM DMO_Item I
+) B;
+
+INSERT INTO ERP_StockLedger (MoveDate, MoveType, ItemCode, Qty, Remark) VALUES
+    (date('now', 'localtime', '-190 day'), 'OPEN', 'FG-100', 420, '기초 재고'),
+    (date('now', 'localtime', '-190 day'), 'OPEN', 'FG-200', 300, '기초 재고'),
+    (date('now', 'localtime', '-190 day'), 'OPEN', 'FG-300', 60, '기초 재고'),
+    (date('now', 'localtime', '-190 day'), 'OPEN', 'SF-110', 90, '기초 재고'),
+    (date('now', 'localtime', '-190 day'), 'OPEN', 'RM-010', 180, '기초 재고'),
+    (date('now', 'localtime', '-190 day'), 'OPEN', 'RM-020', 240, '기초 재고'),
+    (date('now', 'localtime', '-190 day'), 'OPEN', 'RM-030', 90, '기초 재고'),
+    (date('now', 'localtime', '-190 day'), 'OPEN', 'RM-040', 400, '기초 재고');
+
+WITH RECURSIVE Seq (N) AS (
+    SELECT 1
+    UNION ALL
+    SELECT N + 1 FROM Seq WHERE N < 24
+)
+INSERT INTO ERP_SalesOrder (OrderNo, OrderDate, DueDate, PartnerCode, Status, CollectedYN, Remark, CreatedAt, ConfirmedAt, ShippedAt)
+SELECT 'SO' || strftime('%Y%m%d', 'now', 'localtime', '-' || (N * 7) || ' day') || '-001'
+    , date('now', 'localtime', '-' || (N * 7) || ' day')
+    , date('now', 'localtime', '-' || (N * 7) || ' day', '+5 day')
+    , CASE N % 3 WHEN 0 THEN 'C001' WHEN 1 THEN 'C002' ELSE 'C003' END
+    , CASE WHEN N = 1 THEN 'CONFIRMED' ELSE 'SHIPPED' END
+    , CASE WHEN N > 5 THEN 'Y' ELSE 'N' END
+    , '표본 수주'
+    , datetime('now', 'localtime', '-' || (N * 7) || ' day')
+    , datetime('now', 'localtime', '-' || (N * 7) || ' day')
+    , CASE WHEN N = 1 THEN NULL ELSE datetime('now', 'localtime', '-' || (N * 7) || ' day', '+3 day') END
+FROM Seq;
+
+INSERT INTO ERP_SalesOrderLine (OrderNo, LineNo, ItemCode, Qty, UnitPrice, DiscountRate, SupplyAmount, VatAmount)
+SELECT O.OrderNo, 1, 'FG-100', 8 + O.rowid % 5, 45000, 3, (8 + O.rowid % 5) * 45000 * 97 / 100, (8 + O.rowid % 5) * 45000 * 97 / 100 / 10
+FROM ERP_SalesOrder O
+UNION ALL
+SELECT O.OrderNo, 2, 'FG-200', 4 + O.rowid % 7, 52000, 3, (4 + O.rowid % 7) * 52000 * 97 / 100, (4 + O.rowid % 7) * 52000 * 97 / 100 / 10
+FROM ERP_SalesOrder O
+WHERE O.rowid % 2 = 0
+UNION ALL
+SELECT O.OrderNo, 3, 'FG-300', 1 + O.rowid % 3, 180000, 0, (1 + O.rowid % 3) * 180000, (1 + O.rowid % 3) * 18000
+FROM ERP_SalesOrder O
+WHERE O.rowid % 4 = 0;
+
+UPDATE ERP_SalesOrder
+SET SupplyAmount = (SELECT SUM(L.SupplyAmount) FROM ERP_SalesOrderLine L WHERE L.OrderNo = ERP_SalesOrder.OrderNo)
+    , VatAmount = (SELECT SUM(L.VatAmount) FROM ERP_SalesOrderLine L WHERE L.OrderNo = ERP_SalesOrder.OrderNo);
+
+UPDATE ERP_SalesOrder SET TotalAmount = SupplyAmount + VatAmount;
+
+INSERT INTO DMO_DocNo (DocType, DocDate, LastSeq)
+SELECT 'SO', strftime('%Y%m%d', OrderDate), 1 FROM ERP_SalesOrder;
+
+INSERT INTO ERP_StockLedger (MoveDate, MoveType, DocNo, ItemCode, Qty)
+SELECT date(O.ShippedAt), 'SHIP', O.OrderNo, L.ItemCode, -L.Qty
+FROM ERP_SalesOrder O
+    INNER JOIN ERP_SalesOrderLine L ON L.OrderNo = O.OrderNo
+WHERE O.Status = 'SHIPPED'
+ORDER BY O.ShippedAt, L.LineNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty, SupplyAmount, VatAmount, CostAmount)
+SELECT 'SALES_SHIPPED', 'ERP', O.OrderNo, L.LineNo, date(O.ShippedAt), O.PartnerCode, L.ItemCode, L.Qty, L.SupplyAmount, L.VatAmount, L.Qty * I.StandardCost
+FROM ERP_SalesOrder O
+    INNER JOIN ERP_SalesOrderLine L ON L.OrderNo = O.OrderNo
+    INNER JOIN DMO_Item I ON I.ItemCode = L.ItemCode
+WHERE O.Status = 'SHIPPED'
+ORDER BY O.ShippedAt, L.LineNo;
+
+INSERT INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, PartnerCode, ItemCode, Qty, SupplyAmount, VatAmount)
+SELECT 'SALES_CONFIRMED', 'ERP', O.OrderNo, L.LineNo, O.DueDate, O.PartnerCode, L.ItemCode, L.Qty, L.SupplyAmount, L.VatAmount
+FROM ERP_SalesOrder O
+    INNER JOIN ERP_SalesOrderLine L ON L.OrderNo = O.OrderNo
+WHERE O.Status = 'CONFIRMED'
+ORDER BY O.OrderNo, L.LineNo;
+
+CREATE TRIGGER TRG_ERP_StockLedger_Update BEFORE UPDATE ON ERP_StockLedger
+BEGIN
+    SELECT RAISE(ABORT, '재고 원장은 수정할 수 없습니다. 실사 조정으로 바로잡으세요');
+END;
+
+CREATE TRIGGER TRG_ERP_StockLedger_Delete BEFORE DELETE ON ERP_StockLedger
+BEGIN
+    SELECT RAISE(ABORT, '재고 원장은 삭제할 수 없습니다. 실사 조정으로 바로잡으세요');
+END;
+
+CREATE TRIGGER TRG_ERP_SalesOrder_Status BEFORE UPDATE OF Status ON ERP_SalesOrder
+WHEN NOT (
+    (OLD.Status = 'DRAFT' AND NEW.Status IN ('CONFIRMED', 'CANCELED'))
+    OR (OLD.Status = 'CONFIRMED' AND NEW.Status IN ('SHIPPED', 'CANCELED'))
+)
+BEGIN
+    SELECT RAISE(ABORT, '현재 상태에서는 요청한 처리를 할 수 없습니다. 수주를 다시 조회하세요');
+END;
+
+CREATE TRIGGER TRG_ERP_SalesOrderLine_Insert BEFORE INSERT ON ERP_SalesOrderLine
+WHEN (SELECT Status FROM ERP_SalesOrder WHERE OrderNo = NEW.OrderNo) <> 'DRAFT'
+BEGIN
+    SELECT RAISE(ABORT, '작성 중인 수주만 수정할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_ERP_SalesOrderLine_Update BEFORE UPDATE ON ERP_SalesOrderLine
+WHEN (SELECT Status FROM ERP_SalesOrder WHERE OrderNo = OLD.OrderNo) <> 'DRAFT'
+BEGIN
+    SELECT RAISE(ABORT, '작성 중인 수주만 수정할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_ERP_SalesOrderLine_Delete BEFORE DELETE ON ERP_SalesOrderLine
+WHEN (SELECT Status FROM ERP_SalesOrder WHERE OrderNo = OLD.OrderNo) <> 'DRAFT'
+BEGIN
+    SELECT RAISE(ABORT, '작성 중인 수주만 수정할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_ERP_SalesOrder_Edit BEFORE UPDATE OF OrderDate, DueDate, PartnerCode, Remark ON ERP_SalesOrder
+WHEN OLD.Status <> 'DRAFT'
+BEGIN
+    SELECT RAISE(ABORT, '작성 중인 수주만 수정할 수 있습니다');
+END;
+
+CREATE TRIGGER TRG_ERP_PurchaseOrder_Status BEFORE UPDATE OF Status ON ERP_PurchaseOrder
+WHEN NOT (OLD.Status = 'ORDERED' AND NEW.Status = 'RECEIVED')
+BEGIN
+    SELECT RAISE(ABORT, '이미 입고한 발주입니다. 목록을 다시 조회하세요');
+END;
+            ]]>
+        </statement>
+
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="지표, 월별 매출, 진행 중 수주, 안전재고 미달 품목">
+            <![CDATA[
+SELECT COALESCE(SUM(CASE WHEN O.Status = 'SHIPPED' AND strftime('%Y-%m', O.ShippedAt) = strftime('%Y-%m', 'now', 'localtime') THEN O.SupplyAmount END), 0) AS MonthSales
+    , COALESCE(SUM(CASE WHEN O.Status IN ('DRAFT', 'CONFIRMED') THEN 1 END), 0) AS OpenOrders
+    , COALESCE(SUM(CASE WHEN O.Status IN ('CONFIRMED', 'SHIPPED') AND O.CollectedYN = 'N' THEN O.TotalAmount END), 0) AS Outstanding
+    , (SELECT COUNT(*) FROM ERP_ItemAvailability A INNER JOIN DMO_Item I ON I.ItemCode = A.ItemCode WHERE A.Available + A.OnOrder < I.SafetyStock) AS ShortageItems
+FROM ERP_SalesOrder O;
+
+SELECT strftime('%Y-%m', O.ShippedAt) AS SalesMonth
+    , SUM(O.SupplyAmount) AS SupplyAmount
+    , COUNT(*) AS OrderCount
+FROM ERP_SalesOrder O
+WHERE O.Status = 'SHIPPED'
+    AND O.ShippedAt >= date('now', 'localtime', 'start of month', '-5 month')
+GROUP BY strftime('%Y-%m', O.ShippedAt)
+ORDER BY SalesMonth;
+
+SELECT O.OrderNo
+    , O.DueDate
+    , P.PartnerName
+    , O.Status
+    , CASE O.Status WHEN 'DRAFT' THEN '작성' ELSE '확정' END AS StatusName
+    , O.TotalAmount
+FROM ERP_SalesOrder O
+    INNER JOIN DMO_Partner P ON P.PartnerCode = O.PartnerCode
+WHERE O.Status IN ('DRAFT', 'CONFIRMED')
+ORDER BY O.DueDate, O.OrderNo;
+
+SELECT I.ItemCode
+    , I.ItemName
+    , I.SafetyStock
+    , A.Available
+    , A.OnOrder
+    , I.SafetyStock - A.Available - A.OnOrder AS ShortageQty
+    , CASE WHEN I.VendorCode IS NULL THEN '생산' ELSE '구매' END AS SupplyType
+FROM ERP_ItemAvailability A
+    INNER JOIN DMO_Item I ON I.ItemCode = A.ItemCode
+WHERE A.Available + A.OnOrder < I.SafetyStock
+ORDER BY ShortageQty DESC;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

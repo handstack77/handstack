@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>DMO</project>
+        <transaction>DMO000</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>업무 데모 공통 기준정보와 업무 이벤트</desc>
+    </header>
+    <commands>
+        <statement id="ZD01" seq="0" use="Y" timeout="0" desc="공통 테이블 생성과 표본 기준정보 등록">
+            <![CDATA[
+CREATE TABLE IF NOT EXISTS DMO_DocNo (
+    DocType TEXT NOT NULL,
+    DocDate TEXT NOT NULL,
+    LastSeq INTEGER NOT NULL,
+    PRIMARY KEY (DocType, DocDate)
+);
+
+CREATE TABLE IF NOT EXISTS DMO_Warehouse (
+    WarehouseCode TEXT PRIMARY KEY,
+    WarehouseName TEXT NOT NULL,
+    WarehouseType TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS DMO_Partner (
+    PartnerCode TEXT PRIMARY KEY,
+    PartnerName TEXT NOT NULL CHECK (PartnerName <> ''),
+    PartnerType TEXT NOT NULL CHECK (PartnerType IN ('C', 'V')),
+    BizNo TEXT NOT NULL DEFAULT '',
+    Grade TEXT NOT NULL DEFAULT 'C' CHECK (Grade IN ('A', 'B', 'C')),
+    CreditLimit INTEGER NOT NULL DEFAULT 0 CHECK (CreditLimit >= 0),
+    ContactName TEXT NOT NULL DEFAULT '',
+    Phone TEXT NOT NULL DEFAULT '',
+    Email TEXT NOT NULL DEFAULT '',
+    UseYN TEXT NOT NULL DEFAULT 'Y' CHECK (UseYN IN ('Y', 'N')),
+    UpdatedAt TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS DMO_Item (
+    ItemCode TEXT PRIMARY KEY,
+    ItemName TEXT NOT NULL,
+    ItemType TEXT NOT NULL CHECK (ItemType IN ('FG', 'SF', 'RM')),
+    Unit TEXT NOT NULL DEFAULT 'EA',
+    SalesPrice INTEGER NOT NULL DEFAULT 0,
+    StandardCost INTEGER NOT NULL DEFAULT 0,
+    SafetyStock INTEGER NOT NULL DEFAULT 0,
+    LeadTimeDays INTEGER NOT NULL DEFAULT 0,
+    VendorCode TEXT,
+    UseYN TEXT NOT NULL DEFAULT 'Y' CHECK (UseYN IN ('Y', 'N')),
+    UpdatedAt TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS DMO_Event (
+    EventID INTEGER PRIMARY KEY AUTOINCREMENT,
+    EventType TEXT NOT NULL,
+    SourceModule TEXT NOT NULL,
+    DocNo TEXT NOT NULL,
+    LineNo INTEGER NOT NULL DEFAULT 0,
+    EventDate TEXT NOT NULL,
+    PartnerCode TEXT NOT NULL DEFAULT '',
+    ItemCode TEXT NOT NULL DEFAULT '',
+    Qty INTEGER NOT NULL DEFAULT 0,
+    SupplyAmount INTEGER NOT NULL DEFAULT 0,
+    VatAmount INTEGER NOT NULL DEFAULT 0,
+    CostAmount INTEGER NOT NULL DEFAULT 0,
+    CreatedAt TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    UNIQUE (EventType, DocNo, LineNo)
+);
+
+INSERT OR REPLACE INTO DMO_Warehouse (WarehouseCode, WarehouseName, WarehouseType) VALUES
+    ('W01', '본사 제품창고', 'FG'),
+    ('W02', '자재창고', 'RM');
+
+INSERT OR REPLACE INTO DMO_Partner (PartnerCode, PartnerName, PartnerType, BizNo, Grade, CreditLimit, ContactName, Phone, Email, UseYN, UpdatedAt) VALUES
+    ('C001', '한빛유통', 'C', '000-00-00001', 'A', 30000000, '김하늘', '02-000-0001', 'c001@example.com', 'Y', datetime('now', 'localtime')),
+    ('C002', '서해전자', 'C', '000-00-00002', 'B', 10000000, '이도윤', '02-000-0002', 'c002@example.com', 'Y', datetime('now', 'localtime')),
+    ('C003', '푸른마트', 'C', '000-00-00003', 'B', 8000000, '박서연', '02-000-0003', 'c003@example.com', 'Y', datetime('now', 'localtime')),
+    ('C004', '대한설비', 'C', '000-00-00004', 'C', 2000000, '정민재', '02-000-0004', 'c004@example.com', 'Y', datetime('now', 'localtime')),
+    ('V001', '미래반도체', 'V', '000-00-00005', 'A', 0, '최지우', '02-000-0005', 'v001@example.com', 'Y', datetime('now', 'localtime')),
+    ('V002', '동방케이스', 'V', '000-00-00006', 'B', 0, '한지민', '02-000-0006', 'v002@example.com', 'Y', datetime('now', 'localtime')),
+    ('V003', '성우전지', 'V', '000-00-00007', 'B', 0, '오세훈', '02-000-0007', 'v003@example.com', 'Y', datetime('now', 'localtime'));
+
+INSERT OR REPLACE INTO DMO_Item (ItemCode, ItemName, ItemType, Unit, SalesPrice, StandardCost, SafetyStock, LeadTimeDays, VendorCode, UseYN, UpdatedAt) VALUES
+    ('FG-100', '스마트 온도센서', 'FG', 'EA', 45000, 28000, 50, 5, NULL, 'Y', datetime('now', 'localtime')),
+    ('FG-200', '스마트 습도센서', 'FG', 'EA', 52000, 33000, 40, 5, NULL, 'Y', datetime('now', 'localtime')),
+    ('FG-300', '환경 게이트웨이', 'FG', 'EA', 180000, 120000, 20, 7, NULL, 'Y', datetime('now', 'localtime')),
+    ('SF-110', '센서 메인보드', 'SF', 'EA', 0, 15000, 60, 3, NULL, 'Y', datetime('now', 'localtime')),
+    ('RM-010', '온습도 감지 칩', 'RM', 'EA', 0, 4200, 300, 10, 'V001', 'Y', datetime('now', 'localtime')),
+    ('RM-020', '무선 통신 모듈', 'RM', 'EA', 0, 7800, 200, 14, 'V001', 'Y', datetime('now', 'localtime')),
+    ('RM-030', '센서 케이스', 'RM', 'EA', 0, 1900, 200, 7, 'V002', 'Y', datetime('now', 'localtime')),
+    ('RM-040', '리튬 전지', 'RM', 'EA', 0, 2300, 250, 5, 'V003', 'Y', datetime('now', 'localtime'));
+            ]]>
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="공통 테이블이 없으면 0을 반환">
+            <![CDATA[
+SELECT CASE WHEN COUNT(*) = 5 THEN 'Y' ELSE 'N' END AS ReadyYN
+FROM sqlite_master
+WHERE type = 'table'
+    AND name IN ('DMO_DocNo', 'DMO_Warehouse', 'DMO_Partner', 'DMO_Item', 'DMO_Event');
+            ]]>
+        </statement>
+
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="최근 업무 이벤트 200건">
+            <![CDATA[
+SELECT E.EventID
+    , E.CreatedAt
+    , E.SourceModule
+    , E.EventType
+    , E.DocNo
+    , COALESCE(P.PartnerName, E.PartnerCode) AS PartnerName
+    , COALESCE(I.ItemName, E.ItemCode) AS ItemName
+    , E.Qty
+    , E.SupplyAmount
+FROM DMO_Event E
+    LEFT OUTER JOIN DMO_Partner P ON P.PartnerCode = E.PartnerCode
+    LEFT OUTER JOIN DMO_Item I ON I.ItemCode = E.ItemCode
+ORDER BY E.EventID DESC
+LIMIT 200;
+            ]]>
+        </statement>
+    </commands>
+</mapper>

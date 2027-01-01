@@ -1,0 +1,78 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1200!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">공통 &gt; 품목 찾기</div>
+                                <h2 class="page-title">품목 찾기</h2>
+                            </div>
+                            <div class="col-auto ms-auto d-print-none">
+                                <div class="btn-list">
+                                    <button type="button" id="btnConfirm" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-check" aria-hidden="true"></i>선택</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1200!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="card">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-body">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-12 col-md-6 col-xl-3">
+                                            <div class="input-group">
+                                                <label class="w:100 col-form-label px-2" for="txtKeyword">품목</label>
+                                                <input type="text" id="txtKeyword" class="form-control" maxlength="50" placeholder="코드 또는 이름" syn-datafield="Keyword" syn-options="{editType: 'text', belongID: ['LD01']}">
+                                            </div>
+                                        </div>
+                                        <div class="col text-end">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="txtItemType" syn-datafield="ItemType" syn-options="{editType: 'text', belongID: ['LD01']}">
+                            <div class="card mt-2">
+                                <div class="card-status-top bg-dark-overlay"></div>
+                                <div class="card-header">
+                                    <h3 class="card-title">품목 <span id="lblItemCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                </div>
+                                <div class="form-fieldset p-0 mb-0">
+                                    <syn_opengrid id="grdItem" syn-datafield="Item" syn-events="['rowDoubleClick']" syn-options="{editable: false, height: '260px', columns: [
+                                        ['ItemCode', '품목 코드', 113, false, 'text', true, 'center'],
+                                        ['ItemName', '품목명', 220, false, 'text', true, 'left'],
+                                        ['Unit', '단위', 74, false, 'text', true, 'center'],
+                                        ['SalesPrice', '판매 단가', 120, false, 'number', true, 'right']
+                                    ]}"></syn_opengrid>
+                                </div>
+                                <div id="divItemEmpty" class="empty hidden">
+                                    <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                    <p class="empty-title">조회된 품목이 없습니다</p>
+                                    <p class="empty-subtitle text-secondary">검색어를 바꿔 다시 조회하세요.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

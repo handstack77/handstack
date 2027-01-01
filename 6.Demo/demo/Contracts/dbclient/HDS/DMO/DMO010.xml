@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>DMO</project>
+        <transaction>DMO010</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>품목 찾기 팝업</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="품목 코드 또는 이름, 유형으로 조회">
+            <![CDATA[
+SELECT I.ItemCode
+    , I.ItemName
+    , I.ItemType
+    , I.Unit
+    , I.SalesPrice
+FROM DMO_Item I
+WHERE I.UseYN = 'Y'
+    AND (@ItemType = '' OR I.ItemType = @ItemType)
+    AND (@Keyword = '' OR I.ItemCode LIKE '%' || @Keyword || '%' OR I.ItemName LIKE '%' || @Keyword || '%')
+ORDER BY I.ItemCode;
+            ]]>
+            <param id="@ItemType" type="String" length="2" value="" />
+            <param id="@Keyword" type="String" length="50" value="" />
+        </statement>
+    </commands>
+</mapper>
