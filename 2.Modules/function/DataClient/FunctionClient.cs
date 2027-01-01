@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Data;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -469,54 +470,34 @@ namespace function.DataClient
                             }
                             else
                             {
-                                object? result;
                                 var runner = Runner.Instance;
-                                if (moduleScriptMap.IsHttpContext == true)
-                                {
-                                    result = runner.ExecuteDynamicFile(httpContextAccessor.HttpContext, programPath, queryObject.QueryID, moduleScriptMap, arguments);
-                                }
-                                else
-                                {
-                                    result = runner.ExecuteDynamicFile(null, programPath, queryObject.QueryID, moduleScriptMap, arguments);
-                                }
+                                var httpContext = moduleScriptMap.IsHttpContext == true ? httpContextAccessor.HttpContext : null;
+                                runner.GetFileAssembly(programPath, moduleScriptMap.ReferenceModuleID);
 
-                                if (result is Task<DataSet?>)
+                                var timeout = GetTimeoutMilliseconds(moduleScriptMap);
+                                var stopwatch = Stopwatch.StartNew();
+                                var invocation = CSharpFunctionInvoker.InvokeAsync(() => runner.ExecuteDynamicFile(httpContext, programPath, queryObject.QueryID, moduleScriptMap, arguments));
+                                if (await CSharpFunctionInvoker.WaitAsync(invocation, timeout) == false)
                                 {
-                                    if (result is Task<DataSet?> task)
+                                    CSharpFunctionInvoker.LogLateCompletion(invocation, stopwatch, logger, request.GlobalID, queryObject.QueryID);
+
+                                    response.ExceptionText = $"TimeoutException - '{timeout}' 실행 시간 초과";
+                                    if (ModuleConfiguration.IsLogServer == true)
                                     {
-                                        if (task.IsCompleted == false)
+                                        loggerClient.ProgramMessageLogging(request.GlobalID, "N", GlobalConfiguration.ApplicationID, response.ExceptionText, $"FunctionClient/InvokeFromFileAsync: dynamicParameters={jsonArguments}", (string error) =>
                                         {
-                                            var timeout = GetTimeoutMilliseconds(moduleScriptMap);
-                                            if (await FunctionTaskWaiter.WaitAsync(task, timeout) == false)
-                                            {
-                                                response.ExceptionText = $"TimeoutException - '{timeout}' 실행 시간 초과";
-                                                if (ModuleConfiguration.IsLogServer == true)
-                                                {
-                                                    loggerClient.ProgramMessageLogging(request.GlobalID, "N", GlobalConfiguration.ApplicationID, response.ExceptionText, $"FunctionClient/InvokeFromFileAsync: dynamicParameters={JsonConvert.SerializeObject(arguments)}", (string error) =>
-                                                    {
-                                                        logger.Error("[{LogCategory}] " + "fallback error: " + error + ", " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync");
-                                                    });
-                                                }
-                                                else
-                                                {
-                                                    logger.Error("[{LogCategory}] [{GlobalID}] " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync", request.GlobalID);
-                                                }
-                                                return;
-                                            }
-                                        }
-
-                                        var taskResult = task.Result;
-                                        if (taskResult == null)
-                                        {
-                                            response.ExceptionText = $"GlobalID: {request.GlobalID}, QueryID: {queryObject.QueryID}, Exception: EntryType, EntryMethod 반환 결과 확인 필요";
-                                        }
-                                        else
-                                        {
-                                            executeResult = JsonConvert.SerializeObject(taskResult);
-                                        }
+                                            logger.Error("[{LogCategory}] " + "fallback error: " + error + ", " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync");
+                                        });
                                     }
+                                    else
+                                    {
+                                        logger.Error("[{LogCategory}] [{GlobalID}] " + response.ExceptionText, "FunctionClient/InvokeFromFileAsync", request.GlobalID);
+                                    }
+                                    return;
                                 }
-                                else if (result is DataSet)
+
+                                var result = await invocation;
+                                if (result is DataSet)
                                 {
                                     executeResult = JsonConvert.SerializeObject(result);
                                 }
