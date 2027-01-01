@@ -194,7 +194,7 @@ let $BIA040 = {
                     }
                     resolve(null);
                 };
-                $demo.call({ functionID: 'GP01', commandType: 'P', values: { ReportNo: $this.prop.report.ReportNo, Focus: syn.$l.get('txtFocus').value }, outputs: ['Form'] }).then(resolve);
+                $demo.call({ functionID: 'GP01', commandType: 'P', values: { ReportNo: $this.prop.report.ReportNo, Focus: syn.$l.get('txtFocus').value }, outputs: ['Form'] }).then(resolve, () => resolve(null));
             });
             syn.$w.serviceClientException = showError;
             button.disabled = false;
