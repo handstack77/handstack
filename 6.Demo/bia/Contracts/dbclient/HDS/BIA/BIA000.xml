@@ -375,7 +375,7 @@ ORDER BY SalesAmount DESC;
 SELECT T.TypeName
     , T.SourceModule
     , COUNT(F.FactID) AS FactCount
-    , COALESCE(SUM(F.Qty), 0) AS Qty
+    , COALESCE(SUM(CASE WHEN F.EventType = 'STOCK_MOVED' AND F.DocNo LIKE 'MV%' THEN 0 ELSE F.Qty END), 0) AS Qty
     , COALESCE(SUM(F.SupplyAmount), 0) AS SupplyAmount
     , CASE WHEN COUNT(F.FactID) = 0 THEN '-' WHEN MIN(F.SourceType) = 'EVENT' AND MAX(F.SourceType) = 'EVENT' THEN '업무 이벤트' WHEN MAX(F.SourceType) = 'SAMPLE' AND MIN(F.SourceType) = 'SAMPLE' THEN '표본' ELSE '혼합' END AS SourceName
 FROM BIA_EventType T
