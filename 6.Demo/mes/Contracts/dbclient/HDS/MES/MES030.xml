@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>MES</project>
+        <transaction>MES030</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>생산 현장 작업과 실적</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="선택한 날짜의 작업지시와 공정을 부모와 자식으로 조회">
+            <![CDATA[
+SELECT W.WorkOrderNo
+    , W.ItemCode
+    , I.ItemName
+    , W.PlanQty
+    , W.DueDate
+    , W.Priority
+    , W.Status
+    , CASE W.Status WHEN 'RELEASED' THEN '확정' WHEN 'RUNNING' THEN '진행' ELSE '완료' END AS StatusName
+FROM MES_WorkOrder W
+    INNER JOIN DMO_Item I ON I.ItemCode = W.ItemCode
+WHERE W.Status IN ('RELEASED', 'RUNNING', 'COMPLETED')
+    AND EXISTS (
+        SELECT 1
+        FROM MES_Operation O
+        WHERE O.WorkOrderNo = W.WorkOrderNo
+            AND date(O.PlanStart) <= @WorkDate
+            AND date(O.PlanEnd) >= @WorkDate)
+ORDER BY W.Priority, W.WorkOrderNo;
+
+SELECT P.WorkOrderNo
+    , P.OpSeq
+    , P.ProcessName
+    , P.EquipmentCode
+    , P.Status
+    , CASE P.Status WHEN 'WAIT' THEN '대기' WHEN 'RUN' THEN '진행' ELSE '완료' END AS StatusName
+    , P.PlanStart
+    , P.PlanEnd
+    , P.InputQty
+    , P.GoodQty
+    , P.DefectQty
+    , P.RemainQty
+    , CASE WHEN P.Status = 'WAIT' AND P.PreviousStatus = 'DONE' THEN 'Y' ELSE 'N' END AS StartableYN
+FROM MES_OperationProgress P
+WHERE P.WorkOrderNo IN (
+    SELECT O.WorkOrderNo
+    FROM MES_Operation O
+    WHERE date(O.PlanStart) <= @WorkDate
+        AND date(O.PlanEnd) >= @WorkDate)
+ORDER BY P.WorkOrderNo, P.OpSeq;
+            ]]>
+            <param id="@WorkDate" type="String" length="10" value="" />
+        </statement>
+
+        <statement id="LD02" seq="0" use="Y" timeout="0" desc="한 달 동안 작업이 있는 날짜">
+            <![CDATA[
+WITH RECURSIVE Days (WorkDate) AS (
+    SELECT date(@WorkMonth || '-01')
+    UNION ALL
+    SELECT date(WorkDate, '+1 day') FROM Days WHERE WorkDate < date(@WorkMonth || '-01', '+1 month', '-1 day')
+)
+SELECT D.WorkDate
+    , COUNT(*) AS OperationCount
+    , SUM(CASE WHEN O.Status <> 'DONE' THEN 1 ELSE 0 END) AS OpenCount
+FROM Days D
+    INNER JOIN MES_Operation O ON date(O.PlanStart) <= D.WorkDate AND date(O.PlanEnd) >= D.WorkDate
+GROUP BY D.WorkDate
+ORDER BY D.WorkDate;
+            ]]>
+            <param id="@WorkMonth" type="String" length="7" value="" />
+        </statement>
+
+        <statement id="UD01" seq="0" use="Y" timeout="0" desc="공정 시작. 시작 조건은 트리거가 점검">
+            <![CDATA[
+UPDATE MES_Operation
+SET Status = 'RUN'
+    , StartedAt = datetime('now', 'localtime')
+    , PlanStart = strftime('%Y-%m-%d %H:%M', 'now', 'localtime')
+    , PlanEnd = strftime('%Y-%m-%d %H:%M', 'now', 'localtime', '+' || (
+        SELECT MAX(1, P.SetupMinutes + (P.InputQty * P.CycleSeconds + 59) / 60)
+        FROM MES_OperationProgress P
+        WHERE P.WorkOrderNo = @WorkOrderNo
+            AND P.OpSeq = @OpSeq) || ' minute')
+WHERE WorkOrderNo = @WorkOrderNo
+    AND OpSeq = @OpSeq;
+
+UPDATE MES_WorkOrder
+SET Status = 'RUNNING'
+    , StartedAt = datetime('now', 'localtime')
+WHERE WorkOrderNo = @WorkOrderNo
+    AND Status = 'RELEASED';
+            ]]>
+            <param id="@WorkOrderNo" type="String" length="20" value="" />
+            <param id="@OpSeq" type="Int64" length="-1" value="0" />
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="생산 실적 등록과 공정 진행 상태 조회">
+            <![CDATA[
+INSERT INTO MES_Result (WorkOrderNo, OpSeq, EquipmentCode, GoodQty, DefectQty, DefectCode, WorkerName, WorkedAt)
+SELECT @WorkOrderNo
+    , @OpSeq
+    , COALESCE((SELECT O.EquipmentCode FROM MES_Operation O WHERE O.WorkOrderNo = @WorkOrderNo AND O.OpSeq = @OpSeq), '')
+    , @GoodQty
+    , @DefectQty
+    , @DefectCode
+    , @WorkerName
+    , datetime('now', 'localtime');
+
+SELECT P.Status AS OperationStatus
+    , P.RemainQty
+    , (SELECT COUNT(*) FROM MES_Operation O WHERE O.WorkOrderNo = P.WorkOrderNo AND O.Status <> 'DONE') AS RemainOperations
+FROM MES_OperationProgress P
+WHERE P.WorkOrderNo = @WorkOrderNo
+    AND P.OpSeq = @OpSeq;
+            ]]>
+            <param id="@WorkOrderNo" type="String" length="20" value="" />
+            <param id="@OpSeq" type="Int64" length="-1" value="0" />
+            <param id="@GoodQty" type="Int64" length="-1" value="0" />
+            <param id="@DefectQty" type="Int64" length="-1" value="0" />
+            <param id="@DefectCode" type="String" length="10" value="" />
+            <param id="@WorkerName" type="String" length="50" value="" />
+        </statement>
+
+        <statement id="GD01" seq="0" use="Y" timeout="0" desc="작업지시 완료 점검. 작업지시가 없어도 한 행을 반환">
+            <![CDATA[
+SELECT @WorkOrderNo AS WorkOrderNo
+    , CASE WHEN W.WorkOrderNo IS NULL THEN 'N' ELSE 'Y' END AS ExistsYN
+    , COALESCE(W.Status, '') AS Status
+    , COALESCE(W.GoodQty, 0) AS GoodQty
+    , COALESCE(W.DefectQty, 0) AS DefectQty
+    , (SELECT COUNT(*) FROM MES_Operation O WHERE O.WorkOrderNo = W.WorkOrderNo AND O.Status <> 'DONE') AS RemainOperations
+FROM (SELECT 1) B
+    LEFT OUTER JOIN MES_WorkOrder W ON W.WorkOrderNo = @WorkOrderNo;
+            ]]>
+            <param id="@WorkOrderNo" type="String" length="20" value="" />
+        </statement>
+
+        <statement id="UD02" seq="0" use="Y" timeout="0" desc="작업지시 완료와 생산 완료 이벤트 등록">
+            <![CDATA[
+UPDATE MES_WorkOrder
+SET Status = 'COMPLETED'
+    , CompletedAt = datetime('now', 'localtime')
+    , GoodQty = (SELECT O.GoodQty FROM MES_Operation O WHERE O.WorkOrderNo = MES_WorkOrder.WorkOrderNo ORDER BY O.OpSeq DESC LIMIT 1)
+    , DefectQty = (SELECT SUM(O.DefectQty) FROM MES_Operation O WHERE O.WorkOrderNo = MES_WorkOrder.WorkOrderNo)
+WHERE WorkOrderNo = @WorkOrderNo
+    AND Status = 'RUNNING';
+
+INSERT OR IGNORE INTO DMO_Event (EventType, SourceModule, DocNo, LineNo, EventDate, ItemCode, Qty, CostAmount)
+SELECT 'PRODUCTION_COMPLETED', 'MES', W.WorkOrderNo, 1, date(W.CompletedAt), W.ItemCode, W.GoodQty, W.GoodQty * I.StandardCost
+FROM MES_WorkOrder W
+    INNER JOIN DMO_Item I ON I.ItemCode = W.ItemCode
+WHERE W.WorkOrderNo = @WorkOrderNo
+    AND W.Status = 'COMPLETED'
+    AND W.GoodQty > 0;
+
+UPDATE MES_Demand
+SET Status = 'CLOSED'
+WHERE WorkOrderNo = @WorkOrderNo
+    AND EXISTS (SELECT 1 FROM MES_WorkOrder W WHERE W.WorkOrderNo = @WorkOrderNo AND W.Status = 'COMPLETED');
+            ]]>
+            <param id="@WorkOrderNo" type="String" length="20" value="" />
+        </statement>
+    </commands>
+</mapper>

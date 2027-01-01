@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mapper xmlns="contract.xsd">
+    <header>
+        <application>HDS</application>
+        <project>MES</project>
+        <transaction>MES050</transaction>
+        <datasource>DEMODB</datasource>
+        <use>Y</use>
+        <desc>품질 측정값과 관리도</desc>
+    </header>
+    <commands>
+        <statement id="LD01" seq="0" use="Y" timeout="0" desc="검사 항목">
+            <![CDATA[
+SELECT C.CheckItemCode
+    , C.CheckItemName
+    , P.ProcessName
+    , C.Unit
+    , C.LowerSpec
+    , C.TargetValue
+    , C.UpperSpec
+    , (SELECT MAX(M.GroupNo) FROM MES_Measurement M WHERE M.CheckItemCode = C.CheckItemCode) AS LastGroupNo
+FROM MES_CheckItem C
+    INNER JOIN MES_Process P ON P.ProcessCode = C.ProcessCode
+ORDER BY P.SortNo;
+            ]]>
+        </statement>
+
+        <statement id="MD01" seq="0" use="Y" timeout="0" desc="측정값 5개를 부분군 하나로 등록">
+            <![CDATA[
+WITH Next (GroupNo) AS (
+    SELECT COALESCE(MAX(M.GroupNo), 0) + 1
+    FROM MES_Measurement M
+    WHERE M.CheckItemCode = @CheckItemCode
+)
+INSERT INTO MES_Measurement (CheckItemCode, GroupNo, SampleNo, MeasuredValue, MeasuredAt)
+SELECT @CheckItemCode, N.GroupNo, 1, @Value1, datetime('now', 'localtime') FROM Next N
+UNION ALL
+SELECT @CheckItemCode, N.GroupNo, 2, @Value2, datetime('now', 'localtime') FROM Next N
+UNION ALL
+SELECT @CheckItemCode, N.GroupNo, 3, @Value3, datetime('now', 'localtime') FROM Next N
+UNION ALL
+SELECT @CheckItemCode, N.GroupNo, 4, @Value4, datetime('now', 'localtime') FROM Next N
+UNION ALL
+SELECT @CheckItemCode, N.GroupNo, 5, @Value5, datetime('now', 'localtime') FROM Next N;
+
+SELECT MAX(M.GroupNo) AS LastGroupNo
+FROM MES_Measurement M
+WHERE M.CheckItemCode = @CheckItemCode;
+            ]]>
+            <param id="@CheckItemCode" type="String" length="20" value="" />
+            <param id="@Value1" type="Double" length="-1" value="0" />
+            <param id="@Value2" type="Double" length="-1" value="0" />
+            <param id="@Value3" type="Double" length="-1" value="0" />
+            <param id="@Value4" type="Double" length="-1" value="0" />
+            <param id="@Value5" type="Double" length="-1" value="0" />
+        </statement>
+    </commands>
+</mapper>

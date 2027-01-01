@@ -1,0 +1,284 @@
+{
+    "ApplicationID": "HDS",
+    "ProjectID": "MES",
+    "TransactionID": "MES030",
+    "Comment": "생산 현장 작업과 실적",
+    "Services": [
+        {
+            "ServiceID": "LD01",
+            "Comment": "선택한 날짜의 작업지시 조회. 공정은 각 작업지시의 Operations 안에 담음",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid",
+                    "BaseFieldRelation": {
+                        "RelationFieldID": "",
+                        "BaseSequence": -1,
+                        "RelationMappings": [],
+                        "ColumnNames": [],
+                        "DisposeResult": false
+                    }
+                },
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid",
+                    "BaseFieldRelation": {
+                        "RelationFieldID": "Operations",
+                        "BaseSequence": 0,
+                        "RelationMappings": [
+                            {
+                                "BaseFieldID": "WorkOrderNo",
+                                "ChildrenFieldID": "WorkOrderNo"
+                            }
+                        ],
+                        "ColumnNames": [],
+                        "DisposeResult": true
+                    }
+                }
+            ]
+        },
+        {
+            "ServiceID": "LD02",
+            "Comment": "한 달 동안 작업이 있는 날짜 조회",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Grid"
+                }
+            ]
+        },
+        {
+            "ServiceID": "GD01",
+            "Comment": "작업지시 완료 점검",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": false,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD01",
+            "Comment": "공정 시작",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "MD01",
+            "Comment": "생산 실적 등록",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        },
+        {
+            "ServiceID": "UD02",
+            "Comment": "작업지시 완료와 생산 완료 이벤트 등록",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "D",
+            "TransactionScope": true,
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": []
+        },
+        {
+            "ServiceID": "UW01",
+            "Comment": "작업지시 완료 워크플로: 점검, 완료, 결과 확인",
+            "Authorize": false,
+            "ReturnType": "Json",
+            "CommandType": "W",
+            "TransactionScope": false,
+            "WorkflowSteps": [
+                {
+                    "StepID": "check",
+                    "CommandType": "D",
+                    "TransactionProjectID": "MES",
+                    "TransactionID": "MES030",
+                    "ServiceID": "GD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": false,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "Y"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "ExistsYN"
+                            },
+                            "Message": "작업지시를 찾을 수 없습니다. 목록을 다시 조회하세요"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "RUNNING"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "진행 중인 작업지시만 완료할 수 있습니다"
+                        },
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": 0
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "RemainOperations"
+                            },
+                            "Message": "끝나지 않은 공정이 있어 작업지시를 완료할 수 없습니다"
+                        }
+                    ]
+                },
+                {
+                    "StepID": "complete",
+                    "CommandType": "D",
+                    "TransactionProjectID": "MES",
+                    "TransactionID": "MES030",
+                    "ServiceID": "UD02",
+                    "ReturnType": "Json",
+                    "IncludeResult": false
+                },
+                {
+                    "StepID": "verify",
+                    "CommandType": "D",
+                    "TransactionProjectID": "MES",
+                    "TransactionID": "MES030",
+                    "ServiceID": "GD01",
+                    "ReturnType": "Json",
+                    "IncludeResult": true,
+                    "Assertions": [
+                        {
+                            "Assert": "Equal",
+                            "Expected": {
+                                "Source": "Literal",
+                                "Value": "COMPLETED"
+                            },
+                            "Actual": {
+                                "Source": "Step",
+                                "FieldID": "Status"
+                            },
+                            "Message": "다른 사용자가 먼저 처리했습니다. 목록을 다시 조회하세요"
+                        }
+                    ]
+                }
+            ],
+            "Inputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "TestValues": [],
+                    "DefaultValues": [],
+                    "Type": "Row",
+                    "BaseFieldMappings": [],
+                    "ParameterHandling": "Rejected"
+                }
+            ],
+            "Outputs": [
+                {
+                    "ModelID": "Dynamic",
+                    "Fields": [],
+                    "Type": "Form"
+                }
+            ]
+        }
+    ],
+    "Models": []
+}

@@ -1,0 +1,118 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>생산 이력 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">MES &gt; 추적</div>
+                                <h2 class="page-title">생산 이력</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-body">
+                                            <div class="row g-3 align-items-center">
+                                                <div class="col-12 col-xl-auto">
+                                                    <div id="divProcess" role="group" aria-label="공정">
+                                                        <label class="form-check form-check-inline mb-0"><input type="checkbox" id="chkProcessSMT" class="form-check-input" value="SMT" checked syn-options="{toSynControl: false}"><span class="form-check-label">표면 실장</span></label>
+                                                        <label class="form-check form-check-inline mb-0"><input type="checkbox" id="chkProcessASM" class="form-check-input" value="ASM" checked syn-options="{toSynControl: false}"><span class="form-check-label">조립</span></label>
+                                                        <label class="form-check form-check-inline mb-0"><input type="checkbox" id="chkProcessTST" class="form-check-input" value="TST" checked syn-options="{toSynControl: false}"><span class="form-check-label">기능 검사</span></label>
+                                                        <label class="form-check form-check-inline mb-0"><input type="checkbox" id="chkProcessPKG" class="form-check-input" value="PKG" checked syn-options="{toSynControl: false}"><span class="form-check-label">포장</span></label>
+                                                        <label class="form-check form-check-inline mb-0 ms-3"><input type="checkbox" id="chkDefect" class="form-check-input" syn-options="{toSynControl: false}"><span class="form-check-label">불량만</span></label>
+                                                    </div>
+                                                </div>
+                                                <div class="col">
+                                                    <syn_filtertagtextlist id="ftlFilter" syn-options="{
+                                                        optgroups: [{value: 'ItemCode', label: '품목'}, {value: 'EquipmentCode', label: '설비'}, {value: 'WorkerName', label: '작업자'}, {value: 'WorkedAt', label: '작업일', range: 'date'}],
+                                                        optgroupField: 'GroupID', valueField: 'OptionValue', labelField: 'OptionName', defaultOperator: 'eq', placeholder: '작업지시 번호를 입력하거나 조건을 선택하세요'
+                                                    }"></syn_filtertagtextlist>
+                                                </div>
+                                                <div class="col-auto">
+                                                    <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">생산 실적 <span id="lblResultCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdResult" syn-datafield="Result" syn-events="['rowClick']" syn-options="{editable: false, height: '330px', columns: [
+                                                ['WorkedAt', '작업 시각', 170, false, 'text', true, 'center'],
+                                                ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 170, false, 'text', true, 'left'],
+                                                ['ProcessName', '공정', 100, false, 'text', true, 'center'],
+                                                ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
+                                                ['GoodQty', '양품', 80, false, 'number', true, 'right'],
+                                                ['DefectQty', '불량', 80, false, 'number', true, 'right'],
+                                                ['DefectName', '불량 원인', 113, false, 'text', true, 'center'],
+                                                ['WorkerName', '작업자', 100, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divResultEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">조건에 맞는 실적이 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">공정이나 필터를 바꿔 다시 조회하세요.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">작업지시 이력 <span id="lblWorkOrderNo" class="text-secondary ms-2"></span></h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <div id="lblOrderSummary" class="text-secondary">위 목록에서 실적을 선택하면 등록부터 완료까지의 이력을 표시합니다</div>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdHistory" syn-datafield="History" syn-options="{editable: false, height: '260px', columns: [
+                                                ['EventTime', '시각', 170, false, 'text', true, 'center'],
+                                                ['EventName', '내용', 160, false, 'text', true, 'left'],
+                                                ['Detail', '상세', 360, false, 'text', true, 'left']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>

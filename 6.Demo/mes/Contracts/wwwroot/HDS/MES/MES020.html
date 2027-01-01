@@ -1,0 +1,223 @@
+﻿<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>작업지시 - HandStack</title>
+    <link rel="stylesheet" href="/demo/css/demo.css">
+</head>
+<body style="visibility: hidden;">
+    <form autocomplete="off" id="form1" syn-datafield="MainForm">
+        <div class="page">
+            <div class="page-wrapper">
+                <div class="d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <ul id="lstDemoMenu" class="nav nav-tabs mt-2"></ul>
+                    </div>
+                </div>
+                <div class="page-header mt-2 d-print-none">
+                    <div class="container-fluid max-width:1600!">
+                        <div class="row g-2 align-items-center">
+                            <div class="col">
+                                <div class="page-pretitle f:12!">MES &gt; 계획</div>
+                                <h2 class="page-title">작업지시</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="page-body mt-2">
+                    <div class="container-fluid max-width:1600!">
+                        <div id="divDemoNotice" class="hidden"></div>
+                        <div id="divContent">
+                            <div class="row row-cards mt-1">
+                                <div class="col-12 col-xl-7">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">생산 요청 <span id="lblDemandCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdDemand" syn-datafield="Demand" syn-options="{editable: true, height: '230px', columns: [
+                                                ['SelectYN', '선택', 74, false, 'checkbox', false, 'center', ['MD02']],
+                                                ['DemandID', '요청 ID', 10, true, 'text', true, 'left', ['MD02']],
+                                                ['DocNo', '요청 번호', 150, false, 'text', true, 'center'],
+                                                ['SourceName', '출처', 90, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 170, false, 'text', true, 'left'],
+                                                ['Qty', '수량', 80, false, 'number', true, 'right'],
+                                                ['DueDate', '납기', 110, false, 'text', true, 'center']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divDemandEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">작업지시를 만들 요청이 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">ERP 수주를 가져오거나 오른쪽에서 직접 등록하세요.</p>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnImport" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-download" aria-hidden="true"></i>ERP 수주 가져오기</button>
+                                                <button type="button" id="btnCreate" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-plus" aria-hidden="true"></i>선택한 요청으로 작업지시 만들기</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-5">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">작업지시 직접 등록</h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row g-2">
+                                                <div class="col-12">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="ddlItemCode">품목</label>
+                                                        <select id="ddlItemCode" class="form-select" syn-datafield="ItemCode" syn-options="{toSynControl: false, belongID: ['MD03']}"></select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtPlanQty">수량</label>
+                                                        <input type="number" id="txtPlanQty" class="form-control" syn-datafield="PlanQty" syn-options="{editType: 'text', belongID: ['MD03']}" min="1" value="10">
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="dtpDueDate">납기</label>
+                                                        <syn_datepicker id="dtpDueDate" syn-datafield="DueDate" syn-options="{value: 'week:1', belongID: ['MD03']}"></syn_datepicker>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="ddlPriority">우선순위</label>
+                                                        <select id="ddlPriority" class="form-select" syn-datafield="Priority" syn-options="{toSynControl: false, belongID: ['MD03']}"><option value="2">보통</option><option value="1">긴급</option><option value="3">낮음</option></select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-12 col-md-6">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="txtRemark">비고</label>
+                                                        <input type="text" id="txtRemark" class="form-control" syn-datafield="Remark" syn-options="{editType: 'text', belongID: ['MD03']}" maxlength="200">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnSave" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-device-floppy" aria-hidden="true"></i>등록</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">작업지시 <span id="lblOrderCount" class="badge bg-blue-lt ms-2">0건</span></h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row g-2 align-items-center">
+                                                <div class="col-12 col-md-5 col-xl-3">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="ddlStatus">상태</label>
+                                                        <select id="ddlStatus" class="form-select" syn-datafield="Status" syn-options="{toSynControl: false, belongID: ['LD02']}"><option value="OPEN">진행 중 전체</option><option value="">전체</option><option value="PLANNED">계획</option><option value="RELEASED">확정</option><option value="RUNNING">진행</option><option value="COMPLETED">완료</option><option value="CANCELED">취소</option></select>
+                                                    </div>
+                                                </div>
+                                                <div class="col text-end">
+                                                    <button type="button" id="btnSearch" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-search" aria-hidden="true"></i>조회</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" id="txtWorkOrderNo" syn-datafield="WorkOrderNo" syn-options="{editType: 'text', belongID: ['UD01']}">
+                                        <div class="form-fieldset p-0 mb-0">
+                                            <syn_opengrid id="grdOrder" syn-datafield="Order" syn-events="['rowClick']" syn-options="{editable: false, height: '260px', columns: [
+                                                ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
+                                                ['ItemName', '품목명', 170, false, 'text', true, 'left'],
+                                                ['PlanQty', '수량', 80, false, 'number', true, 'right'],
+                                                ['DueDate', '납기', 110, false, 'text', true, 'center'],
+                                                ['PriorityName', '우선순위', 100, false, 'text', true, 'center'],
+                                                ['StatusName', '상태', 80, false, 'text', true, 'center'],
+                                                ['PlanEnd', '완료 예정', 150, false, 'text', true, 'center'],
+                                                ['Remark', '비고', 180, false, 'text', true, 'left']
+                                            ]}"></syn_opengrid>
+                                        </div>
+                                        <div id="divOrderEmpty" class="empty hidden">
+                                            <div class="empty-icon"><i class="f:24 ti ti-search" aria-hidden="true"></i></div>
+                                            <p class="empty-title">조회된 작업지시가 없습니다</p>
+                                            <p class="empty-subtitle text-secondary">상태를 바꿔 다시 조회하세요.</p>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnCancel" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-x" aria-hidden="true"></i>작업지시 취소</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row row-cards mt-1">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-status-top bg-dark-overlay"></div>
+                                        <div class="card-header">
+                                            <h3 class="card-title">일정 계획</h3>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row g-2 align-items-center">
+                                                <div class="col-12 col-md-5 col-xl-4">
+                                                    <div class="input-group">
+                                                        <label class="w:100 col-form-label px-2" for="ddlRule">배정 규칙</label>
+                                                        <select id="ddlRule" class="form-select"><option value="DUE">납기 빠른 순</option><option value="PRIORITY">우선순위 순</option><option value="SHORT">작업 시간 짧은 순</option></select>
+                                                    </div>
+                                                </div>
+                                                <div class="col">
+                                                    <span id="lblScheduleSummary" class="text-secondary">일정 계산을 누르면 대기 공정을 설비와 근무 시간(평일 9~18시)에 배정합니다</span>
+                                                </div>
+                                                <div class="col-auto text-end">
+                                                    <button type="button" id="btnSuggest" syn-events="['click']" class="btn bg-muted-lt"><i class="f:20 mr:4 ti ti-calculator" aria-hidden="true"></i>일정 계산</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="row g-0">
+                                            <div class="col-12 col-xl-7">
+                                                <div class="form-fieldset p-0 mb-0">
+                                                    <syn_opengrid id="grdSchedule" syn-datafield="Schedule" syn-options="{editable: false, height: '300px', columns: [
+                                                        ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
+                                                        ['OpSeq', '순서', 74, false, 'text', true, 'center'],
+                                                        ['ProcessName', '공정', 100, false, 'text', true, 'center'],
+                                                        ['EquipmentCode', '설비', 100, false, 'text', true, 'center'],
+                                                        ['PlanStart', '시작', 150, false, 'text', true, 'center'],
+                                                        ['PlanEnd', '종료', 150, false, 'text', true, 'center'],
+                                                        ['Minutes', '시간(분)', 100, false, 'number', true, 'right']
+                                                    ]}"></syn_opengrid>
+                                                </div>
+                                            </div>
+                                            <div class="col-12 col-xl-5">
+                                                <div class="form-fieldset p-0 mb-0">
+                                                    <syn_opengrid id="grdOrderPlan" syn-datafield="OrderPlan" syn-options="{editable: false, height: '300px', columns: [
+                                                        ['WorkOrderNo', '작업지시', 150, false, 'text', true, 'center'],
+                                                        ['ItemName', '품목명', 150, false, 'text', true, 'left'],
+                                                        ['DueDate', '납기', 110, false, 'text', true, 'center'],
+                                                        ['FinishAt', '완료 예정', 150, false, 'text', true, 'center'],
+                                                        ['Message', '납기 판정', 220, false, 'text', true, 'left']
+                                                    ]}"></syn_opengrid>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer text-end p-2">
+                                            <div class="btn-list justify-content-end">
+                                                <button type="button" id="btnConfirm" syn-events="['click']" class="btn btn-primary"><i class="f:20 mr:4 ti ti-calendar-check" aria-hidden="true"></i>일정 확정</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+    <script src="/demo/js/demo.js"></script>
+    <script src="/js/syn.loader.js"></script>
+</body>
+</html>
