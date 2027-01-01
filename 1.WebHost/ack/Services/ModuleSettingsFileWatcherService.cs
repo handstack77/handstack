@@ -205,12 +205,6 @@ namespace ack.Services
 
         private ModuleConfigurationReloadResult ReloadRuntimeConfiguration(ModuleInfo module, string configurationText)
         {
-            var runtimeConfiguration = serviceProvider.GetServices<IModuleRuntimeConfiguration>().FirstOrDefault(p => p.GetType().Assembly == module.Assembly);
-            if (runtimeConfiguration != null)
-            {
-                return runtimeConfiguration.ReloadModuleConfiguration(module, configurationText);
-            }
-
             var propertyHandler = serviceProvider.GetServices<IModuleRuntimeConfigurationPropertyHandler>().FirstOrDefault(p => p.GetType().Assembly == module.Assembly);
             return ReloadRuntimeConfigurationByReflection(module, configurationText, propertyHandler);
         }

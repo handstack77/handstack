@@ -47,7 +47,7 @@
 ## 핵심 아키텍처
 - `ack/Program.cs`는 기본 `appsettings.json`, `ACK_ENVIRONMENT`에 따른 환경별 JSON, 환경 변수를 합치고 `--modules` 또는 `AppSettings:LoadModules`로 로드 대상을 결정한다. `--modules`를 주면 기본 목록을 대체한다.
 - `Startup.ConfigureServices`가 `LoadModuleBasePath`를 해석하고 `ServiceCollectionExtensions.AddModules()`를 호출한다. `ModuleConfigurationManager`는 선택된 이름과 일치하는 `../modules/<module>/module.json`을 읽고, `ack`는 해당 폴더의 DLL을 `AssemblyLoadContext`로 로드한다.
-- 각 DLL에서 `IModuleInitializer` 구현을 찾아 `ConfigureServices`를 호출하고 DI에 등록한 뒤, `Startup.Configure`에서 각 모듈의 `Configure`를 호출한다. MVC 컨트롤러는 ApplicationPart로 합성된다. 런타임 설정 반영을 지원하는 모듈은 `IModuleRuntimeConfiguration`도 구현할 수 있다.
+- 각 DLL에서 `IModuleInitializer` 구현을 찾아 `ConfigureServices`를 호출하고 DI에 등록한 뒤, `Startup.Configure`에서 각 모듈의 `Configure`를 호출한다. MVC 컨트롤러는 ApplicationPart로 합성된다. 실행 중 설정 변경은 호스트가 `ModuleConfiguration`의 static 필드에 자동 반영하며, 가공이 필요한 속성만 `IModuleRuntimeConfigurationPropertyHandler`로 처리한다.
 - `rdy`도 `module.json`을 읽지만 지원 모듈 어셈블리는 `rdy/Extensions/ServiceCollectionExtensions.cs`의 정적 사전에 연결한다. 새 모듈을 `rdy`에 넣으려면 csproj ProjectReference와 정적 사전을 모두 수정한다.
 - 기본 업무 흐름은 `브라우저/화면 -> wwwroot -> /transact/api/transaction/execute -> 실행 모듈`이다. `transact/module.json`의 기본 라우팅은 `D -> dbclient`, `G -> graphclient`, `F -> function`, `C -> command`, `P -> prompter`, `A -> apibridge`이며 `W`는 `WorkflowController` 내부 오케스트레이션이다.
 - 계약 자산은 소스에서 주로 `2.Modules/*/Contracts`에 있고 빌드 결과의 모듈 폴더에 포함된다. 실행 시 모듈 설정과 `IsCopyContract`/`IsPurgeContract` 정책에 따라 `%HANDSTACK_HOME%/contracts`와 `%HANDSTACK_HOME%/modules/*`를 사용한다.

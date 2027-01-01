@@ -2,11 +2,17 @@
 
 센서 제조사의 창고 업무를 다룹니다. 도착한 물건을 검수해 로트 번호를 매기고 로케이션에 적치합니다. 출고가 들어오면 오래된 로트부터 예약하고, 바코드로 확인하며 피킹한 뒤 인수자 서명을 받고 넘깁니다.
 
-설치와 실행은 [업무 데모 안내](../README.md#실행)를 따르되, `--modules`에 `command`와 `wms`를 추가합니다. 기능별 설명과 실습은 [WMS 만들기](https://handstack.kr/docs/tutorial/업무데모/wms/)에서 읽을 수 있습니다.
+기능별 설명과 실습은 [WMS 만들기](https://handstack.kr/docs/tutorial/업무데모/wms/)에서 읽을 수 있습니다.
+
+## 실행
+
+설치와 빌드는 [업무 데모 안내](../README.md#실행)를 따릅니다. 실행은 저장소 루트에서 다음 명령을 씁니다.
 
 ```powershell
-dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,function,command,repository,logger,demo,erp,wms
+dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,command,demo,erp,wms
 ```
+
+`command`는 라벨 만들기와 운송 예약에 사용합니다.
 
 ## 화면과 거래
 

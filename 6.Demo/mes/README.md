@@ -2,13 +2,17 @@
 
 센서 제조사의 생산 업무를 다룹니다. 생산 요청을 작업지시로 만들고, 설비와 근무 시간에 맞춰 일정을 정하고, 공정별 실적을 등록해 완료합니다. 설비 상태 수집, 품질 분석, 이력 추적도 들어 있습니다.
 
-설치와 실행은 [업무 데모 안내](../README.md#실행)를 따릅니다. 이 데모는 `apibridge` 모듈을 더 사용하므로 다음과 같이 실행합니다.
+기능별 설명과 실습은 [MES 만들기](https://handstack.kr/docs/tutorial/업무데모/mes/)에서 읽을 수 있습니다.
+
+## 실행
+
+설치와 빌드는 [업무 데모 안내](../README.md#실행)를 따릅니다. 실행은 저장소 루트에서 다음 명령을 씁니다.
 
 ```powershell
 dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,apibridge,demo,erp,mes
 ```
 
-`erp`는 없어도 됩니다. 있으면 ERP에서 확정한 수주를 생산 요청으로 가져올 수 있습니다. 기능별 설명과 실습은 [MES 만들기](https://handstack.kr/docs/tutorial/업무데모/mes/)에서 읽을 수 있습니다.
+`apibridge`는 설비 상태에 사용합니다. `erp`는 없어도 됩니다. 있으면 ERP에서 확정한 수주를 생산 요청으로 가져올 수 있습니다.
 
 ## 화면과 거래
 

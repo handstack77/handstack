@@ -591,10 +591,6 @@ namespace ack
                                     }
 
                                     services.AddSingleton(moduleInitializer);
-                                    if (moduleInitializer is IModuleRuntimeConfiguration moduleRuntimeConfiguration)
-                                    {
-                                        services.AddSingleton(moduleRuntimeConfiguration);
-                                    }
                                     if (moduleInitializer is IModuleRuntimeConfigurationPropertyHandler moduleRuntimeConfigurationPropertyHandler)
                                     {
                                         services.AddSingleton(moduleRuntimeConfigurationPropertyHandler);

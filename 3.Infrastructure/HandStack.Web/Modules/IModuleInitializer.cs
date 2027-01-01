@@ -15,11 +15,6 @@ namespace HandStack.Web.Modules
         void Configure(IApplicationBuilder app, IWebHostEnvironment? environment, ICorsService corsService, ICorsPolicyProvider corsPolicyProvider);
     }
 
-    public interface IModuleRuntimeConfiguration
-    {
-        ModuleConfigurationReloadResult ReloadModuleConfiguration(ModuleInfo module, string configurationText);
-    }
-
     public interface IModuleRuntimeConfigurationPropertyHandler
     {
         bool CanHandleModuleConfigurationProperty(string propertyName);

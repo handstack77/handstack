@@ -4,7 +4,7 @@ HandStack 모듈을 실제 업무 흐름으로 보여 주는 예제입니다. �
 
 | 모듈 | ProjectID | 업무 | 상태 |
 |---|---|---|---|
-| [`demo`](demo) | `DMO` | 시작 화면, 공통 기준정보, 품목 찾기 | 제공 |
+| [`demo`](demo/README.md) | `DMO` | 시작 화면, 공통 기준정보, 품목 찾기 | 제공 |
 | [`erp`](erp/README.md) | `ERP` | 수주, 출하, 재고, 구매 | 제공 |
 | [`mes`](mes/README.md) | `MES` | 작업지시, 설비, 생산 실적 | 제공 |
 | [`wms`](wms/README.md) | `WMS` | 입고, 로케이션, 피킹, 출고 | 제공 |
@@ -46,12 +46,12 @@ node 6.Demo/run-scenario.mjs erp
 
 ```text
 6.Demo/
-├─ Directory.Build.props, Directory.Build.targets   공통 csproj 설정과 실행 폴더 복사
-├─ Shared/ModuleInitializer.cs                      모든 데모가 함께 쓰는 초기화 코드
 ├─ demo-client.mjs, run-scenario.mjs                거래 점검 도구
 ├─ demo/                                            시작 화면과 공통 기준정보
 └─ <모듈>/
-   ├─ <모듈>.csproj                                 내용은 <Project Sdk="Microsoft.NET.Sdk"> 한 줄
+   ├─ <모듈>.csproj                                 DLL 참조, 파일 복사, HANDSTACK_HOME 배포 설정
+   ├─ ModuleInitializer.cs                          설정 읽기와 정적 파일 제공
+   ├─ Entity/                                       ModuleConfiguration, ModuleConfigJson
    ├─ module.json                                   ModuleID는 폴더 이름과 같게
    ├─ scenario.mjs                                  거래 점검
    ├─ README.md                                     화면, 거래, 기능 안내
@@ -63,7 +63,7 @@ node 6.Demo/run-scenario.mjs erp
       └─ function, command, graphclient, prompter, repository, apibridge 가운데 필요한 것
 ```
 
-`Shared/ModuleInitializer.cs`는 `wwwroot/<모듈>`을 `/<모듈>` 주소로 제공합니다. 계약은 `ack`가 시작할 때 모듈의 `Contracts`에서 `HANDSTACK_HOME/contracts`로 복사합니다.
+데모마다 일반 모듈처럼 프로젝트를 따로 구성하며, 프로젝트끼리 공유하는 C# 코드나 빌드 설정은 없습니다. `ModuleInitializer.cs`는 `module.json`을 `ModuleConfiguration`에 담고 `wwwroot/<모듈>`을 `/<모듈>` 주소로 제공합니다. 계약은 `ack`가 시작할 때 모듈의 `Contracts`에서 `HANDSTACK_HOME/contracts`로 복사합니다.
 
 ### 이름 규칙
 
@@ -146,7 +146,7 @@ node 6.Demo/run-scenario.mjs erp
 
 ## 새 데모 추가
 
-1. `erp` 폴더의 구조를 따라 `<모듈>` 폴더를 만들고 `csproj`, `module.json`, `menu.json`을 작성합니다.
+1. `erp` 폴더의 구조를 따라 `<모듈>` 폴더를 만들고 `csproj`, `ModuleInitializer.cs`, `Entity/`, `module.json`, `menu.json`을 작성합니다. 네임스페이스, `ModuleID`, `module.json`의 모듈 경로는 폴더 이름에 맞춥니다.
 2. `<ProjectID>000`의 `GD00`, `ZD01`, `ZW01`과 대시보드를 먼저 만들고 시작 화면에서 초기화를 확인합니다.
 3. 화면 HTML의 `<head>`에는 `/demo/css/demo.css`, 본문 끝에는 `/demo/js/demo.js`와 `/js/syn.loader.js`를 순서대로 넣습니다. `hook.pageLoad`에서는 `$demo.start('<모듈>', 콜백)`을 호출합니다.
 4. `scenario.mjs`에 정상 흐름과 거부되어야 하는 입력을 작성합니다.

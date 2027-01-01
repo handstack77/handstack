@@ -2,13 +2,17 @@
 
 센서 제조사의 수요 예측, 조달 계획, 공급망 위험 분석을 다룹니다. 판매 이력으로 수요를 예측하고, BOM과 공급 비율에 따라 부족한 수량을 나누고, 공급사에 납기를 확인합니다. 거점 하나가 멈추면 어떤 제품과 고객이 영향을 받는지는 그래프 데이터베이스에서 찾습니다.
 
-기본 설치는 [업무 데모 안내](../README.md#실행)를 따릅니다. 기능별 설명과 실습은 [SCM 만들기](https://handstack.kr/docs/tutorial/업무데모/scm/)에서 읽을 수 있습니다.
+기능별 설명과 실습은 [SCM 만들기](https://handstack.kr/docs/tutorial/업무데모/scm/)에서 읽을 수 있습니다.
 
-## 실행에 필요한 모듈
+## 실행
+
+설치와 빌드는 [업무 데모 안내](../README.md#실행)를 따릅니다. 실행은 저장소 루트에서 다음 명령을 씁니다.
 
 ```powershell
-dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,function,graphclient,forwarder,apibridge,repository,logger,demo,scm
+dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,graphclient,forwarder,apibridge,demo,scm
 ```
+
+`graphclient`는 영향 분석, `apibridge`와 `forwarder`는 공급사 납기에 사용합니다.
 
 | 준비 | 사용하는 화면 | 없을 때 |
 |---|---|---|

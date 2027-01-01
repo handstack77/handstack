@@ -4,6 +4,11 @@
     "IsBundledWithHost": false,
     "Version": "1.0.0",
     "ModuleConfig": {
-        "SystemID": "HANDSTACK"
+        "SystemID": "HANDSTACK",
+        "AuthorizationKey": "",
+        "BusinessServerUrl": "http://localhost:8421/transact/api/transaction/execute",
+        "ModuleBasePath": "../modules/bia",
+        "ModuleFilePath": "../modules/bia",
+        "ModuleLogFilePath": "../log/bia/module.log"
     }
 }

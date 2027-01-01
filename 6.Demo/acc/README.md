@@ -2,7 +2,17 @@
 
 전표를 작성하고 승인받아 한 달을 마감하고 재무제표를 출력합니다. ERP의 출하와 입고, MES의 생산 완료 이벤트를 분개로 바꿉니다.
 
-설치와 실행은 [업무 데모 안내](../README.md#실행)를 따르고 `--modules`에 `acc`를 추가합니다. 자동 전표까지 보려면 `erp`도 함께 올립니다. 기능별 설명과 실습은 [회계 만들기](https://handstack.kr/docs/tutorial/업무데모/acc/)에서 읽을 수 있습니다.
+기능별 설명과 실습은 [회계 만들기](https://handstack.kr/docs/tutorial/업무데모/acc/)에서 읽을 수 있습니다.
+
+## 실행
+
+설치와 빌드는 [업무 데모 안내](../README.md#실행)를 따릅니다. 실행은 저장소 루트에서 다음 명령을 씁니다.
+
+```powershell
+dotnet run --project 1.WebHost/ack/ack.csproj -- --port=8421 --modules=wwwroot,transact,dbclient,function,repository,logger,demo,erp,acc
+```
+
+자동 전표까지 보려면 `erp`도 함께 올립니다.
 
 ## 화면과 거래
 

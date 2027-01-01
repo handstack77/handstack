@@ -99,8 +99,6 @@
     <File Path="6.Demo/build.ps1" />
     <File Path="6.Demo/build.sh" />
     <File Path="6.Demo/demo-client.mjs" />
-    <File Path="6.Demo/Directory.Build.props" />
-    <File Path="6.Demo/Directory.Build.targets" />
     <File Path="6.Demo/README.md" />
     <File Path="6.Demo/run-scenario.mjs" />
     <Project Path="6.Demo/bia/bia.csproj" />
